@@ -1,8 +1,10 @@
 import React, { useEffect } from 'react';
 
+export type ToastType = 'success' | 'error' | 'info';
+
 interface ToastProps {
     message: string;
-    type: 'success' | 'error' | 'info';
+    type: ToastType;
     onClose: () => void;
 }
 
