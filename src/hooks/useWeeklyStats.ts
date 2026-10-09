@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { CompletedSession } from '../types';
 
 export interface WeeklyStats {
@@ -8,8 +8,10 @@ export interface WeeklyStats {
 }
 
 export const useWeeklyStats = (sessions: CompletedSession[]): WeeklyStats => {
+    const [now] = useState(() => Date.now());
+
     return useMemo(() => {
-        const oneWeekAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+        const oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000);
         
         const recentSessions = sessions.filter(session => {
             const sessionTime = new Date(session.endTime).getTime();
@@ -29,5 +31,5 @@ export const useWeeklyStats = (sessions: CompletedSession[]): WeeklyStats => {
             weeklyVolume,
             weeklySessionCount: recentSessions.length
         };
-    }, [sessions]);
+    }, [sessions, now]);
 };
