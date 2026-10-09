@@ -38,6 +38,32 @@ export type WeightLog = {
     weight: number;
 };
 
+export type MealMoment = 'desayuno' | 'almuerzo' | 'merienda' | 'cena' | 'otro';
+
+export type Meal = {
+    id: string;
+    date: string;
+    time: string | null;
+    moment: MealMoment;
+    description: string;
+    kcal: number | null;
+    proteinG: number | null;
+    isEstimated: boolean;
+};
+
+export type MealInput = {
+    date: string;
+    time?: string | null;
+    moment: MealMoment;
+    description: string;
+};
+
+export type MealEstimate = {
+    kcal: number;
+    proteinG: number;
+    items: string[];
+};
+
 export type GamificationMission = {
     id: string;
     title: string;
