@@ -34,6 +34,14 @@ interface CompletedMissionInfo {
     description: string;
 }
 
+interface MissionDefinition {
+    title: string;
+    description: string;
+    mission_type: string;
+    goal_value: number;
+    reward_xp: number;
+}
+
 export async function updateMissionProgress(userId: string, session: CompletedSession): Promise<CompletedMissionInfo[]> {
     const { data: userMissions } = await supabase
         .from('user_missions')
@@ -77,7 +85,7 @@ export async function updateMissionProgress(userId: string, session: CompletedSe
     const newlyCompleted: CompletedMissionInfo[] = [];
 
     const updates = userMissions.map(um => {
-        const mission = um.mission as any;
+        const mission = um.mission as unknown as MissionDefinition | null;
         const missionType = mission?.mission_type;
         const goalValue = Number(mission?.goal_value || 0);
         let newProgress = Number(um.progress || 0);

@@ -16,7 +16,7 @@ import { useWorkoutStats } from './hooks/useWorkoutStats';
 import { useWeightTrend } from './hooks/useWeightTrend';
 import { useGamificationStats } from './hooks/useGamificationStats';
 import { useSessionHistory } from './hooks/useSessionHistory';
-import { useUserProfile } from './hooks/useUserProfile';
+import { useUserProfile, type NewProfile } from './hooks/useUserProfile';
 import { useToast } from './hooks/useToast';
 import { saveCompletedSession } from './services/sessionService';
 import { updateMissionProgress } from './services/missionService';
@@ -82,7 +82,7 @@ function App() {
     setActiveTab('workout');
   };
 
-  const handleProfileCreated = useCallback((newProfile: any) => {
+  const handleProfileCreated = useCallback((newProfile: NewProfile) => {
     saveProfile(newProfile);
     setShowWelcomeModal(true);
   }, [saveProfile]);

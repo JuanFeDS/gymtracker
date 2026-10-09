@@ -11,7 +11,7 @@ const randomColor = () => {
     return palette[Math.floor(Math.random() * palette.length)];
 };
 
-type NewProfile = Omit<UserProfile, 'id' | 'avatarColor'>;
+export type NewProfile = Omit<UserProfile, 'id' | 'avatarColor'>;
 type UpdateProfile = Partial<Omit<UserProfile, 'id'>>;
 
 export const useUserProfile = () => {

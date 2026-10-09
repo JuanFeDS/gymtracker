@@ -8,6 +8,13 @@ const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY!;
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+interface SessionExerciseRow {
+  session_id: string;
+  exercise_name: string;
+  session_exercise_id: string;
+  sets_detail: unknown;
+}
+
 async function checkDuplicates() {
   console.log('🔍 Verificando duplicados en session_exercises...\n');
 
@@ -24,7 +31,7 @@ async function checkDuplicates() {
   console.log(`Total registros: ${sessionExercises?.length || 0}\n`);
   console.table(sessionExercises);
 
-  const grouped = new Map<string, any[]>();
+  const grouped = new Map<string, SessionExerciseRow[]>();
   sessionExercises?.forEach(ex => {
     const key = `${ex.session_id}-${ex.exercise_name}`;
     const arr = grouped.get(key) || [];

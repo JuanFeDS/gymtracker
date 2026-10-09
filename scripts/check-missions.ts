@@ -8,6 +8,17 @@ const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY!;
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+interface UserMissionRow {
+  progress: number;
+  completed: boolean;
+  missions: {
+    title: string;
+    mission_type: string;
+    goal_value: number;
+    reward_xp: number;
+  };
+}
+
 async function checkMissions() {
   console.log('🔍 Verificando estado de misiones...\n');
 
@@ -46,7 +57,7 @@ async function checkMissions() {
 
   console.log(`📊 Misiones del usuario (mostrando top 10 por progreso):\n`);
   
-  userMissions.forEach((um: any) => {
+  (userMissions as unknown as UserMissionRow[]).forEach((um) => {
     const mission = um.missions;
     const progressPercent = ((um.progress / mission.goal_value) * 100).toFixed(1);
     const status = um.completed ? '✅' : '⏳';
