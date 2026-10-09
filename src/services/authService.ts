@@ -1,0 +1,121 @@
+import type { UserProfile } from '../types';
+import type { ServiceResult } from '../types/service';
+import { supabase } from './supabaseClient';
+
+export type SignUpInput = {
+    email: string;
+    password: string;
+    alias: string;
+    goal?: UserProfile['goal'];
+};
+
+const MIN_PASSWORD_LENGTH = 8;
+
+export const isStrongPassword = (password: string) =>
+    password.length >= MIN_PASSWORD_LENGTH && /[A-Za-z]/.test(password) && /\d/.test(password);
+
+const redirectUrl = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
+
+const translateAuthError = (error: { code?: string; message: string }): string => {
+    switch (error.code) {
+        case 'invalid_credentials':
+            return 'Correo o contraseña incorrectos.';
+        case 'email_not_confirmed':
+            return 'Confirma tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.';
+        case 'weak_password':
+            return 'La contraseña es muy débil. Usa al menos 8 caracteres con letras y números.';
+        case 'over_email_send_rate_limit':
+        case 'over_request_rate_limit':
+            return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+        case 'same_password':
+            return 'La nueva contraseña debe ser distinta de la actual.';
+        default:
+            return 'No se pudo completar la operación. Intenta nuevamente.';
+    }
+};
+
+export async function signUp(input: SignUpInput): Promise<ServiceResult<{ needsConfirmation: boolean }>> {
+    const { data, error } = await supabase.auth.signUp({
+        email: input.email,
+        password: input.password,
+        options: {
+            data: { alias: input.alias, goal: input.goal },
+            emailRedirectTo: redirectUrl()
+        }
+    });
+
+    if (error) {
+        console.error('Error al registrar usuario:', error.message);
+        return { success: false, error: translateAuthError(error) };
+    }
+
+    return { success: true, data: { needsConfirmation: !data.session } };
+}
+
+export async function signIn(email: string, password: string): Promise<ServiceResult<null>> {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (error) {
+        console.error('Error al iniciar sesión:', error.message);
+        return { success: false, error: translateAuthError(error) };
+    }
+
+    return { success: true, data: null };
+}
+
+export async function signOut(): Promise<void> {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+        console.error('Error al cerrar sesión:', error.message);
+    }
+}
+
+export async function resendConfirmation(email: string): Promise<ServiceResult<null>> {
+    const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: redirectUrl() }
+    });
+
+    if (error) {
+        console.error('Error al reenviar la confirmación:', error.message);
+        return { success: false, error: translateAuthError(error) };
+    }
+
+    return { success: true, data: null };
+}
+
+export async function requestPasswordReset(email: string): Promise<ServiceResult<null>> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() });
+
+    if (error) {
+        console.error('Error al solicitar recuperación de contraseña:', error.message);
+        return { success: false, error: translateAuthError(error) };
+    }
+
+    return { success: true, data: null };
+}
+
+export async function setNewPassword(newPassword: string): Promise<ServiceResult<null>> {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+
+    if (error) {
+        console.error('Error al actualizar la contraseña:', error.message);
+        return { success: false, error: translateAuthError(error) };
+    }
+
+    return { success: true, data: null };
+}
+
+export async function changePassword(
+    email: string,
+    currentPassword: string,
+    newPassword: string
+): Promise<ServiceResult<null>> {
+    const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+    if (verifyError) {
+        return { success: false, error: 'La contraseña actual no es correcta.' };
+    }
+
+    return setNewPassword(newPassword);
+}

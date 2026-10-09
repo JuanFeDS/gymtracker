@@ -3,6 +3,7 @@ import Layout from './components/Layout';
 import PageHeader from './components/PageHeader';
 import Toast from './components/Toast';
 import OnboardingView from './views/OnboardingView';
+import ResetPasswordView from './views/ResetPasswordView';
 
 const WorkoutView = lazy(() => import('./views/WorkoutView'));
 const WeightView = lazy(() => import('./views/WeightView'));
@@ -17,7 +18,7 @@ import { useWorkoutStats } from './hooks/useWorkoutStats';
 import { useWeightTrend } from './hooks/useWeightTrend';
 import { useGamificationStats } from './hooks/useGamificationStats';
 import { useSessionHistory } from './hooks/useSessionHistory';
-import { useUserProfile, type NewProfile } from './hooks/useUserProfile';
+import { useUserProfile } from './hooks/useUserProfile';
 import { useToast } from './hooks/useToast';
 import { saveCompletedSession } from './services/sessionService';
 import { updateMissionProgress } from './services/missionService';
@@ -37,9 +38,26 @@ const TAB_COPY: Record<string, { subtitle: string; title: string }> = {
 function App() {
   const [activeTab, setActiveTab] = useState('home');
   const { toast, showToast, hideToast } = useToast();
-  const { profile, saveProfile, login, updateProfile, logout, syncing, authError } = useUserProfile();
+  const {
+    profile,
+    initializing,
+    syncing,
+    authError,
+    recovering,
+    pendingConfirmation,
+    showWelcome,
+    register,
+    login,
+    logout,
+    updateProfile,
+    changePassword,
+    completeRecovery,
+    requestPasswordReset,
+    resendConfirmation,
+    cancelPendingConfirmation,
+    dismissWelcome
+  } = useUserProfile();
   const { sessions, addSession } = useSessionHistory(profile?.id);
-  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [showMissionModal, setShowMissionModal] = useState(false);
   const [completedMissions, setCompletedMissions] = useState<Array<{title: string; reward_xp: number; description: string}>>([]);
   
@@ -84,22 +102,29 @@ function App() {
     setActiveTab('workout');
   };
 
-  const handleProfileCreated = useCallback((newProfile: NewProfile) => {
-    saveProfile(newProfile);
-    setShowWelcomeModal(true);
-  }, [saveProfile]);
-
   useEffect(() => {
     if (authError) {
       showToast(authError, 'error');
     }
   }, [authError, showToast]);
 
+  if (initializing) {
+    return <div className="text-center py-8 text-gray-400">Cargando...</div>;
+  }
+
+  if (recovering) {
+    return <ResetPasswordView onSubmit={completeRecovery} />;
+  }
+
   if (!profile) {
     return (
       <OnboardingView
-        onSubmit={handleProfileCreated}
+        onRegister={register}
         onLogin={login}
+        onRequestReset={requestPasswordReset}
+        onResendConfirmation={resendConfirmation}
+        onCancelPending={cancelPendingConfirmation}
+        pendingConfirmation={pendingConfirmation}
         syncing={syncing}
         authError={authError}
       />
@@ -109,8 +134,8 @@ function App() {
   return (
     <>
       <WelcomeModal 
-        open={showWelcomeModal} 
-        onClose={() => setShowWelcomeModal(false)}
+        open={showWelcome}
+        onClose={dismissWelcome}
         username={profile.alias}
       />
       
@@ -180,7 +205,7 @@ function App() {
           )}
 
           {activeTab === 'profile' && profile && (
-            <ProfileView profile={profile} onUpdate={updateProfile} onLogout={logout} />
+            <ProfileView profile={profile} onUpdate={updateProfile} onChangePassword={changePassword} onLogout={logout} />
           )}
         </section>
         </Suspense>

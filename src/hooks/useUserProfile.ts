@@ -1,150 +1,159 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { UserProfile } from '../types';
+import type { ServiceResult } from '../types/service';
 import { loadJSON, removeKey, saveJSON } from '../utils/storage';
-import { createRemoteProfile, fetchRemoteProfile, loginWithAliasPin, updateRemoteProfile as updateRemoteProfileRecord } from '../services/userService';
-import { generateId } from '../utils/id';
+import { supabase } from '../services/supabaseClient';
+import {
+    changePassword as changeRemotePassword,
+    requestPasswordReset,
+    resendConfirmation as resendRemoteConfirmation,
+    setNewPassword,
+    signIn,
+    signOut,
+    signUp,
+    type SignUpInput
+} from '../services/authService';
+import { fetchRemoteProfile, updateRemoteProfile } from '../services/userService';
 
-const STORAGE_KEY = 'userProfile';
+const LEGACY_PROFILE_KEY = 'userProfile';
+const WELCOME_KEY = 'welcomePending';
 
-const randomColor = () => {
-    const palette = ['#40E0D0', '#A855F7', '#F472B6', '#22D3EE', '#FACC15'];
-    return palette[Math.floor(Math.random() * palette.length)];
-};
-
-export type NewProfile = Omit<UserProfile, 'id' | 'avatarColor'>;
-type UpdateProfile = Partial<Omit<UserProfile, 'id'>>;
+export type UpdateProfile = Partial<Pick<UserProfile, 'alias' | 'goal'>>;
 
 export const useUserProfile = () => {
-    const [profile, setProfile] = useState<UserProfile | null>(() =>
-        loadJSON<UserProfile | null>(STORAGE_KEY, null)
-    );
+    const [userId, setUserId] = useState<string | null>(null);
+    const [loadedProfile, setLoadedProfile] = useState<UserProfile | null>(null);
+    const [initializing, setInitializing] = useState(true);
     const [syncing, setSyncing] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const syncedIdRef = useRef<string | null>(null);
+    const [recovering, setRecovering] = useState(false);
+    const [pendingConfirmation, setPendingConfirmation] = useState<string | null>(null);
+    const [welcomePending, setWelcomePending] = useState(() => loadJSON<boolean>(WELCOME_KEY, false));
 
-    const persistProfile = useCallback((next: UserProfile | null) => {
-        setProfile(next);
-        if (next) {
-            saveJSON(STORAGE_KEY, next);
-        } else {
-            removeKey(STORAGE_KEY);
-        }
+    useEffect(() => {
+        removeKey(LEGACY_PROFILE_KEY);
+
+        const { data } = supabase.auth.onAuthStateChange((event, session) => {
+            setUserId(session?.user.id ?? null);
+            if (event === 'INITIAL_SESSION') setInitializing(false);
+            if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+            if (event === 'SIGNED_OUT') setRecovering(false);
+        });
+
+        return () => data.subscription.unsubscribe();
     }, []);
 
     useEffect(() => {
-        const userId = profile?.id;
-        if (!userId || syncedIdRef.current === userId) return;
-
+        if (!userId) return;
         let cancelled = false;
 
         (async () => {
             setSyncing(true);
             const result = await fetchRemoteProfile(userId);
-            if (!cancelled && result.success && result.data) {
-                persistProfile(result.data);
+            if (cancelled) return;
+            if (result.success && result.data) {
+                setLoadedProfile(result.data);
+                setError(null);
+            } else {
+                setError(result.error || 'No se pudo cargar el perfil.');
             }
-            if (!cancelled) {
-                syncedIdRef.current = userId;
-                setSyncing(false);
-            }
+            setSyncing(false);
         })();
 
         return () => {
             cancelled = true;
         };
-    }, [profile?.id, persistProfile]);
+    }, [userId]);
 
-    const saveProfile = useCallback((data: NewProfile) => {
-        setError(null);
-        const provisionalId = generateId();
-        const avatarColor = randomColor();
-        const optimisticProfile: UserProfile = {
-            id: provisionalId,
-            alias: data.alias,
-            email: data.email,
-            pin: data.pin,
-            goal: data.goal,
-            avatarColor
-        };
+    const profile = userId && loadedProfile?.id === userId ? loadedProfile : null;
 
-        persistProfile(optimisticProfile);
-        syncedIdRef.current = provisionalId;
-
-        (async () => {
-            setSyncing(true);
-            const result = await createRemoteProfile({
-                id: provisionalId,
-                alias: data.alias,
-                email: data.email,
-                pin: data.pin,
-                goal: data.goal,
-                avatarColor
-            });
-            if (result.success && result.data) {
-                persistProfile(result.data);
-                syncedIdRef.current = result.data.id;
-            } else {
-                persistProfile(null);
-                setError(result.error || 'No se pudo crear el perfil. Intenta nuevamente.');
-            }
-            setSyncing(false);
-        })();
-    }, [persistProfile]);
-
-    const login = useCallback(async (alias: string, pin: string) => {
+    const register = useCallback(async (input: SignUpInput): Promise<ServiceResult<{ needsConfirmation: boolean }>> => {
         setSyncing(true);
-        const result = await loginWithAliasPin(alias, pin);
+        setError(null);
+        const result = await signUp(input);
         setSyncing(false);
 
-        if (!result.success || !result.data) {
-            setError(result.error || 'Alias o PIN incorrecto.');
-            return { success: false } as const;
+        if (!result.success) {
+            setError(result.error ?? null);
+            return result;
         }
 
-        persistProfile(result.data);
-        syncedIdRef.current = result.data.id;
-        setError(null);
-        return { success: true } as const;
-    }, [persistProfile]);
+        saveJSON(WELCOME_KEY, true);
+        setWelcomePending(true);
+        if (result.data?.needsConfirmation) {
+            setPendingConfirmation(input.email);
+        }
+        return result;
+    }, []);
 
-    const updateProfile = useCallback((changes: UpdateProfile) => {
+    const login = useCallback(async (email: string, password: string): Promise<ServiceResult<null>> => {
+        setSyncing(true);
+        setError(null);
+        const result = await signIn(email, password);
+        setSyncing(false);
+        if (!result.success) setError(result.error ?? null);
+        return result;
+    }, []);
+
+    const logout = useCallback(async () => {
+        await signOut();
+        setLoadedProfile(null);
+        setPendingConfirmation(null);
+        setError(null);
+    }, []);
+
+    const updateProfile = useCallback(async (changes: UpdateProfile) => {
         if (!profile) return;
-        const optimistic: UserProfile = { ...profile, ...changes } as UserProfile;
-        persistProfile(optimistic);
+        const previous = profile;
+        setLoadedProfile({ ...profile, ...changes });
         setError(null);
+        setSyncing(true);
 
-        (async () => {
-            setSyncing(true);
-            const result = await updateRemoteProfileRecord(profile.id, {
-                alias: optimistic.alias,
-                email: optimistic.email,
-                pin: optimistic.pin,
-                goal: optimistic.goal,
-                avatarColor: optimistic.avatarColor
-            });
-            if (result.success && result.data) {
-                persistProfile(result.data);
-                syncedIdRef.current = result.data.id;
-            } else if (result.error) {
-                setError(result.error);
-            }
-            setSyncing(false);
-        })();
-    }, [persistProfile, profile]);
+        const result = await updateRemoteProfile(profile.id, changes);
+        if (result.success && result.data) {
+            setLoadedProfile(result.data);
+        } else {
+            setLoadedProfile(previous);
+            setError(result.error ?? 'No se pudo actualizar el perfil.');
+        }
+        setSyncing(false);
+    }, [profile]);
 
-    const logout = useCallback(() => {
-        persistProfile(null);
-        syncedIdRef.current = null;
-        setError(null);
-    }, [persistProfile]);
+    const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+        if (!profile) return { success: false, error: 'Debes iniciar sesión.' } as ServiceResult<null>;
+        return changeRemotePassword(profile.email, currentPassword, newPassword);
+    }, [profile]);
+
+    const completeRecovery = useCallback(async (newPassword: string) => {
+        const result = await setNewPassword(newPassword);
+        if (result.success) setRecovering(false);
+        return result;
+    }, []);
+
+    const dismissWelcome = useCallback(() => {
+        removeKey(WELCOME_KEY);
+        setWelcomePending(false);
+    }, []);
+
+    const cancelPendingConfirmation = useCallback(() => setPendingConfirmation(null), []);
 
     return {
         profile,
-        saveProfile,
-        login,
-        updateProfile,
-        logout,
+        initializing,
         syncing,
-        authError: error
+        authError: error,
+        recovering,
+        pendingConfirmation,
+        showWelcome: welcomePending && Boolean(profile),
+        register,
+        login,
+        logout,
+        updateProfile,
+        changePassword,
+        completeRecovery,
+        requestPasswordReset,
+        resendConfirmation: resendRemoteConfirmation,
+        cancelPendingConfirmation,
+        dismissWelcome
     };
 };

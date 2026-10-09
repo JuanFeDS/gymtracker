@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import type { UserProfile } from '../types';
+import type { ServiceResult } from '../types/service';
+import { isStrongPassword } from '../services/authService';
 
 interface ProfileViewProps {
     profile: UserProfile;
-    onUpdate: (changes: Partial<Pick<UserProfile, 'alias' | 'pin' | 'goal'>>) => void;
+    onUpdate: (changes: Partial<Pick<UserProfile, 'alias' | 'goal'>>) => void;
+    onChangePassword: (currentPassword: string, newPassword: string) => Promise<ServiceResult<null>>;
     onLogout: () => void;
 }
 
@@ -13,18 +16,38 @@ const goals: { label: string; value: 'fuerza' | 'hipertrofia' | 'resistencia' }[
     { label: 'Resistencia', value: 'resistencia' }
 ];
 
-const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onLogout }) => {
+const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onChangePassword, onLogout }) => {
     const [alias, setAlias] = useState(profile.alias);
-    const [pin, setPin] = useState(profile.pin);
     const [goal, setGoal] = useState(profile.goal);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-    const isDirty = alias !== profile.alias || pin !== profile.pin || goal !== profile.goal;
-    const isValid = alias.trim().length >= 2 && pin.length === 4;
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [passwordSaving, setPasswordSaving] = useState(false);
+    const [passwordMessage, setPasswordMessage] = useState<{ text: string; isError: boolean } | null>(null);
+    const isDirty = alias !== profile.alias || goal !== profile.goal;
+    const isValid = alias.trim().length >= 2;
+    const canChangePassword = currentPassword.length > 0 && isStrongPassword(newPassword);
 
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
         if (!isValid || !isDirty) return;
-        onUpdate({ alias: alias.trim(), pin, goal });
+        onUpdate({ alias: alias.trim(), goal });
+    };
+
+    const handlePasswordSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!canChangePassword) return;
+        setPasswordSaving(true);
+        setPasswordMessage(null);
+        const result = await onChangePassword(currentPassword, newPassword);
+        setPasswordSaving(false);
+        if (result.success) {
+            setCurrentPassword('');
+            setNewPassword('');
+            setPasswordMessage({ text: 'Contraseña actualizada.', isError: false });
+        } else {
+            setPasswordMessage({ text: result.error ?? 'No se pudo cambiar la contraseña.', isError: true });
+        }
     };
 
     const handleLogout = () => {
@@ -53,13 +76,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onLogout }
                         <input value={alias} onChange={(e) => setAlias(e.target.value)} />
                     </label>
                     <label>
-                        <span>PIN</span>
-                        <input
-                            type="password"
-                            maxLength={4}
-                            value={pin}
-                            onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
-                        />
+                        <span>Email</span>
+                        <input value={profile.email} disabled />
                     </label>
                     <div className="goal-selector">
                         <span>Objetivo</span>
@@ -78,6 +96,38 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onLogout }
                     </div>
                     <button className="cta-primary" disabled={!isDirty || !isValid}>
                         Guardar cambios
+                    </button>
+                </form>
+            </div>
+            <div className="profile-card">
+                <h4>Cambiar contraseña</h4>
+                <form className="profile-form" onSubmit={handlePasswordSubmit}>
+                    <label>
+                        <span>Contraseña actual</span>
+                        <input
+                            type="password"
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            autoComplete="current-password"
+                        />
+                    </label>
+                    <label>
+                        <span>Nueva contraseña</span>
+                        <input
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            autoComplete="new-password"
+                        />
+                        <small style={{ color: 'var(--text-muted)' }}>Mínimo 8 caracteres, con letras y números.</small>
+                    </label>
+                    {passwordMessage && (
+                        <p className={passwordMessage.isError ? 'form-error' : undefined} style={passwordMessage.isError ? undefined : { color: 'var(--accent)' }}>
+                            {passwordMessage.text}
+                        </p>
+                    )}
+                    <button className="cta-primary" disabled={!canChangePassword || passwordSaving}>
+                        {passwordSaving ? 'Guardando...' : 'Cambiar contraseña'}
                     </button>
                 </form>
             </div>

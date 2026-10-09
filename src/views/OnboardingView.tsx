@@ -1,11 +1,19 @@
 import { useState } from 'react';
+import type { ServiceResult } from '../types/service';
+import { isStrongPassword, type SignUpInput } from '../services/authService';
 
 interface OnboardingViewProps {
-    onSubmit: (data: { alias: string; email: string; pin: string; goal?: 'fuerza' | 'hipertrofia' | 'resistencia' }) => void;
-    onLogin: (alias: string, pin: string) => Promise<{ success: boolean }>;
+    onRegister: (input: SignUpInput) => Promise<ServiceResult<{ needsConfirmation: boolean }>>;
+    onLogin: (email: string, password: string) => Promise<ServiceResult<null>>;
+    onRequestReset: (email: string) => Promise<ServiceResult<null>>;
+    onResendConfirmation: (email: string) => Promise<ServiceResult<null>>;
+    onCancelPending: () => void;
+    pendingConfirmation: string | null;
     syncing?: boolean;
     authError?: string | null;
 }
+
+type Mode = 'create' | 'login' | 'forgot';
 
 const goals: { label: string; value: 'fuerza' | 'hipertrofia' | 'resistencia' }[] = [
     { label: 'Fuerza', value: 'fuerza' },
@@ -15,34 +23,68 @@ const goals: { label: string; value: 'fuerza' | 'hipertrofia' | 'resistencia' }[
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const OnboardingView: React.FC<OnboardingViewProps> = ({ onSubmit, onLogin, syncing = false, authError }) => {
+const MODE_COPY: Record<Mode, { title: string; subtitle: string }> = {
+    create: { title: 'Crea tu cuenta', subtitle: 'Un alias, tu correo y una contraseña. Te enviaremos un enlace para confirmarla.' },
+    login: { title: 'Inicia sesión', subtitle: 'Ingresa con tu correo y contraseña para sincronizar tus datos.' },
+    forgot: { title: 'Recupera tu contraseña', subtitle: 'Te enviaremos un enlace para crear una contraseña nueva.' }
+};
+
+const OnboardingView: React.FC<OnboardingViewProps> = ({
+    onRegister,
+    onLogin,
+    onRequestReset,
+    onResendConfirmation,
+    onCancelPending,
+    pendingConfirmation,
+    syncing = false,
+    authError
+}) => {
+    const [mode, setMode] = useState<Mode>('create');
     const [alias, setAlias] = useState('');
     const [email, setEmail] = useState('');
-    const [pin, setPin] = useState('');
+    const [password, setPassword] = useState('');
     const [goal, setGoal] = useState<'fuerza' | 'hipertrofia' | 'resistencia' | undefined>(undefined);
-    const [mode, setMode] = useState<'create' | 'login'>('create');
-    const [loginAlias, setLoginAlias] = useState('');
-    const [loginPin, setLoginPin] = useState('');
-    const [loginError, setLoginError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
 
-    const isValid = alias.trim().length >= 2 && emailRegex.test(email.trim()) && pin.trim().length >= 4;
-    const isLoginValid = loginAlias.trim().length >= 2 && loginPin.trim().length >= 4;
+    const isEmailValid = emailRegex.test(email.trim());
+    const isCreateValid = alias.trim().length >= 2 && isEmailValid && isStrongPassword(password);
+    const isLoginValid = isEmailValid && password.length > 0;
 
-    const handleSubmit = (event: React.FormEvent) => {
+    const switchMode = (next: Mode) => {
+        setMode(next);
+        setNotice(null);
+    };
+
+    const handleCreate = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (!isValid) return;
-        onSubmit({ alias: alias.trim(), email: email.trim(), pin, goal });
+        if (!isCreateValid) return;
+        await onRegister({ alias: alias.trim(), email: email.trim(), password, goal });
     };
 
     const handleLogin = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!isLoginValid) return;
-        const result = await onLogin(loginAlias.trim(), loginPin);
-        if (!result.success) {
-            setLoginError('Alias o PIN incorrecto.');
-        } else {
-            setLoginError(null);
-        }
+        await onLogin(email.trim(), password);
+    };
+
+    const handleForgot = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!isEmailValid) return;
+        const result = await onRequestReset(email.trim());
+        setNotice(result.success
+            ? 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.'
+            : result.error ?? 'No se pudo enviar el correo.');
+    };
+
+    const handleResend = async () => {
+        if (!pendingConfirmation) return;
+        const result = await onResendConfirmation(pendingConfirmation);
+        setNotice(result.success ? 'Te reenviamos el correo de confirmación.' : result.error ?? 'No se pudo reenviar el correo.');
+    };
+
+    const handleUseOtherEmail = () => {
+        setNotice(null);
+        onCancelPending();
     };
 
     return (
@@ -51,117 +93,173 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({ onSubmit, onLogin, sync
                 <div>
                     <p className="chip">GymTracker</p>
                     <h1>Tu progreso, asegurado</h1>
-                    <p>Configura un perfil rápido para guardar tus sesiones, gamificación y métricas. Todo queda listo para sincronizar con Sheets en la siguiente versión.</p>
+                    <p>Crea una cuenta para guardar tus sesiones, gamificación, peso y comidas. Tus datos son solo tuyos y se sincronizan entre dispositivos.</p>
                 </div>
                 <ul>
                     <li>Alias público para compartir tus logros.</li>
-                    <li>PIN local para bloquear la app.</li>
+                    <li>Acceso con correo y contraseña, con recuperación por email.</li>
                     <li>Objetivo para personalizar recomendaciones.</li>
                 </ul>
             </section>
 
             <div className="onboarding-card">
-                <header>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div>
-                            <h2>{mode === 'create' ? 'Crea tu perfil' : 'Inicia sesión'}</h2>
-                            <p>{mode === 'create' ? 'Solo necesitas un alias y un PIN de 4 dígitos.' : 'Ingresa tu alias existente para sincronizar tus datos.'}</p>
-                        </div>
-                        <button type="button" className="mode-switch" onClick={() => {
-                            setMode(prev => (prev === 'create' ? 'login' : 'create'));
-                            setLoginError(null);
-                        }}>
-                            {mode === 'create' ? 'Ya tengo cuenta' : 'Quiero crear una cuenta'}
+                {pendingConfirmation ? (
+                    <div className="onboarding-form">
+                        <header>
+                            <h2>Revisa tu correo</h2>
+                            <p>
+                                Enviamos un enlace de confirmación a <strong>{pendingConfirmation}</strong>.
+                                Ábrelo para activar tu cuenta y luego inicia sesión.
+                            </p>
+                        </header>
+                        {notice && <p className="form-error" style={{ color: 'var(--text-muted)' }}>{notice}</p>}
+                        <button type="button" className="cta-primary" onClick={handleResend}>
+                            Reenviar correo
+                        </button>
+                        <button type="button" className="mode-switch" onClick={handleUseOtherEmail}>
+                            Usar otro correo
                         </button>
                     </div>
-                </header>
-
-                {mode === 'create' ? (
-                    <form className="onboarding-form" onSubmit={handleSubmit}>
-                        <label>
-                            <span>Alias</span>
-                            <input
-                                type="text"
-                                value={alias}
-                                onChange={(e) => setAlias(e.target.value)}
-                                placeholder="Ej. TitanGains"
-                            />
-                            <small>{Math.max(0, 12 - alias.length)} caracteres disponibles</small>
-                        </label>
-
-                        <label>
-                            <span>Email</span>
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="titan@gains.com"
-                            />
-                            {!email || emailRegex.test(email.trim()) ? (
-                                <small>Usaremos tu correo para recuperación.</small>
-                            ) : (
-                                <small style={{ color: 'var(--accent-danger)' }}>Ingresa un correo válido.</small>
-                            )}
-                        </label>
-
-                        <label>
-                            <span>Contraseña</span>
-                            <input
-                                type="password"
-                                value={pin}
-                                onChange={(e) => setPin(e.target.value)}
-                                placeholder="••••••"
-                            />
-                            <small>Usa al menos 4 caracteres. Se sincroniza de forma privada.</small>
-                        </label>
-
-                        <div className="goal-selector">
-                            <span>Objetivo principal</span>
-                            <div className="goal-grid">
-                                {goals.map((item) => (
-                                    <button
-                                        key={item.value}
-                                        type="button"
-                                        className={`goal-chip ${goal === item.value ? 'goal-chip--active' : ''}`}
-                                        onClick={() => setGoal(item.value)}
-                                    >
-                                        {item.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <button type="submit" className="cta-primary" disabled={!isValid || syncing}>
-                            {syncing ? 'Sincronizando...' : 'Crear perfil'}
-                        </button>
-                    </form>
                 ) : (
-                    <form className="onboarding-form" onSubmit={handleLogin}>
-                        <label>
-                            <span>Alias</span>
-                            <input
-                                type="text"
-                                value={loginAlias}
-                                onChange={(e) => setLoginAlias(e.target.value)}
-                                placeholder="Ej. iron_jmart"
-                            />
-                        </label>
-                        <label>
-                            <span>Contraseña</span>
-                            <input
-                                type="password"
-                                value={loginPin}
-                                onChange={(e) => setLoginPin(e.target.value)}
-                                placeholder="••••••"
-                            />
-                        </label>
-                        {(loginError || authError) && (
-                            <p className="form-error">{loginError ?? authError}</p>
+                    <>
+                        <header>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div>
+                                    <h2>{MODE_COPY[mode].title}</h2>
+                                    <p>{MODE_COPY[mode].subtitle}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="mode-switch"
+                                    onClick={() => switchMode(mode === 'create' ? 'login' : 'create')}
+                                >
+                                    {mode === 'create' ? 'Ya tengo cuenta' : 'Quiero crear una cuenta'}
+                                </button>
+                            </div>
+                        </header>
+
+                        {mode === 'create' && (
+                            <form className="onboarding-form" onSubmit={handleCreate}>
+                                <label>
+                                    <span>Alias</span>
+                                    <input
+                                        type="text"
+                                        value={alias}
+                                        onChange={(e) => setAlias(e.target.value)}
+                                        placeholder="Ej. TitanGains"
+                                    />
+                                    <small>{Math.max(0, 12 - alias.length)} caracteres disponibles</small>
+                                </label>
+
+                                <label>
+                                    <span>Email</span>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="titan@gains.com"
+                                        autoComplete="email"
+                                    />
+                                    {!email || isEmailValid ? (
+                                        <small>Lo usaremos para confirmar tu cuenta y recuperar tu contraseña.</small>
+                                    ) : (
+                                        <small style={{ color: 'var(--accent-danger)' }}>Ingresa un correo válido.</small>
+                                    )}
+                                </label>
+
+                                <label>
+                                    <span>Contraseña</span>
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        placeholder="••••••••"
+                                        autoComplete="new-password"
+                                    />
+                                    {!password || isStrongPassword(password) ? (
+                                        <small>Mínimo 8 caracteres, con letras y números.</small>
+                                    ) : (
+                                        <small style={{ color: 'var(--accent-danger)' }}>Usa al menos 8 caracteres con letras y números.</small>
+                                    )}
+                                </label>
+
+                                <div className="goal-selector">
+                                    <span>Objetivo principal</span>
+                                    <div className="goal-grid">
+                                        {goals.map((item) => (
+                                            <button
+                                                key={item.value}
+                                                type="button"
+                                                className={`goal-chip ${goal === item.value ? 'goal-chip--active' : ''}`}
+                                                onClick={() => setGoal(item.value)}
+                                            >
+                                                {item.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {authError && <p className="form-error">{authError}</p>}
+                                <button type="submit" className="cta-primary" disabled={!isCreateValid || syncing}>
+                                    {syncing ? 'Creando cuenta...' : 'Crear cuenta'}
+                                </button>
+                            </form>
                         )}
-                        <button type="submit" className="cta-primary" disabled={!isLoginValid || syncing}>
-                            {syncing ? 'Verificando...' : 'Ingresar'}
-                        </button>
-                    </form>
+
+                        {mode === 'login' && (
+                            <form className="onboarding-form" onSubmit={handleLogin}>
+                                <label>
+                                    <span>Email</span>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="titan@gains.com"
+                                        autoComplete="email"
+                                    />
+                                </label>
+                                <label>
+                                    <span>Contraseña</span>
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        placeholder="••••••••"
+                                        autoComplete="current-password"
+                                    />
+                                </label>
+                                {authError && <p className="form-error">{authError}</p>}
+                                <button type="submit" className="cta-primary" disabled={!isLoginValid || syncing}>
+                                    {syncing ? 'Verificando...' : 'Ingresar'}
+                                </button>
+                                <button type="button" className="mode-switch" onClick={() => switchMode('forgot')}>
+                                    Olvidé mi contraseña
+                                </button>
+                            </form>
+                        )}
+
+                        {mode === 'forgot' && (
+                            <form className="onboarding-form" onSubmit={handleForgot}>
+                                <label>
+                                    <span>Email</span>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="titan@gains.com"
+                                        autoComplete="email"
+                                    />
+                                </label>
+                                {notice && <p className="form-error" style={{ color: 'var(--text-muted)' }}>{notice}</p>}
+                                <button type="submit" className="cta-primary" disabled={!isEmailValid}>
+                                    Enviar enlace
+                                </button>
+                                <button type="button" className="mode-switch" onClick={() => switchMode('login')}>
+                                    Volver a iniciar sesión
+                                </button>
+                            </form>
+                        )}
+                    </>
                 )}
             </div>
         </div>
