@@ -6,6 +6,7 @@ import OnboardingView from './views/OnboardingView';
 
 const WorkoutView = lazy(() => import('./views/WorkoutView'));
 const WeightView = lazy(() => import('./views/WeightView'));
+const MealsView = lazy(() => import('./views/MealsView'));
 const HomeView = lazy(() => import('./views/HomeView'));
 const GamificationView = lazy(() => import('./views/GamificationView'));
 const ProgressView = lazy(() => import('./views/ProgressView'));
@@ -28,6 +29,7 @@ const TAB_COPY: Record<string, { subtitle: string; title: string }> = {
   home: { subtitle: 'Resumen general', title: 'Dashboard' },
   workout: { subtitle: 'Modo entrenamiento', title: 'Sesión activa' },
   weight: { subtitle: 'Seguimiento corporal', title: 'Peso corporal' },
+  meals: { subtitle: 'Alimentación diaria', title: 'Comidas' },
   progress: { subtitle: 'Historial y métricas', title: 'Progreso' },
   gamification: { subtitle: 'Motivación diaria', title: 'Academy' }
 };
@@ -163,6 +165,10 @@ function App() {
               onDelete={deleteWeightLog}
               loading={weightLoading}
             />
+          )}
+
+          {activeTab === 'meals' && (
+            <MealsView userId={profile.id} />
           )}
 
           {activeTab === 'progress' && (
