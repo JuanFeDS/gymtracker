@@ -62,12 +62,27 @@ const decodeHtmlEntities = (value: string) =>
 
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
 
+// verify_jwt también acepta la anon key, que es pública: aquí se exige el JWT de un usuario con sesión.
+const isAuthenticatedUser = (req: Request): boolean => {
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return false;
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload.role === "authenticated" && typeof payload.sub === "string";
+  } catch {
+    return false;
+  }
+};
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
   if (req.method !== "POST") {
     return jsonResponse({ error: "Método no permitido" }, 405);
+  }
+  if (!isAuthenticatedUser(req)) {
+    return jsonResponse({ error: "Debes iniciar sesión" }, 401);
   }
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
