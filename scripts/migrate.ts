@@ -8,7 +8,9 @@ loadEnv();
 const MIGRATIONS = [
   '001_create_base_tables.sql',
   '002_seed_initial_data.sql',
-  '003_create_meals.sql'
+  '003_create_meals.sql',
+  '004_auth_foundation.sql',
+  '005_enable_rls.sql'
 ];
 
 function buildConnectionString(): string {
