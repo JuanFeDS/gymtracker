@@ -10,7 +10,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/apple-touch-icon.png', 'icons/root-icon.svg'],
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/logo.png'],
       manifest: {
         name: 'Root',
         short_name: 'Root',

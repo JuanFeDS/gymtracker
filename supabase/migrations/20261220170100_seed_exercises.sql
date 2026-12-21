@@ -1,0 +1,47 @@
+-- Catálogo base de 40 ejercicios, portado de database/seed/exercises.csv.
+-- user_id queda nulo: son compartidos y de solo lectura para los usuarios.
+
+insert into public.exercises
+  (code, name, category, muscle_group, equipment, difficulty, description, movement_pattern)
+values
+  ('ex_001', 'Press de banca', 'Pecho', 'Pectorales', 'Barra', 'Intermedio', 'Ejercicio compuesto para desarrollo de pecho', 'empuje'),
+  ('ex_002', 'Press inclinado con mancuernas', 'Pecho', 'Pectorales', 'Mancuernas', 'Intermedio', 'Desarrollo del pecho superior', 'empuje'),
+  ('ex_003', 'Aperturas con mancuernas', 'Pecho', 'Pectorales', 'Mancuernas', 'Principiante', 'Aislamiento de pectorales', 'aislamiento'),
+  ('ex_004', 'Fondos en paralelas', 'Pecho', 'Pectorales', 'Peso corporal', 'Intermedio', 'Ejercicio compuesto para pecho y tríceps', 'empuje'),
+  ('ex_005', 'Press de banca inclinado', 'Pecho', 'Pectorales', 'Barra', 'Intermedio', 'Enfoque en pecho superior', 'empuje'),
+  ('ex_006', 'Sentadilla con barra', 'Piernas', 'Cuádriceps', 'Barra', 'Intermedio', 'Rey de los ejercicios de pierna', 'sentadilla'),
+  ('ex_007', 'Peso muerto', 'Piernas', 'Isquiotibiales', 'Barra', 'Avanzado', 'Ejercicio compuesto para cadena posterior', 'bisagra'),
+  ('ex_008', 'Prensa de pierna', 'Piernas', 'Cuádriceps', 'Máquina', 'Principiante', 'Desarrollo de cuádriceps', 'sentadilla'),
+  ('ex_009', 'Zancadas', 'Piernas', 'Cuádriceps', 'Mancuernas', 'Principiante', 'Ejercicio unilateral para piernas', 'zancada'),
+  ('ex_010', 'Curl femoral', 'Piernas', 'Isquiotibiales', 'Máquina', 'Principiante', 'Aislamiento de isquiotibiales', 'aislamiento'),
+  ('ex_011', 'Extensión de cuádriceps', 'Piernas', 'Cuádriceps', 'Máquina', 'Principiante', 'Aislamiento de cuádriceps', 'aislamiento'),
+  ('ex_012', 'Elevaciones de talones', 'Piernas', 'Gemelos', 'Máquina', 'Principiante', 'Desarrollo de pantorrillas', 'aislamiento'),
+  ('ex_013', 'Dominadas', 'Espalda', 'Dorsales', 'Peso corporal', 'Intermedio', 'Ejercicio compuesto para espalda', 'jalon'),
+  ('ex_014', 'Remo con barra', 'Espalda', 'Dorsales', 'Barra', 'Intermedio', 'Desarrollo de espalda media', 'jalon'),
+  ('ex_015', 'Jalón al pecho', 'Espalda', 'Dorsales', 'Máquina', 'Principiante', 'Alternativa a dominadas', 'jalon'),
+  ('ex_016', 'Remo con mancuerna', 'Espalda', 'Dorsales', 'Mancuernas', 'Principiante', 'Ejercicio unilateral de espalda', 'jalon'),
+  ('ex_017', 'Peso muerto rumano', 'Espalda', 'Lumbares', 'Barra', 'Intermedio', 'Enfoque en cadena posterior', 'bisagra'),
+  ('ex_018', 'Press militar', 'Hombros', 'Deltoides', 'Barra', 'Intermedio', 'Desarrollo de hombros', 'empuje'),
+  ('ex_019', 'Elevaciones laterales', 'Hombros', 'Deltoides', 'Mancuernas', 'Principiante', 'Aislamiento de deltoides laterales', 'aislamiento'),
+  ('ex_020', 'Elevaciones frontales', 'Hombros', 'Deltoides', 'Mancuernas', 'Principiante', 'Enfoque en deltoides frontales', 'aislamiento'),
+  ('ex_021', 'Pájaros', 'Hombros', 'Deltoides', 'Mancuernas', 'Principiante', 'Desarrollo de deltoides posteriores', 'aislamiento'),
+  ('ex_022', 'Press Arnold', 'Hombros', 'Deltoides', 'Mancuernas', 'Intermedio', 'Variante de press de hombros', 'empuje'),
+  ('ex_023', 'Curl de bíceps con barra', 'Brazos', 'Bíceps', 'Barra', 'Principiante', 'Ejercicio básico de bíceps', 'aislamiento'),
+  ('ex_024', 'Curl martillo', 'Brazos', 'Bíceps', 'Mancuernas', 'Principiante', 'Desarrollo de braquial', 'aislamiento'),
+  ('ex_025', 'Curl concentrado', 'Brazos', 'Bíceps', 'Mancuernas', 'Principiante', 'Aislamiento de bíceps', 'aislamiento'),
+  ('ex_026', 'Press francés', 'Brazos', 'Tríceps', 'Barra', 'Intermedio', 'Desarrollo de tríceps', 'aislamiento'),
+  ('ex_027', 'Extensiones de tríceps', 'Brazos', 'Tríceps', 'Polea', 'Principiante', 'Aislamiento de tríceps', 'aislamiento'),
+  ('ex_028', 'Fondos para tríceps', 'Brazos', 'Tríceps', 'Peso corporal', 'Intermedio', 'Ejercicio compuesto para tríceps', 'empuje'),
+  ('ex_029', 'Patada de tríceps', 'Brazos', 'Tríceps', 'Mancuernas', 'Principiante', 'Aislamiento de tríceps', 'aislamiento'),
+  ('ex_030', 'Plancha', 'Core', 'Abdominales', 'Peso corporal', 'Principiante', 'Ejercicio isométrico de core', 'core'),
+  ('ex_031', 'Crunches', 'Core', 'Abdominales', 'Peso corporal', 'Principiante', 'Ejercicio básico de abdominales', 'core'),
+  ('ex_032', 'Elevación de piernas', 'Core', 'Abdominales', 'Peso corporal', 'Intermedio', 'Enfoque en abdomen bajo', 'core'),
+  ('ex_033', 'Russian twist', 'Core', 'Oblicuos', 'Peso corporal', 'Intermedio', 'Desarrollo de oblicuos', 'core'),
+  ('ex_034', 'Mountain climbers', 'Core', 'Abdominales', 'Peso corporal', 'Intermedio', 'Ejercicio dinámico de core', 'core'),
+  ('ex_035', 'Burpees', 'Cardio', 'Full body', 'Peso corporal', 'Intermedio', 'Ejercicio de alta intensidad', 'cardio'),
+  ('ex_036', 'Jumping jacks', 'Cardio', 'Full body', 'Peso corporal', 'Principiante', 'Calentamiento cardiovascular', 'cardio'),
+  ('ex_037', 'Box jumps', 'Cardio', 'Piernas', 'Peso corporal', 'Intermedio', 'Ejercicio pliométrico', 'cardio'),
+  ('ex_038', 'Battle ropes', 'Cardio', 'Full body', 'Cuerdas', 'Intermedio', 'Entrenamiento de alta intensidad', 'cardio'),
+  ('ex_039', 'Kettlebell swing', 'Full body', 'Glúteos', 'Kettlebell', 'Intermedio', 'Ejercicio balístico', 'bisagra'),
+  ('ex_040', 'Thruster', 'Full body', 'Full body', 'Barra', 'Avanzado', 'Combinación de sentadilla y press', 'cuerpo_completo')
+on conflict (code) do nothing;
