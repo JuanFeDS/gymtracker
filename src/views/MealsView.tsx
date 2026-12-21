@@ -115,12 +115,16 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                 </div>
 
                 {editingGoals ? (
-                    <div className="composer" style={{ marginTop: 'var(--spacing-lg)' }}>
-                        <div className="composer__row">
-                            <input className="field" type="number" inputMode="numeric" value={kcalGoalInput} onChange={(e) => setKcalGoalInput(e.target.value)} placeholder="Meta kcal" aria-label="Meta de calorías" style={{ width: 'auto', flex: 1 }} />
-                            <input className="field" type="number" inputMode="numeric" value={proteinGoalInput} onChange={(e) => setProteinGoalInput(e.target.value)} placeholder="Meta proteína (g)" aria-label="Meta de proteína en gramos" style={{ width: 'auto', flex: 1 }} />
-                        </div>
-                        <div className="composer__row">
+                    <div className="goals-form">
+                        <label>
+                            <span>Calorías al día</span>
+                            <input className="field" type="number" inputMode="numeric" value={kcalGoalInput} onChange={(e) => setKcalGoalInput(e.target.value)} placeholder="2700" aria-label="Meta de calorías" />
+                        </label>
+                        <label>
+                            <span>Proteína al día (g)</span>
+                            <input className="field" type="number" inputMode="numeric" value={proteinGoalInput} onChange={(e) => setProteinGoalInput(e.target.value)} placeholder="120" aria-label="Meta de proteína en gramos" />
+                        </label>
+                        <div className="goals-form__actions">
                             <button className="btn-main" onClick={submitGoals}>Guardar meta</button>
                             <button className="btn-text btn-text--muted" onClick={() => setEditingGoals(false)}>Cancelar</button>
                         </div>
