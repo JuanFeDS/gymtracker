@@ -1,29 +1,39 @@
 import type { Meal, MealEstimate, MealInput, MealMoment } from '../types';
 import type { ServiceResult } from '../types/service';
-import { generateId } from '../utils/id';
+import { shiftLocalDate, toLocalDateString } from '../utils/date';
 import { supabase } from './supabaseClient';
 
-const mapRowToMeal = (row: Record<string, unknown>): Meal => ({
-    id: row.meal_id as string,
-    date: row.eaten_on as string,
-    time: row.eaten_at ? (row.eaten_at as string).slice(0, 5) : null,
-    moment: row.moment as MealMoment,
-    description: row.description as string,
-    kcal: row.kcal === null ? null : Number(row.kcal),
-    proteinG: row.protein_g === null ? null : Number(row.protein_g),
-    isEstimated: row.is_estimated as boolean
-});
+const COLUMNS = 'meal_id, eaten_at, moment, description, kcal, protein_g, is_estimated';
+const DEFAULT_TIME = '12:00';
+
+const toLocalTime = (date: Date) =>
+    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+
+const startOfLocalDay = (dateString: string) => new Date(`${dateString}T00:00:00`).toISOString();
+
+const mapRowToMeal = (row: Record<string, unknown>): Meal => {
+    const eatenAt = new Date(row.eaten_at as string);
+    return {
+        id: row.meal_id as string,
+        date: toLocalDateString(eatenAt),
+        time: toLocalTime(eatenAt),
+        moment: row.moment as MealMoment,
+        description: row.description as string,
+        kcal: row.kcal === null ? null : Number(row.kcal),
+        proteinG: row.protein_g === null ? null : Number(row.protein_g),
+        isEstimated: row.is_estimated as boolean
+    };
+};
 
 export async function fetchMeals(userId: string, fromDate: string, toDate: string): Promise<ServiceResult<Meal[]>> {
     const { data, error } = await supabase
         .from('meals')
-        .select('*')
+        .select(COLUMNS)
         .eq('user_id', userId)
-        .gte('eaten_on', fromDate)
-        .lte('eaten_on', toDate)
-        .order('eaten_on', { ascending: false })
-        .order('eaten_at', { ascending: true, nullsFirst: false })
-        .order('created_at', { ascending: true });
+        .is('deleted_at', null)
+        .gte('eaten_at', startOfLocalDay(fromDate))
+        .lt('eaten_at', startOfLocalDay(shiftLocalDate(toDate, 1)))
+        .order('eaten_at', { ascending: true });
 
     if (error) {
         console.error('Error al obtener comidas desde Supabase:', error.message);
@@ -38,20 +48,20 @@ export async function addRemoteMeal(
     input: MealInput,
     estimate: MealEstimate | null
 ): Promise<ServiceResult<Meal>> {
+    const eatenAt = new Date(`${input.date}T${input.time || DEFAULT_TIME}:00`);
+
     const { data, error } = await supabase
         .from('meals')
         .insert({
-            meal_id: generateId(),
             user_id: userId,
-            eaten_on: input.date,
-            eaten_at: input.time || null,
+            eaten_at: eatenAt.toISOString(),
             moment: input.moment,
             description: input.description.trim(),
             kcal: estimate ? Math.round(estimate.kcal) : null,
             protein_g: estimate ? estimate.proteinG : null,
             is_estimated: true
         })
-        .select('*')
+        .select(COLUMNS)
         .single();
 
     if (error) {
@@ -76,7 +86,7 @@ export async function correctRemoteMeal(
         })
         .eq('user_id', userId)
         .eq('meal_id', mealId)
-        .select('*')
+        .select(COLUMNS)
         .single();
 
     if (error) {
@@ -90,7 +100,7 @@ export async function correctRemoteMeal(
 export async function deleteRemoteMeal(userId: string, mealId: string): Promise<ServiceResult<boolean>> {
     const { error } = await supabase
         .from('meals')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() })
         .eq('user_id', userId)
         .eq('meal_id', mealId);
 
