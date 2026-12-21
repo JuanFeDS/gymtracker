@@ -1,20 +1,24 @@
 import type { WeightLog } from '../types';
 import type { ServiceResult } from '../types/service';
-import { generateId } from '../utils/id';
+import { toLocalDateString } from '../utils/date';
 import { supabase } from './supabaseClient';
 
+const COLUMNS = 'measurement_id, value, measured_at';
+
 const mapRowToWeight = (row: Record<string, unknown>): WeightLog => ({
-    id: row.weight_id as string,
-    date: row.recorded_at as string,
-    weight: Number(row.weight_kg)
+    id: row.measurement_id as string,
+    date: toLocalDateString(new Date(row.measured_at as string)),
+    weight: Number(row.value)
 });
 
 export async function fetchWeightLogs(userId: string): Promise<ServiceResult<WeightLog[]>> {
     const { data, error } = await supabase
-        .from('weights')
-        .select('*')
+        .from('measurements')
+        .select(COLUMNS)
         .eq('user_id', userId)
-        .order('recorded_at', { ascending: false });
+        .eq('kind', 'weight')
+        .is('deleted_at', null)
+        .order('measured_at', { ascending: false });
 
     if (error) {
         console.error('Error al obtener pesos desde Supabase:', error.message);
@@ -26,14 +30,9 @@ export async function fetchWeightLogs(userId: string): Promise<ServiceResult<Wei
 
 export async function addRemoteWeightLog(userId: string, weight: number): Promise<ServiceResult<WeightLog>> {
     const { data, error } = await supabase
-        .from('weights')
-        .insert({
-            weight_id: generateId(),
-            user_id: userId,
-            recorded_at: new Date().toISOString().slice(0, 10),
-            weight_kg: weight
-        })
-        .select('*')
+        .from('measurements')
+        .insert({ user_id: userId, kind: 'weight', value: weight })
+        .select(COLUMNS)
         .single();
 
     if (error) {
@@ -44,12 +43,12 @@ export async function addRemoteWeightLog(userId: string, weight: number): Promis
     return { success: true, data: mapRowToWeight(data) };
 }
 
-export async function deleteRemoteWeightLog(userId: string, weightId: string): Promise<ServiceResult<boolean>> {
+export async function deleteRemoteWeightLog(userId: string, measurementId: string): Promise<ServiceResult<boolean>> {
     const { error } = await supabase
-        .from('weights')
-        .delete()
+        .from('measurements')
+        .update({ deleted_at: new Date().toISOString() })
         .eq('user_id', userId)
-        .eq('weight_id', weightId);
+        .eq('measurement_id', measurementId);
 
     if (error) {
         console.error('Error al eliminar peso en Supabase:', error.message);
