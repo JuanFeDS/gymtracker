@@ -5,33 +5,26 @@ import { isStrongPassword } from '../services/authService';
 
 interface ProfileViewProps {
     profile: UserProfile;
-    onUpdate: (changes: Partial<Pick<UserProfile, 'alias' | 'goal'>>) => void;
+    onUpdate: (changes: Partial<Pick<UserProfile, 'alias'>>) => void;
     onChangePassword: (currentPassword: string, newPassword: string) => Promise<ServiceResult<null>>;
     onLogout: () => void;
 }
 
-const goals: { label: string; value: 'fuerza' | 'hipertrofia' | 'resistencia' }[] = [
-    { label: 'Fuerza', value: 'fuerza' },
-    { label: 'Hipertrofia', value: 'hipertrofia' },
-    { label: 'Resistencia', value: 'resistencia' }
-];
-
 const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onChangePassword, onLogout }) => {
     const [alias, setAlias] = useState(profile.alias);
-    const [goal, setGoal] = useState(profile.goal);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [passwordSaving, setPasswordSaving] = useState(false);
     const [passwordMessage, setPasswordMessage] = useState<{ text: string; isError: boolean } | null>(null);
-    const isDirty = alias !== profile.alias || goal !== profile.goal;
+    const isDirty = alias !== profile.alias;
     const isValid = alias.trim().length >= 2;
     const canChangePassword = currentPassword.length > 0 && isStrongPassword(newPassword);
 
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
         if (!isValid || !isDirty) return;
-        onUpdate({ alias: alias.trim(), goal });
+        onUpdate({ alias: alias.trim() });
     };
 
     const handlePasswordSubmit = async (event: React.FormEvent) => {
@@ -64,7 +57,6 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onChangePa
                 <div>
                     <p className="chip">Perfil activo</p>
                     <h2>{profile.alias}</h2>
-                    <p>Objetivo actual: {profile.goal ? profile.goal : 'Sin definir'}</p>
                 </div>
             </div>
 
@@ -79,21 +71,6 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onChangePa
                         <span>Email</span>
                         <input value={profile.email} disabled />
                     </label>
-                    <div className="goal-selector">
-                        <span>Objetivo</span>
-                        <div className="goal-grid">
-                            {goals.map((item) => (
-                                <button
-                                    key={item.value}
-                                    type="button"
-                                    className={`goal-chip ${goal === item.value ? 'goal-chip--active' : ''}`}
-                                    onClick={() => setGoal(item.value)}
-                                >
-                                    {item.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
                     <button className="cta-primary" disabled={!isDirty || !isValid}>
                         Guardar cambios
                     </button>
