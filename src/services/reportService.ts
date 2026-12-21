@@ -21,7 +21,6 @@ export type DailyReportInput = {
     day: string;
     gymAvailable: boolean;
     note: string;
-    sleepHours: number | null;
     goalKcal: number | null;
     goalProteinG: number | null;
 };
@@ -37,7 +36,6 @@ export async function generateDailyReport(input: DailyReportInput): Promise<Serv
             day: input.day,
             gym_available: input.gymAvailable,
             tomorrow_note: input.note,
-            sleep_hours: input.sleepHours,
             goal_kcal: input.goalKcal,
             goal_protein_g: input.goalProteinG
         }

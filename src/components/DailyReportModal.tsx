@@ -18,7 +18,6 @@ const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClose, mode
     const [editing, setEditing] = useState(false);
     const [gymAvailable, setGymAvailable] = useState(true);
     const [note, setNote] = useState('');
-    const [sleepHours, setSleepHours] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -28,12 +27,10 @@ const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClose, mode
     const submit = async () => {
         setLoading(true);
         setError(null);
-        const parsedSleep = Number(sleepHours.replace(',', '.'));
         const result = await generateDailyReport({
             day,
             gymAvailable,
             note,
-            sleepHours: Number.isFinite(parsedSleep) && parsedSleep > 0 ? parsedSleep : null,
             goalKcal,
             goalProteinG
         });
@@ -64,10 +61,6 @@ const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClose, mode
                         <label className="report__field">
                             <span>¿Algo que deba tener en cuenta? (opcional)</span>
                             <textarea className="field" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej: voy a la oficina y salgo tarde" />
-                        </label>
-                        <label className="report__field">
-                            <span>Horas que dormiste anoche (opcional)</span>
-                            <input className="field" type="number" inputMode="decimal" step="0.5" value={sleepHours} onChange={(e) => setSleepHours(e.target.value)} placeholder="6,5" />
                         </label>
                         {error && <p className="notice notice--error">{error}</p>}
                         <button className="btn-main" disabled={loading} onClick={submit}>{loading ? 'Generando...' : 'Generar resumen'}</button>
