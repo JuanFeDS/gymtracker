@@ -23,6 +23,7 @@ Reglas:
 - "aciertos": hasta 3 cosas que sí salieron bien, concretas.
 - "plan_comida": 3 a 5 elementos, uno por momento del día, usando alimentos que la persona ya come según su historial, con cantidades en gramos, y buscando cerrar la meta de proteína del día.
 - "plan_entrenamiento": una recomendación para mañana. Si "disponibilidad_gimnasio" es false, NO planees gimnasio: propón una pausa activa o una caminata corta, o descanso. Si es true y la última sesión fue ayer o hoy, prioriza recuperar; si pasaron 2 días o más, propone el siguiente día de la rutina con ejercicios del historial.
+- "meta_gimnasio" trae la meta semanal de días de gimnasio, los días ya entrenados esta semana (de lunes a hoy) y los días que quedan de la semana contando mañana. Si faltan días para la meta y quedan casi justos, prioriza ir mañana (si hay disponibilidad); si ya cumplió la meta, descansar o hacer movilidad es válido y dilo; si no hay meta, ignora este dato. Menciónalo en "plan_entrenamiento" en una frase, sin presionar.
 - "plan_descanso": hora sugerida para acostarse y levantarse según las horas de sueño recibidas y el día de mañana, apuntando a 7 horas o más.
 - Respeta cualquier restricción de la nota de mañana.`;
 
@@ -109,7 +110,11 @@ Deno.serve(async (req: Request) => {
   const tomorrow = shiftDay(day, 1);
   const weekStart = shiftDay(day, -6);
 
-  const [mealsResult, weightsResult, workoutsResult] = await Promise.all([
+  const dayOfWeek = new Date(`${day}T12:00:00${UTC_OFFSET}`).getUTCDay();
+  const daysSinceMonday = (dayOfWeek + 6) % 7;
+  const weekMonday = shiftDay(day, -daysSinceMonday);
+
+  const [mealsResult, weightsResult, workoutsResult, profileResult] = await Promise.all([
     supabase
       .from("meals")
       .select("eaten_at, moment, description, kcal, protein_g")
@@ -131,6 +136,7 @@ Deno.serve(async (req: Request) => {
       .gte("started_at", startOf(shiftDay(day, -13)))
       .lt("started_at", startOf(tomorrow))
       .order("started_at", { ascending: false }),
+    supabase.from("profiles").select("gym_days_per_week").eq("user_id", userId).maybeSingle(),
   ]);
 
   if (mealsResult.error || weightsResult.error || workoutsResult.error) {
@@ -163,8 +169,16 @@ Deno.serve(async (req: Request) => {
     return { dia: localDay(workout.started_at), notas: workout.notes, ejercicios: grouped };
   });
 
+  const gymGoalDays = profileResult.data?.gym_days_per_week ? Number(profileResult.data.gym_days_per_week) : null;
+  const trainedThisWeek = new Set(workouts.filter((workout) => workout.dia >= weekMonday && workout.dia <= day).map((workout) => workout.dia)).size;
+
   const payload = {
     dia: day,
+    meta_gimnasio: {
+      dias_por_semana: gymGoalDays,
+      dias_entrenados_esta_semana: trainedThisWeek,
+      dias_que_quedan_contando_manana: 6 - daysSinceMonday,
+    },
     metas: goals,
     comidas_de_hoy: todayMeals,
     totales_ultimos_7_dias: totalsByDay,

@@ -3,6 +3,7 @@ import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { isStrongPassword } from '../services/authService';
+import { fetchGymGoal, saveGymGoal } from '../services/workoutService';
 import {
     fetchObjective,
     saveObjective,
@@ -53,6 +54,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
     const [kcalInput, setKcalInput] = useState('');
     const [proteinInput, setProteinInput] = useState('');
     const [warning, setWarning] = useState('');
+    const [gymDays, setGymDays] = useState<number | null>(null);
     const [calculating, setCalculating] = useState(false);
     const [savingGoals, setSavingGoals] = useState(false);
     const [goalsMessage, setGoalsMessage] = useState<{ text: string; isError: boolean } | null>(null);
@@ -84,6 +86,16 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
             cancelled = true;
         };
     }, [profile.id]);
+
+    useEffect(() => {
+        void (async () => setGymDays(await fetchGymGoal(profile.id)))();
+    }, [profile.id]);
+
+    const chooseGymDays = async (days: number) => {
+        setGymDays(days);
+        const result = await saveGymGoal(profile.id, days);
+        if (!result.success) setGoalsMessage({ text: result.error ?? 'No se pudo guardar.', isError: true });
+    };
 
     const draft = (): Objective => ({
         ...objective,
@@ -213,6 +225,16 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
                         {weightKg === null && <p className="tile__hint">Registra tu peso primero para poder calcular.</p>}
                     </>
                 )}
+
+                <div className="pfield profile-gym">
+                    <span>Meta de gimnasio: días por semana</span>
+                    <div className="segmented" role="group" aria-label="Días de gimnasio por semana">
+                        {[1, 2, 3, 4, 5, 6, 7].map((days) => (
+                            <button key={days} type="button" aria-pressed={gymDays === days} onClick={() => chooseGymDays(days)}>{days}</button>
+                        ))}
+                    </div>
+                    <small>Se usa en el resumen de Entreno y en el plan del día siguiente.</small>
+                </div>
             </section>
 
             <section className="tile tile--ink goals-tile">
