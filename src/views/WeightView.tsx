@@ -33,9 +33,9 @@ const Sparkline: React.FC<{ values: number[] }> = ({ values }) => {
     const last = points[points.length - 1];
 
     return (
-        <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="Tendencia de peso">
-            <polyline points={points.map(([x, y]) => `${x},${y}`).join(' ')} vectorEffect="non-scaling-stroke" />
-            <circle cx={last[0]} cy={last[1]} r="5" />
+        <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Tendencia de peso">
+            <polyline points={points.map(([x, y]) => `${x},${y}`).join(' ')} />
+            <circle cx={last[0]} cy={last[1]} r="6" />
         </svg>
     );
 };
@@ -51,7 +51,7 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
 
     return (
         <div className="weight-grid">
-            <section>
+            <section className="tile tile--lime weight-hero">
                 <div className="weight-hero__label">Último registro{latest ? ` · ${formatDayLabel(latest.date).toLowerCase()}` : ''}</div>
                 {latest ? (
                     <>
