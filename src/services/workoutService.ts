@@ -1,0 +1,177 @@
+import type { ServiceResult } from '../types/service';
+import { supabase } from './supabaseClient';
+
+export type ExerciseOption = {
+    id: string;
+    name: string;
+    muscleGroup: string | null;
+};
+
+export type WorkoutSet = {
+    id: string;
+    workoutId: string;
+    exerciseId: string;
+    setNumber: number;
+    reps: number;
+    weightKg: number;
+    rir: number | null;
+    loggedAt: string;
+};
+
+export type Workout = {
+    id: string;
+    startedAt: string;
+    endedAt: string | null;
+    sets: WorkoutSet[];
+};
+
+const SET_COLUMNS = 'set_id, workout_id, exercise_id, set_number, reps, weight_kg, rir, logged_at';
+const WORKOUT_COLUMNS = 'workout_id, started_at, ended_at';
+const HISTORY_LIMIT = 15;
+
+const mapSet = (row: Record<string, unknown>): WorkoutSet => ({
+    id: row.set_id as string,
+    workoutId: row.workout_id as string,
+    exerciseId: row.exercise_id as string,
+    setNumber: Number(row.set_number),
+    reps: Number(row.reps),
+    weightKg: Number(row.weight_kg),
+    rir: row.rir === null || row.rir === undefined ? null : Number(row.rir),
+    loggedAt: row.logged_at as string
+});
+
+const fail = <T>(message: string, detail?: string): ServiceResult<T> => {
+    if (detail) console.error(message, detail);
+    return { success: false, error: message };
+};
+
+export async function fetchExercises(): Promise<ServiceResult<ExerciseOption[]>> {
+    const { data, error } = await supabase
+        .from('exercises')
+        .select('exercise_id, name, muscle_group')
+        .is('deleted_at', null)
+        .order('name', { ascending: true });
+    if (error) return fail('No se pudieron cargar los ejercicios.', error.message);
+    return {
+        success: true,
+        data: (data ?? []).map((row) => ({ id: row.exercise_id as string, name: row.name as string, muscleGroup: row.muscle_group as string | null }))
+    };
+}
+
+export async function createExercise(userId: string, name: string): Promise<ServiceResult<ExerciseOption>> {
+    const { data, error } = await supabase
+        .from('exercises')
+        .insert({ user_id: userId, name: name.trim(), category: 'Fuerza', is_custom: true })
+        .select('exercise_id, name, muscle_group')
+        .single();
+    if (error || !data) return fail('No se pudo crear el ejercicio. ¿Ya existe uno con ese nombre?', error?.message);
+    return { success: true, data: { id: data.exercise_id as string, name: data.name as string, muscleGroup: null } };
+}
+
+async function fetchSets(workoutIds: string[]): Promise<WorkoutSet[]> {
+    if (workoutIds.length === 0) return [];
+    const { data, error } = await supabase
+        .from('workout_sets')
+        .select(SET_COLUMNS)
+        .in('workout_id', workoutIds)
+        .is('deleted_at', null)
+        .order('logged_at', { ascending: true });
+    if (error) {
+        console.error('Error al cargar las series:', error.message);
+        return [];
+    }
+    return (data ?? []).map(mapSet);
+}
+
+export async function fetchActiveWorkout(userId: string): Promise<ServiceResult<Workout | null>> {
+    const { data, error } = await supabase
+        .from('workouts')
+        .select(WORKOUT_COLUMNS)
+        .eq('user_id', userId)
+        .is('ended_at', null)
+        .is('deleted_at', null)
+        .order('started_at', { ascending: false })
+        .limit(1);
+    if (error) return fail('No se pudo cargar tu entreno.', error.message);
+    const row = data?.[0];
+    if (!row) return { success: true, data: null };
+    const sets = await fetchSets([row.workout_id as string]);
+    return { success: true, data: { id: row.workout_id as string, startedAt: row.started_at as string, endedAt: null, sets } };
+}
+
+export async function fetchHistory(userId: string): Promise<ServiceResult<Workout[]>> {
+    const { data, error } = await supabase
+        .from('workouts')
+        .select(WORKOUT_COLUMNS)
+        .eq('user_id', userId)
+        .not('ended_at', 'is', null)
+        .is('deleted_at', null)
+        .order('started_at', { ascending: false })
+        .limit(HISTORY_LIMIT);
+    if (error) return fail('No se pudo cargar el historial.', error.message);
+    const rows = data ?? [];
+    const sets = await fetchSets(rows.map((row) => row.workout_id as string));
+    return {
+        success: true,
+        data: rows.map((row) => ({
+            id: row.workout_id as string,
+            startedAt: row.started_at as string,
+            endedAt: row.ended_at as string,
+            sets: sets.filter((set) => set.workoutId === row.workout_id)
+        }))
+    };
+}
+
+export async function fetchLastSet(userId: string, exerciseId: string): Promise<{ weightKg: number; reps: number } | null> {
+    const { data } = await supabase
+        .from('workout_sets')
+        .select('weight_kg, reps')
+        .eq('user_id', userId)
+        .eq('exercise_id', exerciseId)
+        .is('deleted_at', null)
+        .order('logged_at', { ascending: false })
+        .limit(1);
+    const row = data?.[0];
+    return row ? { weightKg: Number(row.weight_kg), reps: Number(row.reps) } : null;
+}
+
+export async function startWorkout(userId: string): Promise<ServiceResult<Workout>> {
+    const { data, error } = await supabase.from('workouts').insert({ user_id: userId }).select(WORKOUT_COLUMNS).single();
+    if (error || !data) return fail('No se pudo empezar el entreno.', error?.message);
+    return { success: true, data: { id: data.workout_id as string, startedAt: data.started_at as string, endedAt: null, sets: [] } };
+}
+
+export async function finishWorkout(workoutId: string, hasSets: boolean): Promise<ServiceResult<null>> {
+    const changes = hasSets ? { ended_at: new Date().toISOString() } : { deleted_at: new Date().toISOString(), ended_at: new Date().toISOString() };
+    const { error } = await supabase.from('workouts').update(changes).eq('workout_id', workoutId);
+    if (error) return fail('No se pudo cerrar el entreno.', error.message);
+    return { success: true, data: null };
+}
+
+export async function addSet(
+    userId: string,
+    workoutId: string,
+    input: { exerciseId: string; setNumber: number; reps: number; weightKg: number; rir: number | null }
+): Promise<ServiceResult<WorkoutSet>> {
+    const { data, error } = await supabase
+        .from('workout_sets')
+        .insert({
+            user_id: userId,
+            workout_id: workoutId,
+            exercise_id: input.exerciseId,
+            set_number: input.setNumber,
+            reps: input.reps,
+            weight_kg: input.weightKg,
+            rir: input.rir
+        })
+        .select(SET_COLUMNS)
+        .single();
+    if (error || !data) return fail('No se pudo guardar la serie.', error?.message);
+    return { success: true, data: mapSet(data) };
+}
+
+export async function deleteSet(setId: string): Promise<ServiceResult<null>> {
+    const { error } = await supabase.from('workout_sets').update({ deleted_at: new Date().toISOString() }).eq('set_id', setId);
+    if (error) return fail('No se pudo borrar la serie.', error.message);
+    return { success: true, data: null };
+}

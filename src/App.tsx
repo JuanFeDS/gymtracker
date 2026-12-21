@@ -8,6 +8,7 @@ import ResetPasswordView from './views/ResetPasswordView';
 const HomeView = lazy(() => import('./views/HomeView'));
 const WeightView = lazy(() => import('./views/WeightView'));
 const MealsView = lazy(() => import('./views/MealsView'));
+const WorkoutView = lazy(() => import('./views/WorkoutView'));
 const ProfileView = lazy(() => import('./views/ProfileView'));
 import { useWeightLogs } from './hooks/useWeightLogs';
 import { useUserProfile } from './hooks/useUserProfile';
@@ -17,6 +18,7 @@ import WelcomeModal from './components/WelcomeModal';
 const TAB_COPY: Record<string, { subtitle: string; title: string }> = {
   home: { subtitle: 'Resumen del día', title: 'Hoy' },
   meals: { subtitle: 'Alimentación diaria', title: 'Comidas' },
+  workout: { subtitle: 'Tu sesión de fuerza', title: 'Entreno' },
   weight: { subtitle: 'Seguimiento corporal', title: 'Peso corporal' },
   profile: { subtitle: 'Tu cuenta', title: 'Perfil' }
 };
@@ -123,6 +125,10 @@ function App() {
 
           {activeTab === 'meals' && (
             <MealsView userId={profile.id} />
+          )}
+
+          {activeTab === 'workout' && (
+            <WorkoutView userId={profile.id} onNotify={showToast} />
           )}
 
           {activeTab === 'weight' && (

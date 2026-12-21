@@ -34,6 +34,13 @@ const TABS = [
     )
   },
   {
+    id: 'workout',
+    label: 'Entreno',
+    icon: (
+      <svg {...iconProps}><path d="M6.5 6.5v11" /><path d="M17.5 6.5v11" /><path d="M3.5 9v6" /><path d="M20.5 9v6" /><path d="M6.5 12h11" /></svg>
+    )
+  },
+  {
     id: 'weight',
     label: 'Peso',
     icon: (
