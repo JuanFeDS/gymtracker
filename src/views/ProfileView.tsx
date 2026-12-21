@@ -1,33 +1,134 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { isStrongPassword } from '../services/authService';
+import {
+    fetchObjective,
+    saveObjective,
+    suggestGoals,
+    type ActivityLevel,
+    type GoalType,
+    type Objective,
+    type Sex
+} from '../services/goalService';
 
 interface ProfileViewProps {
     profile: UserProfile;
+    weightKg: number | null;
     onUpdate: (changes: Partial<Pick<UserProfile, 'alias'>>) => void;
     onChangePassword: (currentPassword: string, newPassword: string) => Promise<ServiceResult<null>>;
     onLogout: () => void;
 }
 
-const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onChangePassword, onLogout }) => {
+const GOAL_TYPES: Array<{ id: GoalType; label: string }> = [
+    { id: 'subir', label: 'Subir' },
+    { id: 'mantener', label: 'Mantener' },
+    { id: 'bajar', label: 'Bajar' }
+];
+const PACES = [0.25, 0.5, 0.75];
+const ACTIVITY: Array<{ id: ActivityLevel; label: string }> = [
+    { id: 'sedentario', label: 'Sedentario' },
+    { id: 'ligero', label: 'Ligero (1-3 días)' },
+    { id: 'moderado', label: 'Moderado (3-5 días)' },
+    { id: 'alto', label: 'Alto (6-7 días)' }
+];
+const EMPTY_OBJECTIVE: Objective = {
+    goalType: null, targetWeightKg: null, weeklyPaceKg: null, heightCm: null, birthYear: null,
+    sex: null, activityLevel: null, goalKcal: null, goalProteinG: null, rationale: null
+};
+
+const toInput = (value: number | null) => (value === null ? '' : String(value).replace('.', ','));
+const fromInput = (value: string) => {
+    const parsed = Number(value.replace(',', '.'));
+    return value.trim() !== '' && Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
+const formatPace = (pace: number) => pace.toString().replace('.', ',');
+
+const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, onChangePassword, onLogout }) => {
+    const [objective, setObjective] = useState<Objective>(EMPTY_OBJECTIVE);
+    const [targetInput, setTargetInput] = useState('');
+    const [heightInput, setHeightInput] = useState('');
+    const [birthInput, setBirthInput] = useState('');
+    const [kcalInput, setKcalInput] = useState('');
+    const [proteinInput, setProteinInput] = useState('');
+    const [warning, setWarning] = useState('');
+    const [calculating, setCalculating] = useState(false);
+    const [savingGoals, setSavingGoals] = useState(false);
+    const [goalsMessage, setGoalsMessage] = useState<{ text: string; isError: boolean } | null>(null);
+
     const [alias, setAlias] = useState(profile.alias);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [passwordSaving, setPasswordSaving] = useState(false);
     const [passwordMessage, setPasswordMessage] = useState<{ text: string; isError: boolean } | null>(null);
-    const isDirty = alias !== profile.alias;
-    const isValid = alias.trim().length >= 2;
+
+    const aliasDirty = alias.trim() !== profile.alias && alias.trim().length >= 2;
     const canChangePassword = currentPassword.length > 0 && isStrongPassword(newPassword);
 
-    const handleSubmit = (event: React.FormEvent) => {
-        event.preventDefault();
-        if (!isValid || !isDirty) return;
-        onUpdate({ alias: alias.trim() });
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const result = await fetchObjective(profile.id);
+            if (cancelled || !result.success || !result.data) return;
+            const loaded = result.data;
+            setObjective(loaded);
+            setTargetInput(toInput(loaded.targetWeightKg));
+            setHeightInput(toInput(loaded.heightCm));
+            setBirthInput(toInput(loaded.birthYear));
+            setKcalInput(toInput(loaded.goalKcal));
+            setProteinInput(toInput(loaded.goalProteinG));
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [profile.id]);
+
+    const draft = (): Objective => ({
+        ...objective,
+        targetWeightKg: fromInput(targetInput),
+        heightCm: fromInput(heightInput),
+        birthYear: fromInput(birthInput),
+        weeklyPaceKg: objective.goalType === 'mantener' ? 0 : objective.weeklyPaceKg
+    });
+
+    const calculate = async () => {
+        setCalculating(true);
+        setGoalsMessage(null);
+        setWarning('');
+        const result = await suggestGoals(draft());
+        setCalculating(false);
+        if (!result.success || !result.data) {
+            setGoalsMessage({ text: result.error ?? 'No se pudo calcular la meta.', isError: true });
+            return;
+        }
+        setKcalInput(String(result.data.kcal));
+        setProteinInput(String(result.data.proteinG));
+        setWarning(result.data.warning);
+        setObjective((prev) => ({ ...prev, rationale: result.data!.explanation }));
+        setGoalsMessage({ text: 'Propuesta lista. Ajusta los números si quieres y guarda.', isError: false });
     };
 
-    const handlePasswordSubmit = async (event: React.FormEvent) => {
+    const saveGoals = async () => {
+        setSavingGoals(true);
+        const result = await saveObjective(profile.id, {
+            ...draft(),
+            goalKcal: fromInput(kcalInput),
+            goalProteinG: fromInput(proteinInput)
+        });
+        setSavingGoals(false);
+        setGoalsMessage(result.success
+            ? { text: 'Metas guardadas.', isError: false }
+            : { text: result.error ?? 'No se pudo guardar.', isError: true });
+    };
+
+    const submitAlias = (event: React.FormEvent) => {
+        event.preventDefault();
+        if (aliasDirty) onUpdate({ alias: alias.trim() });
+    };
+
+    const submitPassword = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!canChangePassword) return;
         setPasswordSaving(true);
@@ -43,117 +144,154 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, onUpdate, onChangePa
         }
     };
 
-    const handleLogout = () => {
-        onLogout();
-        setShowLogoutConfirm(false);
-    };
-
     return (
         <div className="profile-grid">
-            <div className="profile-hero" style={{ borderColor: profile.avatarColor }}>
-                <div className="profile-avatar" style={{ background: profile.avatarColor }}>
-                    {profile.alias.slice(0, 2).toUpperCase()}
+            <section className="tile tile--lime profile-objective">
+                <h2 className="tile__title">Mi objetivo</h2>
+                <div className="segmented" role="group" aria-label="Objetivo de peso">
+                    {GOAL_TYPES.map((option) => (
+                        <button key={option.id} type="button" aria-pressed={objective.goalType === option.id} onClick={() => setObjective((prev) => ({ ...prev, goalType: option.id }))}>
+                            {option.label}
+                        </button>
+                    ))}
                 </div>
-                <div>
-                    <p className="chip">Perfil activo</p>
-                    <h2>{profile.alias}</h2>
+
+                {objective.goalType && (
+                    <>
+                        <label className="pfield">
+                            <span>Peso al que quieres llegar (kg){weightKg !== null ? ` · hoy ${toInput(weightKg)}` : ''}</span>
+                            <input className="field" inputMode="decimal" value={targetInput} onChange={(e) => setTargetInput(e.target.value)} placeholder="72" />
+                        </label>
+
+                        {objective.goalType !== 'mantener' && (
+                            <div className="pfield">
+                                <span>Ritmo por semana</span>
+                                <div className="segmented" role="group" aria-label="Ritmo semanal">
+                                    {PACES.map((pace) => (
+                                        <button key={pace} type="button" aria-pressed={objective.weeklyPaceKg === pace} onClick={() => setObjective((prev) => ({ ...prev, weeklyPaceKg: pace }))}>
+                                            {formatPace(pace)} kg
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        <details className="profile-details">
+                            <summary>Más datos para afinar (opcional)</summary>
+                            <div className="profile-details__body">
+                                <label className="pfield">
+                                    <span>Estatura (cm)</span>
+                                    <input className="field" inputMode="numeric" value={heightInput} onChange={(e) => setHeightInput(e.target.value)} placeholder="175" />
+                                </label>
+                                <label className="pfield">
+                                    <span>Año de nacimiento</span>
+                                    <input className="field" inputMode="numeric" value={birthInput} onChange={(e) => setBirthInput(e.target.value)} placeholder="2002" />
+                                </label>
+                                <div className="pfield">
+                                    <span>Sexo</span>
+                                    <div className="segmented" role="group" aria-label="Sexo">
+                                        {(['hombre', 'mujer'] as Sex[]).map((option) => (
+                                            <button key={option} type="button" aria-pressed={objective.sex === option} onClick={() => setObjective((prev) => ({ ...prev, sex: option }))}>
+                                                {option === 'hombre' ? 'Hombre' : 'Mujer'}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <label className="pfield">
+                                    <span>Actividad física</span>
+                                    <select className="field" value={objective.activityLevel ?? ''} onChange={(e) => setObjective((prev) => ({ ...prev, activityLevel: (e.target.value || null) as ActivityLevel | null }))}>
+                                        <option value="">Sin indicar</option>
+                                        {ACTIVITY.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                                    </select>
+                                </label>
+                            </div>
+                        </details>
+
+                        <button className="btn-main" disabled={calculating || weightKg === null} onClick={calculate}>
+                            {calculating ? 'Calculando...' : 'Calcular mis metas'}
+                        </button>
+                        {weightKg === null && <p className="tile__hint">Registra tu peso primero para poder calcular.</p>}
+                    </>
+                )}
+            </section>
+
+            <section className="tile tile--ink goals-tile">
+                <h2 className="tile__title">Mis metas diarias</h2>
+                <div className="goals-tile__fields">
+                    <label className="pfield">
+                        <span>Calorías</span>
+                        <input className="field" inputMode="numeric" value={kcalInput} onChange={(e) => setKcalInput(e.target.value)} placeholder="2700" />
+                    </label>
+                    <label className="pfield">
+                        <span>Proteína (g)</span>
+                        <input className="field" inputMode="numeric" value={proteinInput} onChange={(e) => setProteinInput(e.target.value)} placeholder="120" />
+                    </label>
                 </div>
+                {objective.rationale && <p className="goals-tile__why">{objective.rationale}</p>}
+                {warning && <p className="goals-tile__warn">{warning}</p>}
+                <p className="goals-tile__note">Es una orientación, no consejo médico.</p>
+                {goalsMessage && <p className={goalsMessage.isError ? 'notice notice--error' : 'goals-tile__ok'}>{goalsMessage.text}</p>}
+                <button className="btn-main btn-main--accent" disabled={savingGoals} onClick={saveGoals}>
+                    {savingGoals ? 'Guardando...' : 'Guardar metas'}
+                </button>
+            </section>
+
+            <div className="profile-side">
+                <section className="tile tile--surface profile-hero">
+                    <div className="profile-avatar">{profile.alias.slice(0, 2).toUpperCase()}</div>
+                    <div>
+                        <h2 className="profile-hero__name">{profile.alias}</h2>
+                        <p className="profile-hero__mail">{profile.email}</p>
+                    </div>
+                </section>
+
+                <section className="rows profile-account">
+                    <h2 className="rows__title">Cuenta</h2>
+                    <form className="profile-inline" onSubmit={submitAlias}>
+                        <label className="pfield">
+                            <span>Nombre</span>
+                            <div className="profile-inline__row">
+                                <input className="field" value={alias} onChange={(e) => setAlias(e.target.value)} />
+                                <button className="btn-main btn-main--soft" disabled={!aliasDirty}>Guardar</button>
+                            </div>
+                        </label>
+                    </form>
+
+                    <details className="profile-details">
+                        <summary>Cambiar contraseña</summary>
+                        <form className="profile-details__body" onSubmit={submitPassword}>
+                            <label className="pfield">
+                                <span>Contraseña actual</span>
+                                <input className="field" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" />
+                            </label>
+                            <label className="pfield">
+                                <span>Nueva contraseña (8+ caracteres, letras y números)</span>
+                                <input className="field" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" />
+                            </label>
+                            {passwordMessage && <p className={passwordMessage.isError ? 'notice notice--error' : 'notice'}>{passwordMessage.text}</p>}
+                            <button className="btn-main" disabled={!canChangePassword || passwordSaving}>{passwordSaving ? 'Guardando...' : 'Cambiar contraseña'}</button>
+                        </form>
+                    </details>
+
+                    <button type="button" className="btn-text btn-text--danger" onClick={() => setShowLogoutConfirm(true)}>Cerrar sesión</button>
+                </section>
             </div>
 
-            <div className="profile-card">
-                <h4>Datos de acceso</h4>
-                <form className="profile-form" onSubmit={handleSubmit}>
-                    <label>
-                        <span>Alias</span>
-                        <input value={alias} onChange={(e) => setAlias(e.target.value)} />
-                    </label>
-                    <label>
-                        <span>Email</span>
-                        <input value={profile.email} disabled />
-                    </label>
-                    <button className="cta-primary" disabled={!isDirty || !isValid}>
-                        Guardar cambios
-                    </button>
-                </form>
-            </div>
-            <div className="profile-card">
-                <h4>Cambiar contraseña</h4>
-                <form className="profile-form" onSubmit={handlePasswordSubmit}>
-                    <label>
-                        <span>Contraseña actual</span>
-                        <input
-                            type="password"
-                            value={currentPassword}
-                            onChange={(e) => setCurrentPassword(e.target.value)}
-                            autoComplete="current-password"
-                        />
-                    </label>
-                    <label>
-                        <span>Nueva contraseña</span>
-                        <input
-                            type="password"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            autoComplete="new-password"
-                        />
-                        <small style={{ color: 'var(--text-muted)' }}>Mínimo 8 caracteres, con letras y números.</small>
-                    </label>
-                    {passwordMessage && (
-                        <p className={passwordMessage.isError ? 'form-error' : undefined} style={passwordMessage.isError ? undefined : { color: 'var(--accent)' }}>
-                            {passwordMessage.text}
-                        </p>
-                    )}
-                    <button className="cta-primary" disabled={!canChangePassword || passwordSaving}>
-                        {passwordSaving ? 'Guardando...' : 'Cambiar contraseña'}
-                    </button>
-                </form>
-            </div>
-            <button
-                type="button"
-                onClick={() => setShowLogoutConfirm(true)}
-                className="cta-danger"
-                style={{ justifySelf: 'stretch', marginTop: 'var(--spacing-md)', width: '100%' }}
-            >
-                Cerrar sesión
-            </button>
-            {showLogoutConfirm && (
-                <div style={overlayStyle}>
-                    <div className="glass animate-fade-scale" style={modalStyle}>
-                        <h3 style={{ marginBottom: 'var(--spacing-sm)' }}>¿Cerrar sesión?</h3>
-                        <p style={{ marginBottom: 'var(--spacing-lg)', color: 'var(--text-muted)' }}>
-                            Solo cerrarás sesión en este dispositivo; toda tu información seguirá protegida en la nube.
-                        </p>
-                        <div className="flex gap-sm" style={{ justifyContent: 'flex-end' }}>
-                            <button type="button" className="cta-ghost" onClick={() => setShowLogoutConfirm(false)}>
-                                Cancelar
-                            </button>
-                            <button type="button" className="cta-danger" onClick={handleLogout}>
-                                Sí, cerrar sesión
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmDialog
+                open={showLogoutConfirm}
+                onClose={() => setShowLogoutConfirm(false)}
+                onConfirm={() => {
+                    onLogout();
+                    setShowLogoutConfirm(false);
+                }}
+                title="¿Cerrar sesión?"
+                message="Solo cerrarás sesión en este dispositivo; tu información sigue guardada en la nube."
+                confirmText="Sí, cerrar sesión"
+                cancelText="Cancelar"
+                danger={true}
+            />
         </div>
     );
-};
-
-const overlayStyle: React.CSSProperties = {
-    position: 'fixed',
-    inset: 0,
-    background: 'rgba(0, 0, 0, 0.75)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2000,
-    padding: 'var(--spacing-lg)'
-};
-
-const modalStyle: React.CSSProperties = {
-    width: 'min(420px, 100%)',
-    borderRadius: 'var(--radius-lg)',
-    padding: 'var(--spacing-xl)',
-    border: `1px solid var(--border)`
 };
 
 export default ProfileView;

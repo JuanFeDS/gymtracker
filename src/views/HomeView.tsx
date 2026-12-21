@@ -81,7 +81,7 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
     const [chartMetric, setChartMetric] = useState<ChartMetric>('kcal');
     const [reports, setReports] = useState<DailyReport[]>([]);
     const [reportModal, setReportModal] = useState<'close' | 'plan' | null>(null);
-    const { goals, isProvisional } = useMealGoals();
+    const { goals, isProvisional } = useMealGoals(userId);
 
     useEffect(() => {
         let cancelled = false;

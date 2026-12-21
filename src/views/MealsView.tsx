@@ -49,7 +49,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const [proteinGoalInput, setProteinGoalInput] = useState('');
 
     const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateFailed, error } = useMeals(userId, date);
-    const { goals, saveGoals } = useMealGoals();
+    const { goals, saveGoals } = useMealGoals(userId);
     const patterns = useMealPatterns(userId, meals.length);
     const suggestions = rankPatterns(patterns, new Date().getHours() + new Date().getMinutes() / 60);
 

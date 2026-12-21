@@ -137,7 +137,7 @@ function App() {
           )}
 
           {activeTab === 'profile' && (
-            <ProfileView profile={profile} onUpdate={updateProfile} onChangePassword={changePassword} onLogout={logout} />
+            <ProfileView profile={profile} weightKg={weightLogs[0]?.weight ?? null} onUpdate={updateProfile} onChangePassword={changePassword} onLogout={logout} />
           )}
         </section>
         </Suspense>
