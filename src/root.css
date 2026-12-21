@@ -368,8 +368,8 @@ body {
   z-index: 100;
   display: flex;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
   background: var(--glass);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -378,15 +378,16 @@ body {
 
 .tabbar button {
   flex: 1;
-  max-width: 10rem;
-  min-height: 3rem;
+  max-width: 6.5rem;
+  min-height: 3.5rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  border-radius: var(--radius-full);
+  gap: 0.3rem;
+  border-radius: 1.25rem;
   color: var(--text-muted);
-  font: 700 0.85rem/1 var(--font-body);
+  font: 700 0.72rem/1 var(--font-body);
 }
 
 .tabbar button[aria-current="page"] {
@@ -673,7 +674,7 @@ body {
     order: -1;
   }
 
-  .tabbar button { max-width: none; flex: none; justify-content: flex-start; padding: 0 1.1rem; }
+  .tabbar button { max-width: none; flex: none; flex-direction: row; justify-content: flex-start; gap: 0.6rem; min-height: 3rem; border-radius: var(--radius-full); font-size: 0.9rem; padding: 0 1.1rem; }
 
   .app-main {
     flex: 1;
