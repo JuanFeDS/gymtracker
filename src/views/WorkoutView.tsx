@@ -16,6 +16,7 @@ import {
     type Workout,
     type WorkoutSet
 } from '../services/workoutService';
+import { fetchObjective } from '../services/goalService';
 import { loadJSON, saveJSON } from '../utils/storage';
 
 interface WorkoutViewProps {
@@ -64,11 +65,12 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const [picking, setPicking] = useState(false);
     const [query, setQuery] = useState('');
     const [newGroup, setNewGroup] = useState('');
+    const [sex, setSex] = useState<string | null>(null);
     const [confirmFinish, setConfirmFinish] = useState(false);
     const vibrated = useRef(false);
 
     const nameOf = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise.name])), [catalog]);
-    const iconOf = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, muscleIconName(exercise.muscleGroup)])), [catalog]);
+    const iconOf = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, muscleIconName(exercise.muscleGroup, sex)])), [catalog, sex]);
 
     const loadAll = useCallback(async () => {
         const [exercises, current, past] = await Promise.all([fetchExercises(), fetchActiveWorkout(userId), fetchHistory(userId)]);
@@ -79,6 +81,13 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
         }
         if (past.success && past.data) setHistory(past.data);
         setLoading(false);
+    }, [userId]);
+
+    useEffect(() => {
+        void (async () => {
+            const objective = await fetchObjective(userId);
+            if (objective.success && objective.data) setSex(objective.data.sex);
+        })();
     }, [userId]);
 
     useEffect(() => {
@@ -334,7 +343,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                                 <label className="pfield">
                                     <span>Grupo muscular de «{query.trim()}»</span>
                                     <div className="wk-picker__group">
-                                        <SetIcon name={muscleIconName(newGroup)} size={40} />
+                                        <SetIcon name={muscleIconName(newGroup, sex)} size={40} />
                                         <select className="field" value={newGroup} onChange={(e) => setNewGroup(e.target.value)}>
                                             <option value="">Elige el grupo</option>
                                             {MUSCLE_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
@@ -347,7 +356,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                         {filtered.map((exercise) => (
                             <li key={exercise.id}>
                                 <button onClick={() => addExercise(exercise.id)}>
-                                    <SetIcon name={muscleIconName(exercise.muscleGroup)} size={40} />
+                                    <SetIcon name={muscleIconName(exercise.muscleGroup, sex)} size={40} />
                                     <strong>{exercise.name}</strong>
                                     {exercise.muscleGroup && <span>{exercise.muscleGroup}</span>}
                                 </button>

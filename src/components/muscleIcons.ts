@@ -15,6 +15,10 @@ const MUSCLE_ICON: Record<string, string> = {
     Piernas: 'musculo-piernas'
 };
 
-export const muscleIconName = (muscleGroup: string | null | undefined) => (muscleGroup && MUSCLE_ICON[muscleGroup]) || 'mancuerna';
+export const muscleIconName = (muscleGroup: string | null | undefined, sex?: string | null) => {
+    const icon = muscleGroup ? MUSCLE_ICON[muscleGroup] : undefined;
+    if (!icon) return 'mancuerna';
+    return sex === 'mujer' ? `${icon}-mujer` : icon;
+};
 
 export const MUSCLE_GROUPS = Object.keys(MUSCLE_ICON);
