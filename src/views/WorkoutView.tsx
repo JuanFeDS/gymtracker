@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SetIcon from '../components/SetIcon';
 import ConfirmDialog from '../components/ConfirmDialog';
+import WorkoutSummary from '../components/WorkoutSummary';
 import { MUSCLE_GROUPS, muscleIconName } from '../components/muscleIcons';
 import {
     addSet,
@@ -9,7 +10,10 @@ import {
     fetchActiveWorkout,
     fetchExercises,
     fetchHistory,
+    fetchGymGoal,
     fetchLastSet,
+    fetchWorkoutsSince,
+    saveGymGoal,
     finishWorkout,
     startWorkout,
     type ExerciseOption,
@@ -54,6 +58,8 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const [catalog, setCatalog] = useState<ExerciseOption[]>([]);
     const [active, setActive] = useState<Workout | null>(null);
     const [history, setHistory] = useState<Workout[]>([]);
+    const [recent, setRecent] = useState<Workout[]>([]);
+    const [gymGoal, setGymGoal] = useState<number | null>(null);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [unit, setUnit] = useState<Unit>(() => loadJSON<Unit>(UNIT_KEY, 'kg'));
@@ -73,7 +79,17 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const iconOf = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, muscleIconName(exercise.muscleGroup, sex)])), [catalog, sex]);
 
     const loadAll = useCallback(async () => {
-        const [exercises, current, past] = await Promise.all([fetchExercises(), fetchActiveWorkout(userId), fetchHistory(userId)]);
+        const since = new Date();
+        since.setDate(since.getDate() - 7 * 9);
+        const [exercises, current, past, weekly, goal] = await Promise.all([
+            fetchExercises(),
+            fetchActiveWorkout(userId),
+            fetchHistory(userId),
+            fetchWorkoutsSince(userId, since.toISOString()),
+            fetchGymGoal(userId)
+        ]);
+        if (weekly.success && weekly.data) setRecent(weekly.data);
+        setGymGoal(goal);
         if (exercises.success && exercises.data) setCatalog(exercises.data);
         if (current.success) {
             setActive(current.data ?? null);
@@ -111,6 +127,11 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
         setUnit(next);
         saveJSON(UNIT_KEY, next);
         setDrafts({});
+    };
+
+    const changeGoal = (days: number) => {
+        setGymGoal(days);
+        void saveGymGoal(userId, days);
     };
 
     const changeRest = (seconds: number) => {
@@ -298,6 +319,8 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                     <button className="btn-main" disabled={busy} onClick={begin}>Empezar entreno</button>
                 </section>
             )}
+
+            {!active && <WorkoutSummary workouts={recent} goal={gymGoal} onChangeGoal={changeGoal} />}
 
             {!active && history.length > 0 && (
                 <section className="rows wk-history">

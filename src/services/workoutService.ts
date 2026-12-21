@@ -122,6 +122,40 @@ export async function fetchHistory(userId: string): Promise<ServiceResult<Workou
     };
 }
 
+export async function fetchWorkoutsSince(userId: string, sinceISO: string): Promise<ServiceResult<Workout[]>> {
+    const { data, error } = await supabase
+        .from('workouts')
+        .select(WORKOUT_COLUMNS)
+        .eq('user_id', userId)
+        .not('ended_at', 'is', null)
+        .is('deleted_at', null)
+        .gte('started_at', sinceISO)
+        .order('started_at', { ascending: false });
+    if (error) return fail('No se pudo cargar tu resumen.', error.message);
+    const rows = data ?? [];
+    const sets = await fetchSets(rows.map((row) => row.workout_id as string));
+    return {
+        success: true,
+        data: rows.map((row) => ({
+            id: row.workout_id as string,
+            startedAt: row.started_at as string,
+            endedAt: row.ended_at as string,
+            sets: sets.filter((set) => set.workoutId === row.workout_id)
+        }))
+    };
+}
+
+export async function fetchGymGoal(userId: string): Promise<number | null> {
+    const { data } = await supabase.from('profiles').select('gym_days_per_week').eq('user_id', userId).maybeSingle();
+    return data?.gym_days_per_week === null || data?.gym_days_per_week === undefined ? null : Number(data.gym_days_per_week);
+}
+
+export async function saveGymGoal(userId: string, days: number): Promise<ServiceResult<null>> {
+    const { error } = await supabase.from('profiles').update({ gym_days_per_week: days }).eq('user_id', userId);
+    if (error) return fail('No se pudo guardar la meta.', error.message);
+    return { success: true, data: null };
+}
+
 export async function fetchLastSet(userId: string, exerciseId: string): Promise<{ weightKg: number; reps: number } | null> {
     const { data } = await supabase
         .from('workout_sets')

@@ -983,3 +983,34 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .wk-picker__create { display: flex; flex-direction: column; gap: var(--spacing-md); padding: var(--spacing-md) 0; border-bottom: 2px solid var(--border); }
 .wk-picker__group { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.75rem; }
 .wk-picker__create .btn-main { min-height: 3rem; justify-content: center; padding: 0 1.25rem; border-bottom: 0; }
+
+/* Resumen semanal de entreno */
+.tile.wk-summary { padding: 1.25rem; display: flex; flex-direction: column; gap: var(--spacing-md); }
+.wk-summary__top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-md); }
+.wk-summary__eyebrow { font: 700 0.75rem/1.2 var(--font-body); opacity: 0.7; }
+.wk-summary__big { font: 800 3rem/1 var(--font-display); letter-spacing: -0.04em; color: #d2f96b; }
+.wk-summary__big small { font: 700 0.95rem/1 var(--font-body); letter-spacing: 0; color: #fff; opacity: 0.8; margin-left: 0.3rem; }
+.wk-goal { display: flex; align-items: center; gap: 0.4rem; background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 0.25rem; }
+.wk-goal span { font: 600 0.7rem/1.1 var(--font-body); text-align: center; min-width: 3.4rem; }
+.wk-goal strong { display: block; font: 800 1.1rem/1 var(--font-display); }
+.wk-goal button { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #d2f96b; color: #0e2a1d; font: 800 1.3rem/1 var(--font-display); display: grid; place-items: center; }
+.wk-goal button:disabled { opacity: 0.35; }
+.wk-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.35rem; }
+.wk-days li { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+.wk-days li > span { width: 100%; max-width: 2.6rem; aspect-ratio: 1; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, 0.25); display: grid; place-items: center; }
+.wk-days li.is-done > span { border: 0; background: rgba(210, 249, 107, 0.16); }
+.wk-days li.is-today > span { border-style: solid; border-color: #d2f96b; }
+.wk-days small { font: 700 0.7rem/1 var(--font-body); opacity: 0.7; }
+.wk-bars { width: 100%; height: auto; overflow: visible; }
+.wk-bars__goal { stroke: #d2f96b; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.7; }
+.wk-bars__bar { fill: rgba(255, 255, 255, 0.3); transform-box: fill-box; transform-origin: bottom; animation: wk-grow 0.6s ease-out both; }
+.wk-bars__bar--now { fill: #d2f96b; }
+.wk-bars__val { fill: #fff; font: 800 10px var(--font-display); }
+.wk-bars__label { fill: #fff; opacity: 0.65; font: 600 9px var(--font-body); }
+@keyframes wk-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .wk-bars__bar { animation: none; } }
+.wk-summary__stats { display: grid; grid-template-columns: 0.8fr 1.2fr 1.3fr; gap: var(--spacing-sm); border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: var(--spacing-md); }
+.wk-summary__stats strong { display: block; font: 800 1.25rem/1 var(--font-display); white-space: nowrap; }
+.wk-summary__stats span { font: 600 0.7rem/1.3 var(--font-body); opacity: 0.7; }
+.wk-summary__streak { display: grid; grid-template-columns: auto 1fr; column-gap: 0.4rem; align-items: center; }
+.wk-summary__streak img { grid-row: span 2; }
