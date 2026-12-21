@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SetIcon from '../components/SetIcon';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { muscleIconName } from '../components/muscleIcons';
+import { MUSCLE_GROUPS, muscleIconName } from '../components/muscleIcons';
 import {
     addSet,
     createExercise,
@@ -63,6 +63,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const [drafts, setDrafts] = useState<Record<string, Draft>>({});
     const [picking, setPicking] = useState(false);
     const [query, setQuery] = useState('');
+    const [newGroup, setNewGroup] = useState('');
     const [confirmFinish, setConfirmFinish] = useState(false);
     const vibrated = useRef(false);
 
@@ -138,8 +139,9 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     };
 
     const createAndAdd = async () => {
-        const result = await createExercise(userId, query);
+        const result = await createExercise(userId, query, newGroup);
         if (!result.success || !result.data) return onNotify(result.error ?? 'No se pudo crear.', 'error');
+        setNewGroup('');
         setCatalog((prev) => [...prev, result.data!].sort((a, b) => a.name.localeCompare(b.name, 'es')));
         await addExercise(result.data.id);
     };
@@ -328,7 +330,19 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                     </div>
                     <ul className="wk-picker__list">
                         {canCreate && (
-                            <li><button className="wk-picker__new" onClick={createAndAdd}>+ Crear «{query.trim()}»</button></li>
+                            <li className="wk-picker__create">
+                                <label className="pfield">
+                                    <span>Grupo muscular de «{query.trim()}»</span>
+                                    <div className="wk-picker__group">
+                                        <SetIcon name={muscleIconName(newGroup)} size={40} />
+                                        <select className="field" value={newGroup} onChange={(e) => setNewGroup(e.target.value)}>
+                                            <option value="">Elige el grupo</option>
+                                            {MUSCLE_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
+                                        </select>
+                                    </div>
+                                </label>
+                                <button className="btn-main" disabled={!newGroup} onClick={createAndAdd}>+ Crear y añadir</button>
+                            </li>
                         )}
                         {filtered.map((exercise) => (
                             <li key={exercise.id}>

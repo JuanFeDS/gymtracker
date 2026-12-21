@@ -58,14 +58,14 @@ export async function fetchExercises(): Promise<ServiceResult<ExerciseOption[]>>
     };
 }
 
-export async function createExercise(userId: string, name: string): Promise<ServiceResult<ExerciseOption>> {
+export async function createExercise(userId: string, name: string, muscleGroup: string): Promise<ServiceResult<ExerciseOption>> {
     const { data, error } = await supabase
         .from('exercises')
-        .insert({ user_id: userId, name: name.trim(), category: 'Fuerza', is_custom: true })
+        .insert({ user_id: userId, name: name.trim(), category: 'Fuerza', muscle_group: muscleGroup, is_custom: true })
         .select('exercise_id, name, muscle_group')
         .single();
     if (error || !data) return fail('No se pudo crear el ejercicio. ¿Ya existe uno con ese nombre?', error?.message);
-    return { success: true, data: { id: data.exercise_id as string, name: data.name as string, muscleGroup: null } };
+    return { success: true, data: { id: data.exercise_id as string, name: data.name as string, muscleGroup: (data.muscle_group as string | null) ?? muscleGroup } };
 }
 
 async function fetchSets(workoutIds: string[]): Promise<WorkoutSet[]> {

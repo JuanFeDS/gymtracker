@@ -16,3 +16,5 @@ const MUSCLE_ICON: Record<string, string> = {
 };
 
 export const muscleIconName = (muscleGroup: string | null | undefined) => (muscleGroup && MUSCLE_ICON[muscleGroup]) || 'mancuerna';
+
+export const MUSCLE_GROUPS = Object.keys(MUSCLE_ICON);

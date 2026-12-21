@@ -979,3 +979,7 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .wk-picker__list button strong { flex: 1; font-weight: 700; }
 .wk-past__ex { flex-direction: row; align-items: center; gap: 0.75rem; }
 .wk-past__ex > div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+
+.wk-picker__create { display: flex; flex-direction: column; gap: var(--spacing-md); padding: var(--spacing-md) 0; border-bottom: 2px solid var(--border); }
+.wk-picker__group { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.75rem; }
+.wk-picker__create .btn-main { min-height: 3rem; justify-content: center; padding: 0 1.25rem; border-bottom: 0; }
