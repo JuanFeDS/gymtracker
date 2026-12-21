@@ -20,6 +20,7 @@ Reglas:
 - Usa valores típicos de la comida colombiana (arepa, fríjoles, arroz, carne asada, plátano, sancocho, bandeja paisa, etc.).
 - Devuelve un elemento en "items" por cada alimento o bebida, con la porción asumida en "name" (por ejemplo "arroz blanco, 1 taza") y su aporte en kcal y gramos de proteína. No calcules totales.
 - Un solo valor por alimento, no rangos.
+- Si la descripción trae calorías o proteína de la etiqueta de un producto (por ejemplo "215 kcal" o "3,8 g de proteína por porción"), úsalas tal cual para ese alimento en lugar de estimarlas. Si la cifra es por porción y se indican varias porciones, multiplícala.
 - Si la descripción no contiene comida o bebida, devuelve "items" vacío.`;
 
 const RESPONSE_SCHEMA = {
