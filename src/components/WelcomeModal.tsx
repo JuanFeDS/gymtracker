@@ -9,9 +9,9 @@ interface WelcomeModalProps {
 }
 
 const STEPS = [
-    'Anota lo que comes: calculamos calorías y proteína.',
-    'Pésate cada mañana, en ayunas, para ver la tendencia.',
-    'Instala Root en tu celular desde el menú del navegador.'
+    { icon: '🍽️', text: 'Anota lo que comes: calculamos calorías y proteína.' },
+    { icon: '⚖️', text: 'Pésate cada mañana, en ayunas, para ver la tendencia.' },
+    { icon: '📱', text: 'Instala Root en tu celular desde el menú del navegador.' }
 ];
 
 const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose, username }) => (
@@ -22,7 +22,10 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose, username }) 
             <p className="welcome__lead">Tu cuenta está lista. Para empezar:</p>
             <ul className="welcome__steps">
                 {STEPS.map((step) => (
-                    <li key={step}>{step}</li>
+                    <li key={step.text}>
+                        <span className="welcome__icon" aria-hidden="true">{step.icon}</span>
+                        <span>{step.text}</span>
+                    </li>
                 ))}
             </ul>
             <button className="btn-main welcome__cta" onClick={onClose}>Empezar</button>

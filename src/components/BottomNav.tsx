@@ -1,4 +1,5 @@
 import React from 'react';
+import Logo from './Logo';
 
 interface BottomNavProps {
   activeTab: string;
@@ -18,6 +19,13 @@ const iconProps = {
 };
 
 const TABS = [
+  {
+    id: 'home',
+    label: 'Hoy',
+    icon: (
+      <svg {...iconProps}><path d="m4 12 8-8 8 8" /><path d="M5 10v10a1 1 0 0 0 1 1h3v-5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v5h3a1 1 0 0 0 1-1V10" /></svg>
+    )
+  },
   {
     id: 'meals',
     label: 'Comida',
@@ -43,6 +51,10 @@ const TABS = [
 
 const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab }) => (
   <nav className="tabbar" aria-label="Secciones">
+    <div className="tabbar__brand">
+      <Logo size={40} />
+      <span>Root</span>
+    </div>
     {TABS.map((tab) => (
       <button
         key={tab.id}

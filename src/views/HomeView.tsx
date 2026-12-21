@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Meal, WeightLog } from '../types';
-import Metric from '../components/Metric';
+import Rings from '../components/Rings';
+import SetIcon from '../components/SetIcon';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { fetchMeals } from '../services/mealService';
 import { shiftLocalDate, toLocalDateString } from '../utils/date';
@@ -114,62 +115,70 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
     const chartGoal = chartMetric === 'kcal' ? goals.kcal : goals.proteinG;
 
     return (
-        <div>
-            <section>
-                <div className="day-summary">
-                    <Metric kind="kcal" label="Calorías hoy" value={totals.kcal} unit="kcal" goal={goals.kcal} />
-                    <Metric kind="protein" label="Proteína hoy" value={totals.proteinG} unit="g" goal={goals.proteinG} />
-                </div>
-            </section>
-
-            <section className="home-weight">
-                <div>
-                    <div className="metric__label">Peso</div>
-                    {latestWeight ? (
-                        <div className="home-weight__value">{formatWeight(latestWeight.weight)}<small>kg</small></div>
-                    ) : (
-                        <div className="metric__goal">Aún sin registro</div>
+        <div className="bento">
+            <div className="bento__col">
+                <section className="tile tile--ink">
+                    <Rings kcal={totals.kcal} kcalGoal={goals.kcal} proteinG={totals.proteinG} proteinGoal={goals.proteinG} />
+                    {goals.kcal === null && goals.proteinG === null && (
+                        <p className="tile__hint">Define tu meta en Comida para ver cuánto llevas.</p>
                     )}
-                </div>
-                {delta !== null && (
-                    <div className={`weight-hero__delta weight-hero__delta--${delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down'}`}>
-                        {delta === 0 ? 'Igual' : `${delta > 0 ? '+' : '−'}${formatWeight(Math.abs(delta))} kg`}
-                    </div>
-                )}
-            </section>
+                </section>
 
-            <div className="quick-actions">
-                <button className="btn-main" onClick={() => onNavigate('meals')}>Registrar comida</button>
-                <button className="btn-main btn-main--soft" onClick={() => onNavigate('weight')}>Registrar peso</button>
+                <div className="bento__pair">
+                    <section className="tile tile--lime">
+                        <div className="tile__label">Peso</div>
+                        {latestWeight ? (
+                            <div className="tile__big">{formatWeight(latestWeight.weight)}<small>kg</small></div>
+                        ) : (
+                            <div className="tile__hint">Aún sin registro</div>
+                        )}
+                        {delta !== null && (
+                            <div className="tile__delta">
+                                {delta === 0 ? 'Igual que antes' : `${delta > 0 ? '+' : '−'}${formatWeight(Math.abs(delta))} kg`}
+                            </div>
+                        )}
+                    </section>
+                    <div className="tile tile--plain bento__actions">
+                        <button className="btn-main" onClick={() => onNavigate('meals')}>Registrar comida</button>
+                        <button className="btn-main btn-main--soft" onClick={() => onNavigate('weight')}>Registrar peso</button>
+                    </div>
+                </div>
             </div>
 
-            <section className="rows">
-                <div className="chart-head">
-                    <h2 className="rows__title" style={{ marginBottom: 0 }}>Últimos {DAYS} días</h2>
-                    <div className="segmented" role="group" aria-label="Métrica del gráfico">
-                        <button type="button" aria-pressed={chartMetric === 'kcal'} onClick={() => setChartMetric('kcal')}>Calorías</button>
-                        <button type="button" aria-pressed={chartMetric === 'proteinG'} onClick={() => setChartMetric('proteinG')}>Proteína</button>
+            <div className="bento__col">
+                <section className="tile tile--surface bento__chart">
+                    <div className="chart-head">
+                        <h2 className="rows__title" style={{ marginBottom: 0 }}>Últimos {DAYS} días</h2>
+                        <div className="segmented" role="group" aria-label="Métrica del gráfico">
+                            <button type="button" aria-pressed={chartMetric === 'kcal'} onClick={() => setChartMetric('kcal')}>Calorías</button>
+                            <button type="button" aria-pressed={chartMetric === 'proteinG'} onClick={() => setChartMetric('proteinG')}>Proteína</button>
+                        </div>
                     </div>
-                </div>
-                <WeekChart values={series} goal={chartGoal} unit={chartMetric === 'kcal' ? 'Calorías' : 'Proteína'} />
-            </section>
+                    <div className="chart-box">
+                        <WeekChart values={series} goal={chartGoal} unit={chartMetric === 'kcal' ? 'Calorías' : 'Proteína'} />
+                    </div>
+                </section>
 
-            <section className="rows">
-                <h2 className="rows__title">Lo último de hoy</h2>
-                {recent.length > 0 ? (
-                    <ul style={{ padding: 0 }}>
-                        {recent.map((meal) => (
-                            <li key={meal.id} className="row row--compact" style={{ listStyle: 'none' }}>
-                                <span className="row__time">{meal.time}</span>
-                                <span className="row__text" style={{ margin: 0 }}>{meal.description}</span>
-                                <span className="row__kcal" style={{ fontSize: '1rem' }}>{meal.kcal ?? '–'}</span>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <p className="empty" style={{ marginTop: 0 }}>{loading ? 'Cargando...' : 'Todavía no registras nada hoy.'}</p>
-                )}
-            </section>
+                <section className="rows rows--recent">
+                    <h2 className="rows__title">Lo último de hoy</h2>
+                    {recent.length > 0 ? (
+                        <ul style={{ padding: 0 }}>
+                            {recent.map((meal) => (
+                                <li key={meal.id} className="row row--compact" style={{ listStyle: 'none' }}>
+                                    <span className="row__time">{meal.time}</span>
+                                    <span className="row__text" style={{ margin: 0 }}>{meal.description}</span>
+                                    <span className="row__kcal" style={{ fontSize: '1rem' }}>{meal.kcal ?? '–'}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <div className="empty empty--inline">
+                            <SetIcon name="sin-comidas" size={48} />
+                            <p>{loading ? 'Cargando...' : 'Todavía no registras nada hoy.'}</p>
+                        </div>
+                    )}
+                </section>
+            </div>
         </div>
     );
 };

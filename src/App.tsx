@@ -5,6 +5,7 @@ import Toast from './components/Toast';
 import OnboardingView from './views/OnboardingView';
 import ResetPasswordView from './views/ResetPasswordView';
 
+const HomeView = lazy(() => import('./views/HomeView'));
 const WeightView = lazy(() => import('./views/WeightView'));
 const MealsView = lazy(() => import('./views/MealsView'));
 const ProfileView = lazy(() => import('./views/ProfileView'));
@@ -14,13 +15,14 @@ import { useToast } from './hooks/useToast';
 import WelcomeModal from './components/WelcomeModal';
 
 const TAB_COPY: Record<string, { subtitle: string; title: string }> = {
+  home: { subtitle: 'Resumen del día', title: 'Hoy' },
   meals: { subtitle: 'Alimentación diaria', title: 'Comidas' },
   weight: { subtitle: 'Seguimiento corporal', title: 'Peso corporal' },
   profile: { subtitle: 'Tu cuenta', title: 'Perfil' }
 };
 
 function App() {
-  const [activeTab, setActiveTab] = useState('meals');
+  const [activeTab, setActiveTab] = useState('home');
   const { toast, showToast, hideToast } = useToast();
   const {
     profile,
@@ -44,7 +46,7 @@ function App() {
   const { logs: weightLogs, addLog, deleteLog: deleteWeightLog, loading: weightLoading } = useWeightLogs(profile?.id);
   const [newWeight, setNewWeight] = useState('');
 
-  const headerCopy = useMemo(() => TAB_COPY[activeTab] ?? TAB_COPY.meals, [activeTab]);
+  const headerCopy = useMemo(() => TAB_COPY[activeTab] ?? TAB_COPY.home, [activeTab]);
   const subtitle = profile ? `${headerCopy.subtitle} · ${profile.alias}` : headerCopy.subtitle;
 
   const handleAddWeight = () => {
@@ -107,10 +109,14 @@ function App() {
         />
       )}
       <Layout activeTab={activeTab} onTabChange={setActiveTab}>
-      <div className="flex flex-col gap-md">
+      <div className="flex flex-col gap-md app-screen">
         <PageHeader subtitle={subtitle} title={headerCopy.title} />
         <Suspense fallback={<div className="text-center py-8 text-gray-400">Cargando...</div>}>
-        <section>
+        <section className="app-content">
+          {activeTab === 'home' && (
+            <HomeView userId={profile.id} weightLogs={weightLogs} onNavigate={setActiveTab} />
+          )}
+
           {activeTab === 'meals' && (
             <MealsView userId={profile.id} />
           )}

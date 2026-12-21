@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { WeightLog } from '../types';
 import ConfirmDialog from '../components/ConfirmDialog';
+import SetIcon from '../components/SetIcon';
 import { formatDayLabel } from '../utils/date';
 
 interface WeightViewProps {
@@ -49,7 +50,7 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
     const series = logs.slice(0, SPARKLINE_POINTS).map((log) => log.weight).reverse();
 
     return (
-        <div>
+        <div className="weight-grid">
             <section>
                 <div className="weight-hero__label">Último registro{latest ? ` · ${formatDayLabel(latest.date).toLowerCase()}` : ''}</div>
                 {latest ? (
@@ -64,6 +65,7 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
                     </>
                 ) : (
                     <div className="empty" style={{ borderTop: 'none', paddingTop: 0 }}>
+                        <SetIcon name="sin-peso" size={72} />
                         <h3>Aún no hay peso registrado.</h3>
                         <p>Pésate al levantarte, en ayunas y con poca ropa. Con 7 a 14 días ya se ve la tendencia.</p>
                     </div>

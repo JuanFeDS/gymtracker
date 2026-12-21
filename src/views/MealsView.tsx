@@ -2,6 +2,9 @@ import { useState } from 'react';
 import type { MealMoment } from '../types';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MealCard from '../components/MealCard';
+import Metric from '../components/Metric';
+import SetIcon from '../components/SetIcon';
+import { MOMENT_ICON } from '../components/momentIcons';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { useMeals } from '../hooks/useMeals';
 import { formatDayLabel, shiftLocalDate, toLocalDateString } from '../utils/date';
@@ -35,26 +38,6 @@ const currentTime = () => {
     const now = new Date();
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 };
-
-const formatNumber = (value: number) => Math.round(value).toLocaleString('es-CO');
-
-const Metric: React.FC<{ kind: 'kcal' | 'protein'; label: string; value: number; unit: string; goal: number | null }> = ({ kind, label, value, unit, goal }) => (
-    <div className={`metric metric--${kind}`}>
-        <div className="metric__label">{label}</div>
-        <div className="metric__value">
-            {formatNumber(value)}
-            <small>{unit}</small>
-        </div>
-        {goal !== null && goal > 0 ? (
-            <>
-                <div className="metric__bar"><span style={{ width: `${Math.min((value / goal) * 100, 100)}%` }} /></div>
-                <div className="metric__goal">de {formatNumber(goal)} {unit}</div>
-            </>
-        ) : (
-            <div className="metric__goal">Sin meta todavía</div>
-        )}
-    </div>
-);
 
 const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const today = toLocalDateString();
@@ -105,7 +88,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const canSubmit = description.trim().length > 0 && !saving;
 
     return (
-        <div>
+        <div className="meals-grid">
             <div className="day-nav">
                 <button onClick={() => changeDate(shiftLocalDate(date, -1))} aria-label="Día anterior">‹</button>
                 <span className="day-nav__label">{formatDayLabel(date)}</span>
@@ -149,6 +132,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                 <div className="segmented" role="group" aria-label="Momento del día">
                     {MOMENTS.map((option) => (
                         <button key={option.id} type="button" aria-pressed={moment === option.id} onClick={() => setMoment(option.id)}>
+                            {MOMENT_ICON[option.id] && <SetIcon name={MOMENT_ICON[option.id]!} size={20} />}
                             {option.label}
                         </button>
                     ))}
@@ -180,6 +164,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                         <p>Cargando...</p>
                     ) : (
                         <>
+                            <SetIcon name="sin-comidas" size={72} />
                             <h3>Aún no hay comidas {isToday ? 'hoy' : 'ese día'}.</h3>
                             <p>Escribe lo que comiste, aunque sea aproximado. Probemos con uno de estos:</p>
                             <div className="examples" style={{ marginTop: 'var(--spacing-md)' }}>

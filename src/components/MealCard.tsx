@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { Meal } from '../types';
+import SetIcon from './SetIcon';
+import { MOMENT_ICON } from './momentIcons';
 
 interface MealCardProps {
     meal: Meal;
@@ -49,7 +51,10 @@ const MealCard: React.FC<MealCardProps> = ({ meal, onCorrect, onDelete }) => {
         <li className="row" style={{ listStyle: 'none' }}>
             <span className="row__time">{meal.time}</span>
             <div>
-                <span className="row__moment">{MOMENT_LABEL[meal.moment]} · {status}</span>
+                <span className="row__moment">
+                    {MOMENT_ICON[meal.moment] && <SetIcon name={MOMENT_ICON[meal.moment]!} size={18} />}
+                    {MOMENT_LABEL[meal.moment]} · {status}
+                </span>
                 <p className="row__text">{meal.description}</p>
             </div>
             <div className="row__nums">

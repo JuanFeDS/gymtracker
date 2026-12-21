@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ServiceResult } from '../types/service';
 import { isStrongPassword, type SignUpInput } from '../services/authService';
+import Logo from '../components/Logo';
 
 interface OnboardingViewProps {
     onRegister: (input: SignUpInput) => Promise<ServiceResult<{ needsConfirmation: boolean }>>;
@@ -15,16 +16,10 @@ interface OnboardingViewProps {
 
 type Mode = 'create' | 'login' | 'forgot';
 
-const goals: { label: string; value: 'fuerza' | 'hipertrofia' | 'resistencia' }[] = [
-    { label: 'Fuerza', value: 'fuerza' },
-    { label: 'Hipertrofia', value: 'hipertrofia' },
-    { label: 'Resistencia', value: 'resistencia' }
-];
-
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const MODE_COPY: Record<Mode, { title: string; subtitle: string }> = {
-    create: { title: 'Crea tu cuenta', subtitle: 'Un alias, tu correo y una contraseña. Te enviaremos un enlace para confirmarla.' },
+    create: { title: 'Crea tu cuenta', subtitle: 'Un nombre, tu correo y una contraseña. Te enviaremos un enlace para confirmarla.' },
     login: { title: 'Inicia sesión', subtitle: 'Ingresa con tu correo y contraseña para sincronizar tus datos.' },
     forgot: { title: 'Recupera tu contraseña', subtitle: 'Te enviaremos un enlace para crear una contraseña nueva.' }
 };
@@ -43,7 +38,6 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
     const [alias, setAlias] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [goal, setGoal] = useState<'fuerza' | 'hipertrofia' | 'resistencia' | undefined>(undefined);
     const [notice, setNotice] = useState<string | null>(null);
 
     const isEmailValid = emailRegex.test(email.trim());
@@ -58,7 +52,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
     const handleCreate = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!isCreateValid) return;
-        await onRegister({ alias: alias.trim(), email: email.trim(), password, goal });
+        await onRegister({ alias: alias.trim(), email: email.trim(), password });
     };
 
     const handleLogin = async (event: React.FormEvent) => {
@@ -91,14 +85,17 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
         <div className="onboarding-shell">
             <section className="onboarding-hero">
                 <div>
-                    <p className="chip">GymTracker</p>
-                    <h1>Tu progreso, asegurado</h1>
-                    <p>Crea una cuenta para guardar tus sesiones, gamificación, peso y comidas. Tus datos son solo tuyos y se sincronizan entre dispositivos.</p>
+                    <div className="brand brand--large">
+                        <Logo size={64} />
+                        <span className="brand__name">Root</span>
+                    </div>
+                    <h1>Tu cuerpo, medido con calma</h1>
+                    <p>Anota lo que comes y lo que pesas, y mira cómo cambia con el tiempo. Tus datos son solo tuyos y viajan contigo entre dispositivos.</p>
                 </div>
                 <ul>
-                    <li>Alias público para compartir tus logros.</li>
-                    <li>Acceso con correo y contraseña, con recuperación por email.</li>
-                    <li>Objetivo para personalizar recomendaciones.</li>
+                    <li>Calorías y proteína estimadas desde lo que escribes.</li>
+                    <li>Peso con tendencia, no un número suelto.</li>
+                    <li>Se instala en tu celular como una app.</li>
                 </ul>
             </section>
 
@@ -141,14 +138,14 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                         {mode === 'create' && (
                             <form className="onboarding-form" onSubmit={handleCreate}>
                                 <label>
-                                    <span>Alias</span>
+                                    <span>Nombre</span>
                                     <input
                                         type="text"
                                         value={alias}
                                         onChange={(e) => setAlias(e.target.value)}
-                                        placeholder="Ej. TitanGains"
+                                        placeholder="Cómo quieres que te llame"
                                     />
-                                    <small>{Math.max(0, 12 - alias.length)} caracteres disponibles</small>
+                                    <small>Así te saludamos en la app.</small>
                                 </label>
 
                                 <label>
@@ -157,7 +154,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="titan@gains.com"
+                                        placeholder="tu@correo.com"
                                         autoComplete="email"
                                     />
                                     {!email || isEmailValid ? (
@@ -183,22 +180,6 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                                     )}
                                 </label>
 
-                                <div className="goal-selector">
-                                    <span>Objetivo principal</span>
-                                    <div className="goal-grid">
-                                        {goals.map((item) => (
-                                            <button
-                                                key={item.value}
-                                                type="button"
-                                                className={`goal-chip ${goal === item.value ? 'goal-chip--active' : ''}`}
-                                                onClick={() => setGoal(item.value)}
-                                            >
-                                                {item.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
                                 {authError && <p className="form-error">{authError}</p>}
                                 <button type="submit" className="cta-primary" disabled={!isCreateValid || syncing}>
                                     {syncing ? 'Creando cuenta...' : 'Crear cuenta'}
@@ -214,7 +195,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="titan@gains.com"
+                                        placeholder="tu@correo.com"
                                         autoComplete="email"
                                     />
                                 </label>
@@ -246,7 +227,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="titan@gains.com"
+                                        placeholder="tu@correo.com"
                                         autoComplete="email"
                                     />
                                 </label>
