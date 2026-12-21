@@ -18,7 +18,7 @@ import { fetchRemoteProfile, updateRemoteProfile } from '../services/userService
 const LEGACY_PROFILE_KEY = 'userProfile';
 const WELCOME_KEY = 'welcomePending';
 
-export type UpdateProfile = Partial<Pick<UserProfile, 'alias' | 'goal'>>;
+export type UpdateProfile = Partial<Pick<UserProfile, 'alias'>>;
 
 export const useUserProfile = () => {
     const [userId, setUserId] = useState<string | null>(null);
