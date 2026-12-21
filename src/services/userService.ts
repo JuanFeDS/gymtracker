@@ -2,31 +2,29 @@ import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const DEFAULT_AVATAR_COLOR = '#40E0D0';
 
-const normalizeGoal = (goal?: string | null): UserProfile['goal'] => {
-    if (!goal) return undefined;
-    const allowed = ['fuerza', 'hipertrofia', 'resistencia'] as const;
-    return allowed.includes(goal as typeof allowed[number]) ? goal as UserProfile['goal'] : undefined;
-};
-
-const mapRowToProfile = (row: Record<string, unknown>): UserProfile => ({
+const mapRowToProfile = (row: Record<string, unknown>, email: string, fallbackAlias: string): UserProfile => ({
     id: row.user_id as string,
-    alias: (row.username as string) ?? 'Sin alias',
-    email: (row.user_email as string) ?? '',
-    goal: normalizeGoal(row.user_goal as string | null),
-    avatarColor: (row.avatar_color as string) ?? '#40E0D0'
+    alias: (row.display_name as string | null) ?? fallbackAlias,
+    email,
+    avatarColor: DEFAULT_AVATAR_COLOR
 });
 
 export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<UserProfile>> {
+    const { data: userData } = await supabase.auth.getUser();
+    const email = userData.user?.email ?? '';
+    const signupAlias = (userData.user?.user_metadata?.alias as string | undefined)?.trim();
+    const fallbackAlias = signupAlias || email.split('@')[0] || 'Sin alias';
+
     const { data, error } = await supabase
-        .from('users')
-        .select('user_id, username, user_email, user_goal, avatar_color')
+        .from('profiles')
+        .select('user_id, display_name')
         .eq('user_id', userId)
         .maybeSingle();
 
     if (error) {
-        console.error('Error al obtener usuario de Supabase:', error.message);
+        console.error('Error al obtener el perfil de Supabase:', error.message);
         return { success: false, error: 'No se pudo cargar el perfil.' };
     }
 
@@ -34,41 +32,28 @@ export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<
         return { success: false, error: 'Usuario no encontrado.' };
     }
 
-    return { success: true, data: mapRowToProfile(data) };
+    if (!data.display_name && signupAlias) {
+        await supabase.from('profiles').update({ display_name: signupAlias }).eq('user_id', userId);
+    }
+
+    return { success: true, data: mapRowToProfile(data, email, fallbackAlias) };
 }
 
 export async function updateRemoteProfile(
     userId: string,
-    changes: Partial<{ alias: string; goal: UserProfile['goal']; avatarColor: string }>
+    changes: Partial<{ alias: string }>
 ): Promise<ServiceResult<UserProfile>> {
-    const mapped: Record<string, string | undefined> = {
-        username: changes.alias,
-        user_goal: changes.goal,
-        avatar_color: changes.avatarColor,
-        updated_at: today()
-    };
+    if (changes.alias !== undefined) {
+        const { error } = await supabase
+            .from('profiles')
+            .update({ display_name: changes.alias })
+            .eq('user_id', userId);
 
-    Object.keys(mapped).forEach(key => {
-        if (mapped[key] === undefined) {
-            delete mapped[key];
+        if (error) {
+            console.error('Error al actualizar el perfil en Supabase:', error.message);
+            return { success: false, error: 'No se pudo actualizar el perfil.' };
         }
-    });
-
-    const { data, error } = await supabase
-        .from('users')
-        .update(mapped)
-        .eq('user_id', userId)
-        .select('user_id, username, user_email, user_goal, avatar_color')
-        .single();
-
-    if (error) {
-        console.error('Error al actualizar usuario en Supabase:', error.message);
-        const isDuplicate = error.code === '23505';
-        return {
-            success: false,
-            error: isDuplicate ? 'Ese alias ya está en uso.' : 'No se pudo actualizar el perfil.'
-        };
     }
 
-    return { success: true, data: mapRowToProfile(data) };
+    return fetchRemoteProfile(userId);
 }
