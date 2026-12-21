@@ -18,6 +18,12 @@ const MOMENTS: Array<{ id: MealMoment; label: string }> = [
     { id: 'otro', label: 'Otro' }
 ];
 
+const EXAMPLES = [
+    'Chocolate caliente con leche y 6 saltinas',
+    '100 g de arroz y 135 g de carne asada',
+    'Sándwich de jamón y queso con un vaso de leche'
+];
+
 const momentForHour = (hour: number): MealMoment => {
     if (hour < 10) return 'desayuno';
     if (hour < 15) return 'almuerzo';
@@ -30,38 +36,22 @@ const currentTime = () => {
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 };
 
-const fieldStyle: React.CSSProperties = {
-    width: '100%',
-    background: 'var(--surface-color)',
-    border: '1px solid var(--border)',
-    borderRadius: 'var(--radius-md)',
-    padding: 'var(--spacing-md)',
-    color: 'var(--text-main)',
-    fontFamily: 'inherit'
-};
-
 const formatNumber = (value: number) => Math.round(value).toLocaleString('es-CO');
 
-const ProgressBar: React.FC<{ label: string; value: number; unit: string; goal: number | null }> = ({ label, value, unit, goal }) => (
-    <div className="flex flex-col" style={{ gap: '6px' }}>
-        <div className="flex justify-between items-center">
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{label}</span>
-            <span style={{ fontWeight: 700 }}>
-                {formatNumber(value)} {unit}
-                {goal !== null && <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}> / {formatNumber(goal)}</span>}
-            </span>
+const Metric: React.FC<{ kind: 'kcal' | 'protein'; label: string; value: number; unit: string; goal: number | null }> = ({ kind, label, value, unit, goal }) => (
+    <div className={`metric metric--${kind}`}>
+        <div className="metric__label">{label}</div>
+        <div className="metric__value">
+            {formatNumber(value)}
+            <small>{unit}</small>
         </div>
-        {goal !== null && goal > 0 && (
-            <div style={{ height: '6px', borderRadius: 'var(--radius-full)', background: 'var(--border)', overflow: 'hidden' }}>
-                <div
-                    style={{
-                        height: '100%',
-                        width: `${Math.min((value / goal) * 100, 100)}%`,
-                        background: value >= goal ? 'var(--accent)' : 'var(--primary)',
-                        transition: 'var(--transition-smooth)'
-                    }}
-                />
-            </div>
+        {goal !== null && goal > 0 ? (
+            <>
+                <div className="metric__bar"><span style={{ width: `${Math.min((value / goal) * 100, 100)}%` }} /></div>
+                <div className="metric__goal">de {formatNumber(goal)} {unit}</div>
+            </>
+        ) : (
+            <div className="metric__goal">Sin meta todavía</div>
         )}
     </div>
 );
@@ -115,132 +105,92 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const canSubmit = description.trim().length > 0 && !saving;
 
     return (
-        <div className="flex flex-col gap-md">
-            <div className="flex justify-between items-center">
-                <button
-                    onClick={() => changeDate(shiftLocalDate(date, -1))}
-                    aria-label="Día anterior"
-                    className="glass"
-                    style={{ width: '2.5rem', height: '2.5rem', borderRadius: 'var(--radius-md)', color: 'var(--text-main)' }}
-                >
-                    ‹
-                </button>
-                <span style={{ fontWeight: 700, textTransform: 'capitalize' }}>{formatDayLabel(date)}</span>
-                <button
-                    onClick={() => changeDate(shiftLocalDate(date, 1))}
-                    disabled={isToday}
-                    aria-label="Día siguiente"
-                    className="glass"
-                    style={{ width: '2.5rem', height: '2.5rem', borderRadius: 'var(--radius-md)', color: 'var(--text-main)', opacity: isToday ? 0.3 : 1 }}
-                >
-                    ›
-                </button>
+        <div>
+            <div className="day-nav">
+                <button onClick={() => changeDate(shiftLocalDate(date, -1))} aria-label="Día anterior">‹</button>
+                <span className="day-nav__label">{formatDayLabel(date)}</span>
+                <button onClick={() => changeDate(shiftLocalDate(date, 1))} disabled={isToday} aria-label="Día siguiente">›</button>
             </div>
 
-            <div className="glass flex flex-col gap-md" style={{ padding: 'var(--spacing-lg)', borderRadius: 'var(--radius-lg)' }}>
-                <div className="flex justify-between items-center">
-                    <h3 style={{ margin: 0 }}>Total del día</h3>
-                    <button
-                        onClick={editingGoals ? () => setEditingGoals(false) : startEditingGoals}
-                        style={{ fontSize: '0.8rem', color: 'var(--primary)' }}
-                    >
-                        {editingGoals ? 'Cancelar' : 'Meta'}
-                    </button>
+            <section>
+                <div className="day-summary">
+                    <Metric kind="kcal" label="Calorías" value={totals.kcal} unit="kcal" goal={goals.kcal} />
+                    <Metric kind="protein" label="Proteína" value={totals.proteinG} unit="g" goal={goals.proteinG} />
                 </div>
 
                 {editingGoals ? (
-                    <div className="flex flex-col gap-sm">
-                        <div className="flex gap-sm">
-                            <label className="flex flex-col" style={{ flex: 1, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                Meta kcal
-                                <input type="number" inputMode="numeric" value={kcalGoalInput} onChange={(e) => setKcalGoalInput(e.target.value)} placeholder="Sin meta" style={fieldStyle} />
-                            </label>
-                            <label className="flex flex-col" style={{ flex: 1, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                Meta proteína (g)
-                                <input type="number" inputMode="numeric" value={proteinGoalInput} onChange={(e) => setProteinGoalInput(e.target.value)} placeholder="Sin meta" style={fieldStyle} />
-                            </label>
+                    <div className="composer" style={{ marginTop: 'var(--spacing-lg)' }}>
+                        <div className="composer__row">
+                            <input className="field" type="number" inputMode="numeric" value={kcalGoalInput} onChange={(e) => setKcalGoalInput(e.target.value)} placeholder="Meta kcal" aria-label="Meta de calorías" style={{ width: 'auto', flex: 1 }} />
+                            <input className="field" type="number" inputMode="numeric" value={proteinGoalInput} onChange={(e) => setProteinGoalInput(e.target.value)} placeholder="Meta proteína (g)" aria-label="Meta de proteína en gramos" style={{ width: 'auto', flex: 1 }} />
                         </div>
-                        <button
-                            onClick={submitGoals}
-                            style={{ height: '2.5rem', borderRadius: 'var(--radius-md)', background: 'var(--primary)', color: 'black', fontWeight: 700 }}
-                        >
-                            Guardar meta
-                        </button>
+                        <div className="composer__row">
+                            <button className="btn-main" onClick={submitGoals}>Guardar meta</button>
+                            <button className="btn-text btn-text--muted" onClick={() => setEditingGoals(false)}>Cancelar</button>
+                        </div>
                     </div>
                 ) : (
-                    <>
-                        <ProgressBar label="Calorías" value={totals.kcal} unit="kcal" goal={goals.kcal} />
-                        <ProgressBar label="Proteína" value={totals.proteinG} unit="g" goal={goals.proteinG} />
-                        {goals.kcal === null && goals.proteinG === null && (
-                            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>
-                                Aún no hay meta. Defínela cuando tengas tu línea base.
-                            </p>
-                        )}
-                    </>
+                    <button className="btn-text" style={{ marginTop: 'var(--spacing-md)' }} onClick={startEditingGoals}>
+                        {goals.kcal === null && goals.proteinG === null ? 'Definir meta' : 'Cambiar meta'}
+                    </button>
                 )}
-            </div>
+            </section>
 
-            <form onSubmit={handleSubmit} className="glass flex flex-col gap-sm" style={{ padding: 'var(--spacing-lg)', borderRadius: 'var(--radius-lg)' }}>
-                <h3 style={{ margin: 0 }}>Registrar comida</h3>
+            <form onSubmit={handleSubmit} className="composer">
+                <h3>¿Qué comiste?</h3>
                 <textarea
+                    className="field"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Ej: 2 huevos revueltos, 1 arepa con queso, café con leche"
+                    placeholder="Ej: 2 huevos revueltos, 1 arepa con queso y café con leche"
                     rows={3}
                     maxLength={600}
-                    style={{ ...fieldStyle, resize: 'vertical' }}
                 />
-                <div className="flex gap-sm" style={{ flexWrap: 'wrap' }}>
+                <div className="segmented" role="group" aria-label="Momento del día">
                     {MOMENTS.map((option) => (
-                        <button
-                            key={option.id}
-                            type="button"
-                            onClick={() => setMoment(option.id)}
-                            style={{
-                                padding: '0.4rem 0.8rem',
-                                borderRadius: 'var(--radius-full)',
-                                fontSize: '0.8rem',
-                                border: '1px solid',
-                                borderColor: moment === option.id ? 'var(--primary)' : 'var(--border)',
-                                background: moment === option.id ? 'var(--primary-glow)' : 'transparent',
-                                color: moment === option.id ? 'var(--primary)' : 'var(--text-muted)'
-                            }}
-                        >
+                        <button key={option.id} type="button" aria-pressed={moment === option.id} onClick={() => setMoment(option.id)}>
                             {option.label}
                         </button>
                     ))}
                 </div>
-                <div className="flex gap-sm">
-                    <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Hora" style={{ ...fieldStyle, width: '8.5rem' }} />
-                    <button
-                        type="submit"
-                        disabled={!canSubmit}
-                        style={{
-                            flex: 1,
-                            borderRadius: 'var(--radius-md)',
-                            background: canSubmit ? 'var(--primary)' : 'var(--border)',
-                            color: canSubmit ? 'black' : 'var(--text-muted)',
-                            fontWeight: 700
-                        }}
-                    >
+                <div className="composer__row">
+                    <input className="field" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Hora" />
+                    <button type="submit" disabled={!canSubmit} className="btn-main">
                         {saving ? 'Estimando...' : 'Registrar'}
                     </button>
                 </div>
                 {estimateFailed && !error && (
-                    <p style={{ fontSize: '0.8rem', color: '#f59e0b', margin: 0 }}>
-                        No se pudo estimar: la comida quedó guardada sin calorías. Corrígelas a mano.
-                    </p>
+                    <p className="notice notice--warn">No se pudo estimar: la comida quedó guardada sin calorías. Corrígelas a mano.</p>
                 )}
-                {error && <p style={{ fontSize: '0.8rem', color: '#ef4444', margin: 0 }}>{error}</p>}
+                {error && <p className="notice notice--error">{error}</p>}
             </form>
 
-            <div className="flex flex-col gap-sm">
-                {meals.map((meal) => (
-                    <MealCard key={meal.id} meal={meal} onCorrect={correctMeal} onDelete={setDeleteConfirm} />
-                ))}
-                {loading && meals.length === 0 && <p style={{ textAlign: 'center', opacity: 0.5 }}>Cargando...</p>}
-                {!loading && meals.length === 0 && <p style={{ textAlign: 'center', opacity: 0.5 }}>No hay comidas registradas este día</p>}
-            </div>
+            {meals.length > 0 ? (
+                <section className="rows">
+                    <h2 className="rows__title">Comidas de {formatDayLabel(date).toLowerCase()}</h2>
+                    <ul style={{ padding: 0 }}>
+                        {meals.map((meal) => (
+                            <MealCard key={meal.id} meal={meal} onCorrect={correctMeal} onDelete={setDeleteConfirm} />
+                        ))}
+                    </ul>
+                </section>
+            ) : (
+                <section className="empty">
+                    {loading ? (
+                        <p>Cargando...</p>
+                    ) : (
+                        <>
+                            <h3>Aún no hay comidas {isToday ? 'hoy' : 'ese día'}.</h3>
+                            <p>Escribe lo que comiste, aunque sea aproximado. Probemos con uno de estos:</p>
+                            <div className="examples" style={{ marginTop: 'var(--spacing-md)' }}>
+                                {EXAMPLES.map((example) => (
+                                    <button key={example} type="button" onClick={() => setDescription(example)}>{example}</button>
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </section>
+            )}
 
             <ConfirmDialog
                 open={deleteConfirm !== null}
@@ -251,7 +201,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                     }
                 }}
                 title="Eliminar comida"
-                message="¿Seguro que deseas eliminar esta comida? Esta acción no se puede deshacer."
+                message="¿Seguro que deseas eliminar esta comida?"
                 confirmText="Eliminar"
                 cancelText="Cancelar"
                 danger={true}

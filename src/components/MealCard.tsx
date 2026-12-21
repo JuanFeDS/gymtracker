@@ -15,26 +15,6 @@ const MOMENT_LABEL: Record<Meal['moment'], string> = {
     otro: 'Otro'
 };
 
-const inputStyle: React.CSSProperties = {
-    width: '100%',
-    background: 'var(--surface-color)',
-    border: '1px solid var(--border)',
-    borderRadius: 'var(--radius-md)',
-    padding: 'var(--spacing-sm)',
-    color: 'var(--text-main)'
-};
-
-const ghostButtonStyle: React.CSSProperties = {
-    padding: '0 var(--spacing-md)',
-    height: '2rem',
-    borderRadius: 'var(--radius-md)',
-    background: 'transparent',
-    border: '1px solid var(--border)',
-    color: 'var(--text-muted)',
-    fontSize: '0.8rem',
-    cursor: 'pointer'
-};
-
 const MealCard: React.FC<MealCardProps> = ({ meal, onCorrect, onDelete }) => {
     const [editing, setEditing] = useState(false);
     const [kcalInput, setKcalInput] = useState('');
@@ -48,7 +28,7 @@ const MealCard: React.FC<MealCardProps> = ({ meal, onCorrect, onDelete }) => {
     };
 
     const kcalValue = Number(kcalInput);
-    const proteinValue = Number(proteinInput);
+    const proteinValue = Number(proteinInput.replace(',', '.'));
     const isValid =
         kcalInput !== '' && proteinInput !== '' &&
         Number.isFinite(kcalValue) && kcalValue >= 0 && kcalValue <= 10000 &&
@@ -63,63 +43,52 @@ const MealCard: React.FC<MealCardProps> = ({ meal, onCorrect, onDelete }) => {
     };
 
     const hasEstimate = meal.kcal !== null && meal.proteinG !== null;
+    const status = hasEstimate ? (meal.isEstimated ? 'estimado' : 'corregido') : 'sin estimar';
 
     return (
-        <div className="glass flex flex-col gap-sm" style={{ padding: 'var(--spacing-md)', borderRadius: 'var(--radius-md)' }}>
-            <div className="flex justify-between items-center">
-                <span style={{ fontWeight: 600 }}>
-                    {MOMENT_LABEL[meal.moment]}
-                    {meal.time && <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}> · {meal.time}</span>}
-                </span>
-                <span style={{ fontSize: '0.7rem', color: meal.isEstimated ? 'var(--text-muted)' : 'var(--accent)' }}>
-                    {hasEstimate ? (meal.isEstimated ? 'Estimado' : 'Corregido') : 'Sin estimar'}
-                </span>
+        <li className="row" style={{ listStyle: 'none' }}>
+            <span className="row__time">{meal.time}</span>
+            <div>
+                <span className="row__moment">{MOMENT_LABEL[meal.moment]} · {status}</span>
+                <p className="row__text">{meal.description}</p>
+            </div>
+            <div className="row__nums">
+                {hasEstimate ? (
+                    <>
+                        <div className="row__kcal">{meal.kcal} <small style={{ fontSize: '0.7rem' }}>kcal</small></div>
+                        <div className="row__protein">{meal.proteinG} g prot.</div>
+                    </>
+                ) : (
+                    <span className="row__none">Sin calorías</span>
+                )}
             </div>
 
-            <p style={{ fontSize: '0.9rem', margin: 0, whiteSpace: 'pre-wrap' }}>{meal.description}</p>
-
             {editing ? (
-                <div className="flex flex-col gap-sm">
-                    <div className="flex gap-sm">
-                        <label className="flex flex-col" style={{ flex: 1, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                <div className="row__edit">
+                    <div className="pair">
+                        <label>
                             kcal
-                            <input type="number" inputMode="numeric" value={kcalInput} onChange={(e) => setKcalInput(e.target.value)} style={inputStyle} />
+                            <input className="field" type="number" inputMode="numeric" value={kcalInput} onChange={(e) => setKcalInput(e.target.value)} />
                         </label>
-                        <label className="flex flex-col" style={{ flex: 1, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        <label>
                             Proteína (g)
-                            <input type="number" inputMode="decimal" value={proteinInput} onChange={(e) => setProteinInput(e.target.value)} style={inputStyle} />
+                            <input className="field" type="number" inputMode="decimal" step="0.1" value={proteinInput} onChange={(e) => setProteinInput(e.target.value)} />
                         </label>
                     </div>
-                    <div className="flex gap-sm">
-                        <button
-                            onClick={submitCorrection}
-                            disabled={!isValid || saving}
-                            style={{
-                                flex: 1,
-                                height: '2.25rem',
-                                borderRadius: 'var(--radius-md)',
-                                background: isValid && !saving ? 'var(--primary)' : 'var(--border)',
-                                color: isValid && !saving ? 'black' : 'var(--text-muted)',
-                                fontWeight: 700
-                            }}
-                        >
+                    <div className="row__actions">
+                        <button className="btn-text" onClick={submitCorrection} disabled={!isValid || saving}>
                             {saving ? 'Guardando...' : 'Guardar corrección'}
                         </button>
-                        <button onClick={() => setEditing(false)} style={ghostButtonStyle}>Cancelar</button>
+                        <button className="btn-text btn-text--muted" onClick={() => setEditing(false)}>Cancelar</button>
                     </div>
                 </div>
             ) : (
-                <div className="flex justify-between items-center">
-                    <span style={{ fontSize: '0.85rem', color: hasEstimate ? 'var(--text-main)' : 'var(--text-muted)' }}>
-                        {hasEstimate ? `${meal.kcal} kcal · ${meal.proteinG} g proteína` : 'Sin calorías: corrígelas a mano'}
-                    </span>
-                    <div className="flex gap-sm">
-                        <button onClick={startEditing} style={ghostButtonStyle}>Corregir</button>
-                        <button onClick={() => onDelete(meal.id)} style={ghostButtonStyle}>Eliminar</button>
-                    </div>
+                <div className="row__actions">
+                    <button className="btn-text" onClick={startEditing}>Corregir</button>
+                    <button className="btn-text btn-text--muted" onClick={() => onDelete(meal.id)}>Eliminar</button>
                 </div>
             )}
-        </div>
+        </li>
     );
 };
 
