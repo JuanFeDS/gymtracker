@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Meal, WeightLog } from '../types';
 import DailyReportModal from '../components/DailyReportModal';
 import Rings from '../components/Rings';
+import SleepCard from '../components/SleepCard';
 import SetIcon from '../components/SetIcon';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { fetchMeals } from '../services/mealService';
@@ -179,6 +180,8 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
                         <WeekChart values={series} goal={chartGoal} unit={chartMetric === 'kcal' ? 'Calorías' : 'Proteína'} />
                     </div>
                 </section>
+
+                <SleepCard userId={userId} today={today} />
 
                 <section className="rows rows--recent">
                     <h2 className="rows__title">Lo último de hoy</h2>

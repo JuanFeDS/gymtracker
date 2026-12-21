@@ -4,6 +4,7 @@ import type { ServiceResult } from '../types/service';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { isStrongPassword } from '../services/authService';
 import { fetchGymGoal, saveGymGoal } from '../services/workoutService';
+import { fetchSleepGoal, saveSleepGoal } from '../services/sleepService';
 import {
     fetchObjective,
     saveObjective,
@@ -55,6 +56,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
     const [proteinInput, setProteinInput] = useState('');
     const [warning, setWarning] = useState('');
     const [gymDays, setGymDays] = useState<number | null>(null);
+    const [sleepGoal, setSleepGoal] = useState<number | null>(null);
     const [calculating, setCalculating] = useState(false);
     const [savingGoals, setSavingGoals] = useState(false);
     const [goalsMessage, setGoalsMessage] = useState<{ text: string; isError: boolean } | null>(null);
@@ -88,12 +90,21 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
     }, [profile.id]);
 
     useEffect(() => {
-        void (async () => setGymDays(await fetchGymGoal(profile.id)))();
+        void (async () => {
+            setGymDays(await fetchGymGoal(profile.id));
+            setSleepGoal(await fetchSleepGoal(profile.id));
+        })();
     }, [profile.id]);
 
     const chooseGymDays = async (days: number) => {
         setGymDays(days);
         const result = await saveGymGoal(profile.id, days);
+        if (!result.success) setGoalsMessage({ text: result.error ?? 'No se pudo guardar.', isError: true });
+    };
+
+    const chooseSleepGoal = async (hours: number) => {
+        setSleepGoal(hours);
+        const result = await saveSleepGoal(profile.id, hours);
         if (!result.success) setGoalsMessage({ text: result.error ?? 'No se pudo guardar.', isError: true });
     };
 
@@ -234,6 +245,16 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
                         ))}
                     </div>
                     <small>Se usa en el resumen de Entreno y en el plan del día siguiente.</small>
+                </div>
+
+                <div className="pfield profile-gym">
+                    <span>Meta de sueño: horas por noche</span>
+                    <div className="segmented" role="group" aria-label="Horas de sueño por noche">
+                        {[6, 6.5, 7, 7.5, 8, 8.5, 9].map((hours) => (
+                            <button key={hours} type="button" aria-pressed={sleepGoal === hours} onClick={() => chooseSleepGoal(hours)}>{String(hours).replace('.', ',')}</button>
+                        ))}
+                    </div>
+                    <small>Se usa en la tarjeta de sueño del Hoy y en el plan de descanso.</small>
                 </div>
             </section>
 

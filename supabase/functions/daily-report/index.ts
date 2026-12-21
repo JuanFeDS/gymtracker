@@ -24,7 +24,7 @@ Reglas:
 - "plan_comida": 3 a 5 elementos, uno por momento del día, usando alimentos que la persona ya come según su historial, con cantidades en gramos, y buscando cerrar la meta de proteína del día.
 - "plan_entrenamiento": una recomendación para mañana. Si "disponibilidad_gimnasio" es false, NO planees gimnasio: propón una pausa activa o una caminata corta, o descanso. Si es true y la última sesión fue ayer o hoy, prioriza recuperar; si pasaron 2 días o más, propone el siguiente día de la rutina con ejercicios del historial.
 - "meta_gimnasio" trae la meta semanal de días de gimnasio, los días ya entrenados esta semana (de lunes a hoy) y los días que quedan de la semana contando mañana. Si faltan días para la meta y quedan casi justos, prioriza ir mañana (si hay disponibilidad); si ya cumplió la meta, descansar o hacer movilidad es válido y dilo; si no hay meta, ignora este dato. Menciónalo en "plan_entrenamiento" en una frase, sin presionar.
-- "plan_descanso": hora sugerida para acostarse y levantarse según las horas de sueño recibidas y el día de mañana, apuntando a 7 horas o más.
+- "plan_descanso": hora sugerida para acostarse y levantarse. Usa "sueno" (meta de horas y últimas noches con horas y calidad 1-5) y "horas_dormidas_anoche"; si las últimas noches quedaron por debajo de la meta, propone acostarse antes y dilo con el dato; apunta a la meta de horas (7 si no hay meta).
 - Respeta cualquier restricción de la nota de mañana.`;
 
 const RESPONSE_SCHEMA = {
@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
   const daysSinceMonday = (dayOfWeek + 6) % 7;
   const weekMonday = shiftDay(day, -daysSinceMonday);
 
-  const [mealsResult, weightsResult, workoutsResult, profileResult] = await Promise.all([
+  const [mealsResult, weightsResult, workoutsResult, profileResult, sleepResult] = await Promise.all([
     supabase
       .from("meals")
       .select("eaten_at, moment, description, kcal, protein_g")
@@ -136,7 +136,13 @@ Deno.serve(async (req: Request) => {
       .gte("started_at", startOf(shiftDay(day, -13)))
       .lt("started_at", startOf(tomorrow))
       .order("started_at", { ascending: false }),
-    supabase.from("profiles").select("gym_days_per_week").eq("user_id", userId).maybeSingle(),
+    supabase.from("profiles").select("gym_days_per_week, sleep_goal_hours").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("sleep_logs")
+      .select("day, hours, quality")
+      .gte("day", weekStart)
+      .lte("day", day)
+      .order("day"),
   ]);
 
   if (mealsResult.error || weightsResult.error || workoutsResult.error) {
@@ -172,6 +178,8 @@ Deno.serve(async (req: Request) => {
   const gymGoalDays = profileResult.data?.gym_days_per_week ? Number(profileResult.data.gym_days_per_week) : null;
   const trainedThisWeek = new Set(workouts.filter((workout) => workout.dia >= weekMonday && workout.dia <= day).map((workout) => workout.dia)).size;
 
+  const sleepNights = (sleepResult.data ?? []).map((night) => ({ dia: night.day as string, horas: Number(night.hours), calidad: night.quality as number | null }));
+
   const payload = {
     dia: day,
     meta_gimnasio: {
@@ -185,7 +193,11 @@ Deno.serve(async (req: Request) => {
     comidas_habituales: frequentFoods,
     pesos_recientes: (weightsResult.data ?? []).map((weight) => ({ dia: localDay(weight.measured_at), kg: Number(weight.value) })),
     entrenamientos_ultimos_14_dias: workouts,
-    horas_dormidas_anoche: sleepHours,
+    sueno: {
+      meta_horas: profileResult.data?.sleep_goal_hours ? Number(profileResult.data.sleep_goal_hours) : null,
+      ultimas_noches: sleepNights,
+    },
+    horas_dormidas_anoche: sleepHours ?? sleepNights.find((night) => night.dia === day)?.horas ?? null,
     manana: { dia: tomorrow, disponibilidad_gimnasio: gymAvailable, nota: note || null },
   };
 
