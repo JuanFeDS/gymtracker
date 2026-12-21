@@ -973,3 +973,9 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 
 .wk-head__stats strong { font-size: 1.35rem; white-space: nowrap; }
 .wk-head__stats { grid-template-columns: 1fr 0.8fr 1.4fr; }
+
+.wk-exercise__name { display: flex; align-items: center; gap: 0.75rem; }
+.wk-picker__list button { justify-content: flex-start; }
+.wk-picker__list button strong { flex: 1; font-weight: 700; }
+.wk-past__ex { flex-direction: row; align-items: center; gap: 0.75rem; }
+.wk-past__ex > div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }

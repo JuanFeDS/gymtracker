@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SetIcon from '../components/SetIcon';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { muscleIconName } from '../components/muscleIcons';
 import {
     addSet,
     createExercise,
@@ -66,6 +67,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const vibrated = useRef(false);
 
     const nameOf = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise.name])), [catalog]);
+    const iconOf = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, muscleIconName(exercise.muscleGroup)])), [catalog]);
 
     const loadAll = useCallback(async () => {
         const [exercises, current, past] = await Promise.all([fetchExercises(), fetchActiveWorkout(userId), fetchHistory(userId)]);
@@ -228,7 +230,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                         const draft = draftFor(exerciseId);
                         return (
                             <section key={exerciseId} className="tile tile--surface wk-exercise">
-                                <h2 className="wk-exercise__name">{nameOf.get(exerciseId) ?? 'Ejercicio'}</h2>
+                                <h2 className="wk-exercise__name"><SetIcon name={iconOf.get(exerciseId) ?? 'mancuerna'} size={44} />{nameOf.get(exerciseId) ?? 'Ejercicio'}</h2>
                                 {sets.length > 0 && (
                                     <ul className="wk-sets">
                                         {sets.map((set, index) => (
@@ -290,7 +292,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                 <section className="rows wk-history">
                     <h2 className="rows__title">Entrenos recientes</h2>
                     {history.map((workout) => {
-                        const names = Array.from(new Set(workout.sets.map((set) => nameOf.get(set.exerciseId) ?? 'Ejercicio')));
+                        const ids = Array.from(new Set(workout.sets.map((set) => set.exerciseId)));
                         const minutes = workout.endedAt ? Math.max(1, Math.round((new Date(workout.endedAt).getTime() - new Date(workout.startedAt).getTime()) / 60000)) : 0;
                         return (
                             <details key={workout.id} className="wk-past">
@@ -298,15 +300,18 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                                     <span className="wk-past__day">{dayLabel(workout.startedAt)}</span>
                                     <span className="wk-past__meta">{workout.sets.length} series · {formatVolume(volumeOf(workout.sets))} · {minutes} min</span>
                                 </summary>
-                                {names.map((name) => (
-                                    <div key={name} className="wk-past__ex">
-                                        <strong>{name}</strong>
-                                        <span>
-                                            {workout.sets
-                                                .filter((set) => (nameOf.get(set.exerciseId) ?? 'Ejercicio') === name)
-                                                .map((set) => `${toDisplay(set.weightKg, unit)}×${set.reps}`)
-                                                .join(' · ')}
-                                        </span>
+                                {ids.map((id) => (
+                                    <div key={id} className="wk-past__ex">
+                                        <SetIcon name={iconOf.get(id) ?? 'mancuerna'} size={36} />
+                                        <div>
+                                            <strong>{nameOf.get(id) ?? 'Ejercicio'}</strong>
+                                            <span>
+                                                {workout.sets
+                                                    .filter((set) => set.exerciseId === id)
+                                                    .map((set) => `${toDisplay(set.weightKg, unit)}×${set.reps}`)
+                                                    .join(' · ')}
+                                            </span>
+                                        </div>
                                     </div>
                                 ))}
                             </details>
@@ -328,6 +333,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                         {filtered.map((exercise) => (
                             <li key={exercise.id}>
                                 <button onClick={() => addExercise(exercise.id)}>
+                                    <SetIcon name={muscleIconName(exercise.muscleGroup)} size={40} />
                                     <strong>{exercise.name}</strong>
                                     {exercise.muscleGroup && <span>{exercise.muscleGroup}</span>}
                                 </button>
