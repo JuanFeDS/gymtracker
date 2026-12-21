@@ -137,7 +137,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                         </button>
                     ))}
                 </div>
-                <div className="composer__row">
+                <div className="composer__row composer__row--stack">
                     <input className="field" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Hora" />
                     <button type="submit" disabled={!canSubmit} className="btn-main">
                         {saving ? 'Estimando...' : 'Registrar'}

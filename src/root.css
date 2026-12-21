@@ -787,3 +787,21 @@ body {
   @keyframes splash-pulse { 50% { transform: scale(1.08); opacity: 0.75; } }
   .splash img { animation: splash-pulse 1.4s ease-in-out infinite; }
 }
+
+/* Gráfica de peso */
+.weight-chart { display: block; width: 100%; height: auto; margin-top: var(--spacing-md); overflow: visible; }
+.weight-chart__grid { stroke: rgba(14, 42, 29, 0.16); stroke-width: 1; stroke-dasharray: 3 5; }
+.weight-chart__axis { fill: rgba(14, 42, 29, 0.55); font: 600 9px var(--font-body); }
+.weight-chart__date { fill: rgba(14, 42, 29, 0.65); font: 700 10px var(--font-body); }
+.weight-chart__line { fill: none; stroke: #0e2a1d; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.weight-chart__dot { fill: #d2f96b; stroke: #0e2a1d; stroke-width: 2.5; }
+.weight-chart__drop { stroke: #0e2a1d; stroke-width: 1.5; stroke-dasharray: 2 4; opacity: 0.5; }
+.weight-chart__last { fill: #0e2a1d; stroke: #fff; stroke-width: 3.5; }
+.weight-chart__bubble { fill: #0e2a1d; }
+.weight-chart__bubble-text { fill: #fff; font: 800 12px var(--font-display); }
+.composer__row--stack { display: flex; flex-direction: column; align-items: stretch; }
+.composer__row--stack .field, .composer__row--stack .btn-main { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .weight-chart__line { stroke-dasharray: 1; animation: chart-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+}

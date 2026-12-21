@@ -77,7 +77,7 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
     const [meals, setMeals] = useState<Meal[]>([]);
     const [loading, setLoading] = useState(true);
     const [chartMetric, setChartMetric] = useState<ChartMetric>('kcal');
-    const { goals } = useMealGoals();
+    const { goals, isProvisional } = useMealGoals();
 
     useEffect(() => {
         let cancelled = false;
@@ -119,8 +119,8 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
             <div className="bento__col">
                 <section className="tile tile--ink">
                     <Rings kcal={totals.kcal} kcalGoal={goals.kcal} proteinG={totals.proteinG} proteinGoal={goals.proteinG} />
-                    {goals.kcal === null && goals.proteinG === null && (
-                        <p className="tile__hint">Define tu meta en Comida para ver cuánto llevas.</p>
+                    {isProvisional && (
+                        <p className="tile__hint">Meta provisional. Ajústala en Comida cuando tengas tu línea base.</p>
                     )}
                 </section>
 

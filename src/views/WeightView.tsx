@@ -13,29 +13,71 @@ interface WeightViewProps {
     loading?: boolean;
 }
 
-const SPARKLINE_POINTS = 14;
+const CHART_POINTS = 30;
 
 const formatWeight = (value: number) => value.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const shortDate = (dateString: string) => {
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace('.', '');
+};
 
-const Sparkline: React.FC<{ values: number[] }> = ({ values }) => {
-    if (values.length < 2) return null;
-    const width = 300;
-    const height = 72;
-    const pad = 8;
+const WeightChart: React.FC<{ points: Array<{ date: string; weight: number }> }> = ({ points }) => {
+    if (points.length < 2) return null;
+    const width = 320;
+    const height = 190;
+    const padX = 14;
+    const top = 34;
+    const bottom = 30;
+    const values = points.map((point) => point.weight);
     const min = Math.min(...values);
     const max = Math.max(...values);
-    const span = max - min || 1;
-    const points = values.map((value, index) => {
-        const x = pad + (index / (values.length - 1)) * (width - pad * 2);
-        const y = pad + (1 - (value - min) / span) * (height - pad * 2);
-        return [x, y] as const;
-    });
-    const last = points[points.length - 1];
+    const margin = Math.max((max - min) * 0.25, 0.3);
+    const low = min - margin;
+    const high = max + margin;
+    const xFor = (index: number) => padX + (index / (points.length - 1)) * (width - padX * 2);
+    const yFor = (value: number) => top + (1 - (value - low) / (high - low)) * (height - top - bottom);
+    const coords = points.map((point, index) => [xFor(index), yFor(point.weight)] as const);
+
+    let line = `M ${coords[0][0]} ${coords[0][1]}`;
+    for (let index = 1; index < coords.length; index += 1) {
+        const [prevX, prevY] = coords[index - 1];
+        const [x, y] = coords[index];
+        const midX = (prevX + x) / 2;
+        line += ` C ${midX} ${prevY}, ${midX} ${y}, ${x} ${y}`;
+    }
+    const baseline = height - bottom;
+    const area = `${line} L ${coords[coords.length - 1][0]} ${baseline} L ${coords[0][0]} ${baseline} Z`;
+    const [lastX, lastY] = coords[coords.length - 1];
+    const labelX = Math.min(Math.max(lastX, 36), width - 36);
+    const gridValues = [high - margin * 0.4, (high + low) / 2, low + margin * 0.4];
 
     return (
-        <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Tendencia de peso">
-            <polyline points={points.map(([x, y]) => `${x},${y}`).join(' ')} />
-            <circle cx={last[0]} cy={last[1]} r="6" />
+        <svg className="weight-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Tendencia de peso">
+            <defs>
+                <linearGradient id="weight-area" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stopColor="#0e2a1d" stopOpacity="0.38" />
+                    <stop offset="100%" stopColor="#0e2a1d" stopOpacity="0" />
+                </linearGradient>
+            </defs>
+            {gridValues.map((value) => (
+                <g key={value}>
+                    <line x1={padX} x2={width - padX} y1={yFor(value)} y2={yFor(value)} className="weight-chart__grid" />
+                    <text x={width - padX} y={yFor(value) - 4} textAnchor="end" className="weight-chart__axis">{formatWeight(value)}</text>
+                </g>
+            ))}
+            <path d={area} fill="url(#weight-area)" />
+            <path d={line} pathLength={1} className="weight-chart__line" />
+            {coords.slice(0, -1).map(([x, y], index) => (
+                <circle key={points[index].date + index} cx={x} cy={y} r="3.5" className="weight-chart__dot" />
+            ))}
+            <line x1={lastX} x2={lastX} y1={lastY} y2={baseline} className="weight-chart__drop" />
+            <circle cx={lastX} cy={lastY} r="7.5" className="weight-chart__last" />
+            <g transform={`translate(${labelX} ${lastY - 14})`}>
+                <rect x="-27" y="-17" width="54" height="22" rx="11" className="weight-chart__bubble" />
+                <text y="-2" textAnchor="middle" className="weight-chart__bubble-text">{formatWeight(points[points.length - 1].weight)}</text>
+            </g>
+            <text x={padX} y={height - 8} className="weight-chart__date">{shortDate(points[0].date)}</text>
+            <text x={width - padX} y={height - 8} textAnchor="end" className="weight-chart__date">{shortDate(points[points.length - 1].date)}</text>
         </svg>
     );
 };
@@ -47,7 +89,7 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
     const previous = logs[1];
     const delta = latest && previous ? Number((latest.weight - previous.weight).toFixed(1)) : null;
     const trend = delta === null || delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down';
-    const series = logs.slice(0, SPARKLINE_POINTS).map((log) => log.weight).reverse();
+    const series = logs.slice(0, CHART_POINTS).map((log) => ({ date: log.date, weight: log.weight })).reverse();
 
     return (
         <div className="weight-grid">
@@ -61,7 +103,7 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
                                 {delta === 0 ? 'Igual que el registro anterior' : `${delta > 0 ? '+' : '−'}${formatWeight(Math.abs(delta))} kg frente al anterior`}
                             </div>
                         )}
-                        <Sparkline values={series} />
+                        <WeightChart points={series} />
                     </>
                 ) : (
                     <div className="empty" style={{ borderTop: 'none', paddingTop: 0 }}>

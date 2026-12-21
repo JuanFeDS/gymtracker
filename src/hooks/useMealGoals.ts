@@ -8,15 +8,17 @@ export type MealGoals = {
     proteinG: number | null;
 };
 
-const EMPTY_GOALS: MealGoals = { kcal: null, proteinG: null };
+export const PROVISIONAL_GOALS: MealGoals = { kcal: 2700, proteinG: 120 };
 
 export const useMealGoals = () => {
-    const [goals, setGoals] = useState<MealGoals>(() => loadJSON<MealGoals>(STORAGE_KEY, EMPTY_GOALS));
+    const [stored, setGoals] = useState<MealGoals | null>(() => loadJSON<MealGoals | null>(STORAGE_KEY, null));
+    const isProvisional = stored === null || (stored.kcal === null && stored.proteinG === null);
+    const goals = isProvisional ? PROVISIONAL_GOALS : (stored as MealGoals);
 
     const saveGoals = useCallback((next: MealGoals) => {
         setGoals(next);
         saveJSON(STORAGE_KEY, next);
     }, []);
 
-    return { goals, saveGoals };
+    return { goals, saveGoals, isProvisional };
 };
