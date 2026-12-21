@@ -71,7 +71,11 @@ function App() {
   }, [authError, showToast]);
 
   if (initializing) {
-    return <div className="text-center py-8 text-gray-400">Cargando...</div>;
+    return (
+      <div className="splash" role="status" aria-label="Cargando">
+        <img src={`${import.meta.env.BASE_URL}icons/logo.png`} width={72} height={72} alt="" />
+      </div>
+    );
   }
 
   if (recovering) {

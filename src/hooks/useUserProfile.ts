@@ -66,6 +66,7 @@ export const useUserProfile = () => {
     }, [userId]);
 
     const profile = userId && loadedProfile?.id === userId ? loadedProfile : null;
+    const loadingProfile = userId !== null && profile === null && error === null;
 
     const register = useCallback(async (input: SignUpInput): Promise<ServiceResult<{ needsConfirmation: boolean }>> => {
         setSyncing(true);
@@ -139,7 +140,7 @@ export const useUserProfile = () => {
 
     return {
         profile,
-        initializing,
+        initializing: initializing || loadingProfile,
         syncing,
         authError: error,
         recovering,
