@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Meal, WeightLog } from '../types';
+import DailyReportModal from '../components/DailyReportModal';
 import Rings from '../components/Rings';
 import SetIcon from '../components/SetIcon';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { fetchMeals } from '../services/mealService';
+import { fetchDailyReports, type DailyReport } from '../services/reportService';
 import { shiftLocalDate, toLocalDateString } from '../utils/date';
 
 interface HomeViewProps {
@@ -77,6 +79,8 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
     const [meals, setMeals] = useState<Meal[]>([]);
     const [loading, setLoading] = useState(true);
     const [chartMetric, setChartMetric] = useState<ChartMetric>('kcal');
+    const [reports, setReports] = useState<DailyReport[]>([]);
+    const [reportModal, setReportModal] = useState<'close' | 'plan' | null>(null);
     const { goals, isProvisional } = useMealGoals();
 
     useEffect(() => {
@@ -92,6 +96,21 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
             cancelled = true;
         };
     }, [userId, today]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const result = await fetchDailyReports(userId, [shiftLocalDate(today, -1), today]);
+            if (!cancelled) setReports(result.data ?? []);
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [userId, today]);
+
+    const todayReport = reports.find((report) => report.day === today) ?? null;
+    const yesterdayReport = reports.find((report) => report.day === shiftLocalDate(today, -1)) ?? null;
+    const modalReport = reportModal === 'plan' ? yesterdayReport : todayReport;
 
     const todayMeals = useMemo(() => meals.filter((meal) => meal.date === today), [meals, today]);
     const totals = useMemo(
@@ -141,6 +160,8 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
                     <div className="tile tile--plain bento__actions">
                         <button className="btn-main" onClick={() => onNavigate('meals')}>Registrar comida</button>
                         <button className="btn-main btn-main--soft" onClick={() => onNavigate('weight')}>Registrar peso</button>
+                        <button className="btn-main btn-main--soft" onClick={() => setReportModal('close')}>{todayReport ? 'Ver resumen del día' : 'Cerrar el día'}</button>
+                        {yesterdayReport && <button className="btn-text" onClick={() => setReportModal('plan')}>Ver el plan de hoy</button>}
                     </div>
                 </div>
             </div>
@@ -179,6 +200,16 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
                     )}
                 </section>
             </div>
+            <DailyReportModal
+                open={reportModal !== null}
+                onClose={() => setReportModal(null)}
+                mode={reportModal ?? 'close'}
+                day={today}
+                report={modalReport}
+                goalKcal={goals.kcal}
+                goalProteinG={goals.proteinG}
+                onGenerated={(report) => setReports((prev) => [...prev.filter((item) => item.day !== report.day), report])}
+            />
         </div>
     );
 };
