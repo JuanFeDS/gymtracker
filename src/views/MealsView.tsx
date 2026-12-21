@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { MealMoment } from '../types';
+import type { MealEstimate, MealMoment } from '../types';
+import CompareMealsModal from '../components/CompareMealsModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MealCard from '../components/MealCard';
 import Metric from '../components/Metric';
@@ -42,6 +43,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const [moment, setMoment] = useState<MealMoment>(() => momentForHour(new Date().getHours()));
     const [time, setTime] = useState(currentTime);
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+    const [comparing, setComparing] = useState(false);
     const [editingGoals, setEditingGoals] = useState(false);
     const [kcalGoalInput, setKcalGoalInput] = useState('');
     const [proteinGoalInput, setProteinGoalInput] = useState('');
@@ -68,6 +70,11 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
             { date, time: time || null, moment: pattern.moment, description: pattern.description },
             { kcal: pattern.kcal, proteinG: pattern.proteinG, items: [] }
         );
+        setTime(isToday ? currentTime() : '');
+    };
+
+    const registerCompared = async (comparedDescription: string, estimate: MealEstimate) => {
+        await addMeal({ date, time: time || null, moment, description: comparedDescription }, estimate);
         setTime(isToday ? currentTime() : '');
     };
 
@@ -161,6 +168,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                     <button type="submit" disabled={!canSubmit} className="btn-main">
                         {saving ? 'Estimando...' : 'Registrar'}
                     </button>
+                    <button type="button" className="btn-text" onClick={() => setComparing(true)}>Comparar dos opciones</button>
                 </div>
                 {estimateFailed && !error && (
                     <p className="notice notice--warn">No se pudo estimar: la comida quedó guardada sin calorías. Corrígelas a mano.</p>
@@ -190,6 +198,8 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                     )}
                 </section>
             )}
+
+            <CompareMealsModal open={comparing} onClose={() => setComparing(false)} onRegister={registerCompared} />
 
             <ConfirmDialog
                 open={deleteConfirm !== null}
