@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Meal, MealInput } from '../types';
+import type { Meal, MealEstimate, MealInput } from '../types';
 import {
     addRemoteMeal,
     correctRemoteMeal,
@@ -40,7 +40,7 @@ export const useMeals = (userId: string | undefined, date: string) => {
         };
     }, [userId, date]);
 
-    const addMeal = useCallback(async (input: MealInput) => {
+    const addMeal = useCallback(async (input: MealInput, knownEstimate?: MealEstimate) => {
         if (!userId) {
             setError('Debes iniciar sesión para registrar comidas.');
             return false;
@@ -53,7 +53,9 @@ export const useMeals = (userId: string | undefined, date: string) => {
         setSaving(true);
         setError(null);
 
-        const estimation = await estimateMeal(input.description);
+        const estimation = knownEstimate
+            ? { success: true, data: knownEstimate }
+            : await estimateMeal(input.description);
         setEstimateFailed(!estimation.success);
 
         const result = await addRemoteMeal(userId, input, estimation.success ? estimation.data! : null);

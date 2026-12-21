@@ -6,7 +6,9 @@ import Metric from '../components/Metric';
 import SetIcon from '../components/SetIcon';
 import { MOMENT_ICON } from '../components/momentIcons';
 import { useMealGoals } from '../hooks/useMealGoals';
+import { useMealPatterns } from '../hooks/useMealPatterns';
 import { useMeals } from '../hooks/useMeals';
+import { rankPatterns, type MealPattern } from '../utils/mealPatterns';
 import { formatDayLabel, shiftLocalDate, toLocalDateString } from '../utils/date';
 
 interface MealsViewProps {
@@ -19,12 +21,6 @@ const MOMENTS: Array<{ id: MealMoment; label: string }> = [
     { id: 'merienda', label: 'Merienda' },
     { id: 'cena', label: 'Cena' },
     { id: 'otro', label: 'Otro' }
-];
-
-const EXAMPLES = [
-    'Chocolate caliente con leche y 6 saltinas',
-    '100 g de arroz y 135 g de carne asada',
-    'Sándwich de jamón y queso con un vaso de leche'
 ];
 
 const momentForHour = (hour: number): MealMoment => {
@@ -52,6 +48,8 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
 
     const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateFailed, error } = useMeals(userId, date);
     const { goals, saveGoals } = useMealGoals();
+    const patterns = useMealPatterns(userId, meals.length);
+    const suggestions = rankPatterns(patterns, new Date().getHours() + new Date().getMinutes() / 60);
 
     const isToday = date === today;
 
@@ -63,6 +61,14 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
             setMoment(momentForHour(new Date().getHours()));
             setTime(isToday ? currentTime() : '');
         }
+    };
+
+    const addFromPattern = async (pattern: MealPattern) => {
+        await addMeal(
+            { date, time: time || null, moment: pattern.moment, description: pattern.description },
+            { kcal: pattern.kcal, proteinG: pattern.proteinG, items: [] }
+        );
+        setTime(isToday ? currentTime() : '');
     };
 
     const changeDate = (nextDate: string) => {
@@ -121,6 +127,19 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
 
             <form onSubmit={handleSubmit} className="composer">
                 <h3>¿Qué comiste?</h3>
+                {suggestions.length > 0 && (
+                    <div className="patterns">
+                        <span className="patterns__label">Tus comidas de siempre</span>
+                        <div className="patterns__list">
+                            {suggestions.map((pattern) => (
+                                <button key={pattern.key} type="button" disabled={saving} onClick={() => addFromPattern(pattern)}>
+                                    <span className="patterns__text">{pattern.description}</span>
+                                    <small>{pattern.kcal} kcal · {Math.round(pattern.proteinG)} g</small>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
                 <textarea
                     className="field"
                     value={description}
@@ -166,12 +185,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                         <>
                             <SetIcon name="sin-comidas" size={72} />
                             <h3>Aún no hay comidas {isToday ? 'hoy' : 'ese día'}.</h3>
-                            <p>Escribe lo que comiste, aunque sea aproximado. Probemos con uno de estos:</p>
-                            <div className="examples" style={{ marginTop: 'var(--spacing-md)' }}>
-                                {EXAMPLES.map((example) => (
-                                    <button key={example} type="button" onClick={() => setDescription(example)}>{example}</button>
-                                ))}
-                            </div>
+                            <p>Escribe lo que comiste, aunque sea aproximado. Las que repitas tres veces quedarán como atajos de un toque.</p>
                         </>
                     )}
                 </section>
