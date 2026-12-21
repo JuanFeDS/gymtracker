@@ -9,6 +9,7 @@ const OUTER_RADIUS = 80;
 const INNER_RADIUS = 56;
 
 const percent = (value: number, goal: number | null) => (goal && goal > 0 ? Math.min((value / goal) * 100, 100) : 0);
+const rawPercent = (value: number, goal: number | null) => (goal && goal > 0 ? Math.round((value / goal) * 100) : null);
 const formatNumber = (value: number) => Math.round(value).toLocaleString('es-CO');
 
 const Ring: React.FC<{ radius: number; pct: number; className: string }> = ({ radius, pct, className }) => (
@@ -35,8 +36,14 @@ const Rings: React.FC<RingsProps> = ({ kcal, kcalGoal, proteinG, proteinGoal }) 
                 </g>
             </svg>
             <div className="rings__center">
-                <strong>{formatNumber(kcal)}</strong>
-                <span>kcal</span>
+                <div className="rings__pct rings__pct--kcal">
+                    <strong>{rawPercent(kcal, kcalGoal) ?? '–'}<small>%</small></strong>
+                    <span>kcal</span>
+                </div>
+                <div className="rings__pct rings__pct--protein">
+                    <strong>{rawPercent(proteinG, proteinGoal) ?? '–'}<small>%</small></strong>
+                    <span>prot.</span>
+                </div>
             </div>
         </div>
         <ul className="rings__legend">
