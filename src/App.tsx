@@ -14,6 +14,14 @@ import { useWeightLogs } from './hooks/useWeightLogs';
 import { useUserProfile } from './hooks/useUserProfile';
 import { useToast } from './hooks/useToast';
 import WelcomeModal from './components/WelcomeModal';
+import type { PulseRequest } from './components/PulseCard';
+import { DIMENSIONS, type Dimension } from './services/wellbeingService';
+
+const readPulseRequest = (): PulseRequest | null => {
+  const params = new URLSearchParams(window.location.search);
+  const dimension = params.get('pulso') as Dimension | null;
+  return dimension && DIMENSIONS.some((item) => item.id === dimension) ? { dimension, promptId: params.get('p') } : null;
+};
 
 const TAB_COPY: Record<string, { subtitle: string; title: string }> = {
   home: { subtitle: 'Resumen del día', title: 'Hoy' },
@@ -47,6 +55,12 @@ function App() {
   } = useUserProfile();
   const { logs: weightLogs, addLog, deleteLog: deleteWeightLog, loading: weightLoading } = useWeightLogs(profile?.id);
   const [newWeight, setNewWeight] = useState('');
+  const [pulseRequest, setPulseRequest] = useState(readPulseRequest);
+
+  const clearPulseRequest = () => {
+    setPulseRequest(null);
+    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+  };
 
   const headerCopy = useMemo(() => TAB_COPY[activeTab] ?? TAB_COPY.home, [activeTab]);
   const subtitle = profile ? `${headerCopy.subtitle} · ${profile.alias}` : headerCopy.subtitle;
@@ -120,7 +134,7 @@ function App() {
         <Suspense fallback={<div className="text-center py-8 text-gray-400">Cargando...</div>}>
         <section className="app-content">
           {activeTab === 'home' && (
-            <HomeView userId={profile.id} weightLogs={weightLogs} onNavigate={setActiveTab} />
+            <HomeView userId={profile.id} weightLogs={weightLogs} onNavigate={setActiveTab} pulseRequest={pulseRequest} onPulseHandled={clearPulseRequest} />
           )}
 
           {activeTab === 'meals' && (

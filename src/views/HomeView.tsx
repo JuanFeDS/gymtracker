@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Meal, WeightLog } from '../types';
 import DailyReportModal from '../components/DailyReportModal';
+import PulseCard, { type PulseRequest } from '../components/PulseCard';
 import Rings from '../components/Rings';
 import SleepCard from '../components/SleepCard';
 import SetIcon from '../components/SetIcon';
@@ -13,6 +14,8 @@ interface HomeViewProps {
     userId: string;
     weightLogs: WeightLog[];
     onNavigate: (tab: string) => void;
+    pulseRequest: PulseRequest | null;
+    onPulseHandled: () => void;
 }
 
 type ChartMetric = 'kcal' | 'proteinG';
@@ -75,7 +78,7 @@ const WeekChart: React.FC<{ values: Array<{ date: string; value: number }>; goal
     );
 };
 
-const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) => {
+const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pulseRequest, onPulseHandled }) => {
     const today = toLocalDateString();
     const [meals, setMeals] = useState<Meal[]>([]);
     const [loading, setLoading] = useState(true);
@@ -165,6 +168,8 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate }) =
                         {yesterdayReport && <button className="btn-text" onClick={() => setReportModal('plan')}>Ver el plan de hoy</button>}
                     </div>
                 </div>
+
+                <PulseCard userId={userId} today={today} request={pulseRequest} onRequestHandled={onPulseHandled} />
             </div>
 
             <div className="bento__col">
