@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
 import ConfirmDialog from '../components/ConfirmDialog';
+import PushSettings from '../components/PushSettings';
 import { isStrongPassword } from '../services/authService';
 import { fetchGymGoal, saveGymGoal } from '../services/workoutService';
 import { fetchSleepGoal, saveSleepGoal } from '../services/sleepService';
@@ -315,6 +316,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
                             <button className="btn-main" disabled={!canChangePassword || passwordSaving}>{passwordSaving ? 'Guardando...' : 'Cambiar contraseña'}</button>
                         </form>
                     </details>
+
+                    <PushSettings userId={profile.id} />
 
                     <button type="button" className="btn-text btn-text--danger" onClick={() => setShowLogoutConfirm(true)}>Cerrar sesión</button>
                 </section>

@@ -1080,3 +1080,9 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
   .pulse__chip { padding: 0.35rem 0.1rem; font-size: 0.62rem; }
   .pulse__chip .set-icon { width: 24px; height: 24px; }
 }
+
+/* Avisos */
+.push { margin: var(--spacing-md) 0; }
+.push small { font-weight: 500; color: var(--text-muted); line-height: 1.4; }
+.push .btn-main { min-height: 3rem; padding: 0 1.25rem; }
+.push__row { display: flex; align-items: center; gap: var(--spacing-md); }
