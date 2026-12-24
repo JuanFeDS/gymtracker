@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
@@ -103,6 +104,12 @@ Deno.serve(async (req: Request) => {
   if (!description || description.length > MAX_DESCRIPTION_LENGTH) {
     return jsonResponse({ error: `La descripción debe tener entre 1 y ${MAX_DESCRIPTION_LENGTH} caracteres` }, 400);
   }
+
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+  const { data: allowed } = await supabase.rpc("consume_ai_quota", { quota_kind: "comida" });
+  if (allowed !== true) return jsonResponse({ error: "Llegaste al límite de hoy. Vuelve a intentarlo mañana." }, 429);
 
   const geminiResponse = await fetch(GEMINI_URL, {
     method: "POST",

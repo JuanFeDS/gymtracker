@@ -104,6 +104,9 @@ Deno.serve(async (req: Request) => {
     actividad: optionalChoice(input.activity_level, ACTIVITY_LEVELS),
   };
 
+  const { data: allowed } = await supabase.rpc("consume_ai_quota", { quota_kind: "meta" });
+  if (allowed !== true) return jsonResponse({ error: "Llegaste al límite de hoy. Vuelve a intentarlo mañana." }, 429);
+
   const geminiResponse = await fetch(GEMINI_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },

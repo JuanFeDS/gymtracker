@@ -1,9 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { instantAt, localParts, safeZone } from "./time.ts";
 
 const MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-const UTC_OFFSET = "-05:00";
 const MAX_NOTE_LENGTH = 300;
 
 const CORS_HEADERS = {
@@ -53,16 +53,7 @@ const jsonResponse = (body: unknown, status = 200) =>
     headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
   });
 
-const shiftDay = (day: string, delta: number) => {
-  const date = new Date(`${day}T12:00:00${UTC_OFFSET}`);
-  date.setUTCDate(date.getUTCDate() + delta);
-  return new Date(date.getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
-};
-
-const startOf = (day: string) => new Date(`${day}T00:00:00${UTC_OFFSET}`).toISOString();
-
-const localDay = (iso: string) => new Date(new Date(iso).getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
-const localTime = (iso: string) => new Date(new Date(iso).getTime() - 5 * 3600 * 1000).toISOString().slice(11, 16);
+const shiftDay = (day: string, delta: number) => new Date(Date.parse(`${day}T12:00:00Z`) + delta * 86400000).toISOString().slice(0, 10);
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
@@ -107,10 +98,19 @@ Deno.serve(async (req: Request) => {
   };
   if (!day || gymAvailable === null) return jsonResponse({ error: "Faltan el día o la disponibilidad para mañana" }, 400);
 
+  const { data: zoneRow } = await supabase.from("profiles").select("timezone").eq("user_id", userId).maybeSingle();
+  const zone = safeZone(zoneRow?.timezone);
+  const startOf = (value: string) => instantAt(value, 0, zone).toISOString();
+  const localDay = (iso: string) => localParts(new Date(iso), zone).day;
+  const localTime = (iso: string) => {
+    const { minute } = localParts(new Date(iso), zone);
+    return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+  };
+
   const tomorrow = shiftDay(day, 1);
   const weekStart = shiftDay(day, -6);
 
-  const dayOfWeek = new Date(`${day}T12:00:00${UTC_OFFSET}`).getUTCDay();
+  const dayOfWeek = new Date(`${day}T12:00:00Z`).getUTCDay();
   const daysSinceMonday = (dayOfWeek + 6) % 7;
   const weekMonday = shiftDay(day, -daysSinceMonday);
 
@@ -200,6 +200,9 @@ Deno.serve(async (req: Request) => {
     horas_dormidas_anoche: sleepHours ?? sleepNights.find((night) => night.dia === day)?.horas ?? null,
     manana: { dia: tomorrow, disponibilidad_gimnasio: gymAvailable, nota: note || null },
   };
+
+  const { data: allowed } = await supabase.rpc("consume_ai_quota", { quota_kind: "resumen" });
+  if (allowed !== true) return jsonResponse({ error: "Llegaste al límite de hoy. Vuelve a intentarlo mañana." }, 429);
 
   const geminiResponse = await fetch(GEMINI_URL, {
     method: "POST",
