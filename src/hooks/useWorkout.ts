@@ -44,6 +44,8 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
     const [rejected, setRejected] = useState(() => rejectedSets(userId));
     // Lo que se ve viene de la copia del teléfono: al volver la señal hay que recargar.
     const stale = useRef(false);
+    // Cuenta los cambios hechos aquí: una respuesta pedida antes no puede deshacerlos.
+    const edits = useRef(0);
 
     // Marca como enviadas las series que ya llegaron.
     const sync = useCallback(async () => {
@@ -71,8 +73,11 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         return true;
     }, [userId, showWorkout]);
 
-    const loadAll = useCallback(async () => {
-        if (!navigator.onLine && restore()) return;
+    const loadAll = useCallback(async (copyFirst = false) => {
+        // Con mala señal la red puede tardar medio minuto: el entreno guardado se ve ya y se actualiza detrás.
+        const restored = (copyFirst || !navigator.onLine) && restore();
+        if (restored && !navigator.onLine) return;
+        const editsAtStart = edits.current;
         await flushPendingSets(userId);
         setRejected(rejectedSets(userId));
         const since = new Date();
@@ -84,12 +89,12 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
             fetchWorkoutsSince(userId, since.toISOString()),
             fetchGymGoal(userId)
         ]);
-        if ((!exercises.success || !current.success) && restore()) return;
+        if ((!exercises.success || !current.success) && (restored || restore())) return;
         stale.current = false;
         if (weekly.success && weekly.data) setRecent(weekly.data);
         setGymGoal(goal);
         if (exercises.success && exercises.data) setCatalog(exercises.data);
-        if (current.success) showWorkout(current.data ?? null);
+        if (current.success && edits.current === editsAtStart) showWorkout(current.data ?? null);
         if (past.success && past.data) setHistory(past.data);
         // Sin saber si hay un entreno abierto no se ofrece empezar otro.
         // Con un entreno abierto, que falle el historial no puede tapar la pantalla.
@@ -109,12 +114,12 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        void loadAll();
+        void loadAll(true);
     }, [loadAll]);
 
     const retry = () => {
         setLoading(true);
-        void loadAll();
+        void loadAll(true);
     };
 
     const changeUnit = (next: Unit) => {
@@ -148,6 +153,7 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         const result = await startWorkout(userId);
         setBusy(false);
         if (!result.success || !result.data) return onNotify(result.error ?? 'No se pudo empezar.', 'error');
+        edits.current += 1;
         setActive(result.data);
         setExerciseIds([]);
         timer.syncClock();
@@ -193,6 +199,7 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         } else {
             void sync();
         }
+        edits.current += 1;
         setActive((current) => current && { ...current, sets: [...current.sets, saved] });
         patchDraft(exerciseId, { rir: null });
         timer.startRest();
@@ -207,6 +214,7 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
             const result = await deleteSet(set.id);
             if (!result.success) return onNotify(result.error ?? 'No se pudo borrar.', 'error');
         }
+        edits.current += 1;
         setActive((current) => current && { ...current, sets: current.sets.filter((item) => item.id !== set.id) });
     };
 
@@ -229,6 +237,7 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         setBusy(false);
         if (!result.success) return onNotify(result.error ?? 'No se pudo cerrar.', 'error');
         onNotify(active.sets.length > 0 ? 'Entreno guardado.' : 'Entreno vacío descartado.', 'success');
+        edits.current += 1;
         setActive(null);
         timer.stopRest();
         setExerciseIds([]);
