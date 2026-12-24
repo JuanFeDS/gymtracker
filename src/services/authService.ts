@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
@@ -14,7 +15,10 @@ const MIN_PASSWORD_LENGTH = 8;
 export const isStrongPassword = (password: string) =>
     password.length >= MIN_PASSWORD_LENGTH && /[A-Za-z]/.test(password) && /\d/.test(password);
 
-const redirectUrl = () => `${window.location.origin}${import.meta.env.BASE_URL}`;
+// Desde la app Android los enlaces del correo deben abrir la web, no el origen interno de la app.
+const redirectUrl = () => Capacitor.isNativePlatform()
+    ? 'https://juanfeds.com/gymtracker/'
+    : `${window.location.origin}${import.meta.env.BASE_URL}`;
 
 const translateAuthError = (error: { code?: string; message: string }): string => {
     switch (error.code) {

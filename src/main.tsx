@@ -4,9 +4,9 @@ import './index.css'
 import './root.css'
 import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
-import { startNativePush } from './services/nativePush.ts'
+import { listenNativeTaps } from './services/nativePush.ts'
 
-void startNativePush()
+listenNativeTaps()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

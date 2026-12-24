@@ -1,3 +1,4 @@
+import { disableNativePush, enableNativePush, getNativePushState, isNativeApp } from './nativePush';
 import { supabase } from './supabaseClient';
 
 // Llave pública VAPID: identifica al remitente de los avisos; la privada vive como secreto de la función.
@@ -21,6 +22,7 @@ async function currentSubscription() {
 }
 
 export async function getPushState(): Promise<PushState> {
+    if (isNativeApp) return getNativePushState();
     if (isIos && !isInstalled()) return 'needs-install';
     if (!isSupported()) return 'unsupported';
     if (Notification.permission === 'denied') return 'denied';
@@ -29,6 +31,7 @@ export async function getPushState(): Promise<PushState> {
 }
 
 export async function enablePush(userId: string): Promise<PushState> {
+    if (isNativeApp) return enableNativePush(userId);
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
 
@@ -48,6 +51,7 @@ export async function enablePush(userId: string): Promise<PushState> {
 }
 
 export async function disablePush(): Promise<PushState> {
+    if (isNativeApp) return disableNativePush();
     const subscription = await currentSubscription();
     if (subscription) {
         await supabase.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint);

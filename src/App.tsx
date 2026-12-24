@@ -15,6 +15,7 @@ import { useUserProfile } from './hooks/useUserProfile';
 import { useToast } from './hooks/useToast';
 import WelcomeModal from './components/WelcomeModal';
 import type { PulseRequest } from './components/PulseCard';
+import { OPEN_PUSH_EVENT, refreshNativePush } from './services/nativePush';
 import { DIMENSIONS, type Dimension } from './services/wellbeingService';
 
 const readPulseRequest = (): PulseRequest | null => {
@@ -61,6 +62,22 @@ function App() {
     setPulseRequest(null);
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
   };
+
+  useEffect(() => {
+    const openFromPush = () => {
+      const request = readPulseRequest();
+      if (!request) return;
+      setPulseRequest(request);
+      setActiveTab('home');
+    };
+    openFromPush();
+    window.addEventListener(OPEN_PUSH_EVENT, openFromPush);
+    return () => window.removeEventListener(OPEN_PUSH_EVENT, openFromPush);
+  }, []);
+
+  useEffect(() => {
+    if (profile?.id) refreshNativePush(profile.id).catch(() => showToast('No se pudieron activar los avisos en este celular', 'error'));
+  }, [profile?.id, showToast]);
 
   const headerCopy = useMemo(() => TAB_COPY[activeTab] ?? TAB_COPY.home, [activeTab]);
   const subtitle = profile ? `${headerCopy.subtitle} · ${profile.alias}` : headerCopy.subtitle;

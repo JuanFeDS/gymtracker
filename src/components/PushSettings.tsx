@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { disablePush, enablePush, getPushState, sendTestPush, type PushState } from '../services/pushService';
 
 const HINTS: Record<PushState, string> = {
-    on: 'Activos en este dispositivo: hasta 3 preguntas del pulso al día y un aviso a las 9:30 p. m. si falta registrar.',
+    on: 'Activos en este dispositivo: 3 preguntas del pulso al día, a horas variables, y un aviso a las 9:30 p. m. si falta registrar.',
     off: 'Te preguntamos cómo vas, sin mostrar tus respuestas en la notificación.',
     denied: 'Los bloqueaste. Actívalos en los permisos de la app o del navegador y vuelve a intentar.',
     unsupported: 'Este navegador no admite avisos.',
