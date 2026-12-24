@@ -89,7 +89,7 @@ describe('entreno', () => {
         db.answer('workouts', { data: workout });
         expect((await workouts.startWorkout('a')).success).toBe(true);
         db.answer('workout_sets', { data: set });
-        expect((await workouts.addSet('a', 'w', { exerciseId: 'e', setNumber: 1, reps: 8, weightKg: 60, rir: null })).success).toBe(true);
+        expect((await workouts.addSet('a', 'w', { id: 's9', exerciseId: 'e', setNumber: 1, reps: 8, weightKg: 60, rir: null })).success).toBe(true);
         expect((await workouts.deleteSet('s')).success).toBe(true);
         expect((await workouts.finishWorkout('w', false)).success).toBe(true);
         expect(db.used('workouts', 'update')[0][0]).toHaveProperty('deleted_at');
