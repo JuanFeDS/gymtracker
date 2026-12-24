@@ -1,0 +1,25 @@
+# Genera y firma el paquete para Play Store. La contraseña de la llave la pide jarsigner; no se guarda.
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot -Parent
+$keystore = Join-Path $HOME '.android\root-upload.jks'
+if (-not (Test-Path $keystore)) { throw "No existe la llave de firma: $keystore" }
+
+$env:JAVA_HOME = (Get-ChildItem 'C:\Program Files\Eclipse Adoptium' -Filter 'jdk-21*' | Select-Object -Last 1).FullName
+$env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+# Play exige un número de versión mayor en cada subida.
+$versionCode = git -C $repo rev-list --count HEAD
+
+Push-Location $repo
+try {
+    npm run build:app
+    if ($LASTEXITCODE) { throw 'Falló la compilación web.' }
+    Set-Location android
+    .\gradlew.bat bundleRelease "-PversionCode=$versionCode" --console=plain -q
+    if ($LASTEXITCODE) { throw 'Falló la compilación Android.' }
+    $output = Join-Path $repo 'android\app\build\outputs\bundle\release'
+    $signed = Join-Path $output "root-$versionCode.aab"
+    & "$env:JAVA_HOME\bin\jarsigner.exe" -sigalg SHA256withRSA -digestalg SHA-256 -keystore $keystore -signedjar $signed (Join-Path $output 'app-release.aab') root
+    if ($LASTEXITCODE) { throw 'No se pudo firmar el paquete.' }
+    Write-Host "Paquete listo: $signed"
+}
+finally { Pop-Location }
