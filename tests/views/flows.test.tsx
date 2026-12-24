@@ -112,10 +112,18 @@ describe('entreno en curso', () => {
     it('lista los entrenos anteriores y guarda la meta semanal', async () => {
         workout.fetchHistory.mockResolvedValue({ success: true, data: [{ ...open, endedAt: new Date(Date.now() + 3600000).toISOString() }] });
         workout.saveGymGoal.mockResolvedValue({ success: false, error: 'sin red' });
-        render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
+        workout.fetchGymGoal.mockResolvedValue(3);
+        workout.fetchWorkoutsSince.mockResolvedValue({ success: true, data: [open] });
+        const notify = vi.fn();
+        const user = userEvent.setup();
+        render(<WorkoutView userId="ana" onNotify={notify} />);
         await screen.findByText('¿Listo para entrenar?');
         screen.getByText('1 series · 480 kg · 60 min');
         screen.getByText('60×8');
+        await user.click(screen.getByRole('button', { name: 'Más días' }));
+        expect(workout.saveGymGoal).toHaveBeenCalledWith('ana', 4);
+        expect(notify).toHaveBeenCalledWith('sin red', 'error');
+        screen.getByText('3', { selector: '.wk-goal strong' });
     });
 });
 

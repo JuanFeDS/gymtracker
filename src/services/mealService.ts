@@ -4,6 +4,7 @@ import { shiftLocalDate, toLocalDateString } from '../utils/date';
 import { supabase } from './supabaseClient';
 import { functionErrorMessage, statusOf } from './functionError';
 import { logError } from './errorReporting';
+import { fetchAllRows } from './pagination';
 
 const COLUMNS = 'meal_id, eaten_at, moment, description, kcal, protein_g, is_estimated';
 const DEFAULT_TIME = '12:00';
@@ -28,14 +29,16 @@ const mapRowToMeal = (row: Record<string, unknown>): Meal => {
 };
 
 export async function fetchMeals(userId: string, fromDate: string, toDate: string): Promise<ServiceResult<Meal[]>> {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows((from, to) => supabase
         .from('meals')
         .select(COLUMNS)
         .eq('user_id', userId)
         .is('deleted_at', null)
         .gte('eaten_at', startOfLocalDay(fromDate))
         .lt('eaten_at', startOfLocalDay(shiftLocalDate(toDate, 1)))
-        .order('eaten_at', { ascending: true });
+        .order('eaten_at', { ascending: true })
+        .order('meal_id', { ascending: true })
+        .range(from, to));
 
     if (error) {
         logError('Error al obtener comidas desde Supabase:', error.message);

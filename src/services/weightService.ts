@@ -21,6 +21,7 @@ export async function fetchWeightLogs(userId: string): Promise<ServiceResult<Wei
         .eq('kind', 'weight')
         .is('deleted_at', null)
         .order('measured_at', { ascending: false })
+        .order('measurement_id', { ascending: true })
         .range(from, to));
 
     if (error) {

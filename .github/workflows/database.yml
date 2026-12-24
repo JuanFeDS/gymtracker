@@ -18,6 +18,12 @@ jobs:
       - name: Levantar la base con las migraciones
         run: |
           [ -f supabase/config.toml ] || supabase init
-          supabase db start
+          # La máquina de GitHub a veces tiene el puerto ocupado; se reintenta antes de frenar el despliegue.
+          for intento in 1 2 3; do
+            supabase db start && exit 0
+            supabase stop --no-backup || true
+            sleep 30
+          done
+          exit 1
       - name: Probar que una cuenta no ve a otra
         run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/rls.test.sql
