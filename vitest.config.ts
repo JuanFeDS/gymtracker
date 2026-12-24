@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
+    coverage: { include: ['src/**', 'supabase/functions/**'], thresholds: { lines: 23, statements: 22 } },
     env: { VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_ANON_KEY: 'clave-de-prueba' }
   }
 });
