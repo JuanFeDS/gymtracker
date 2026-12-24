@@ -98,4 +98,21 @@ begin
   end loop;
 end $$;
 
+-- Toda tabla pública, también las que aún no usa la app: con RLS, sin acceso anónimo y con políticas atadas a quien pide.
+do $$
+declare
+  falta text;
+begin
+  select string_agg(tablename, ', ') into falta from pg_tables where schemaname = 'public' and not rowsecurity;
+  if falta is not null then raise exception 'Sin RLS: %', falta; end if;
+
+  select string_agg(tablename, ', ') into falta from pg_tables
+  where schemaname = 'public' and has_table_privilege('anon', format('public.%I', tablename), 'SELECT, INSERT, UPDATE, DELETE');
+  if falta is not null then raise exception 'Con acceso anónimo: %', falta; end if;
+
+  select string_agg(tablename || '.' || policyname, ', ') into falta from pg_policies
+  where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') not like '%auth.uid%';
+  if falta is not null then raise exception 'Políticas que no miran quién pide: %', falta; end if;
+end $$;
+
 rollback;

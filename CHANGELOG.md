@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Added
+- La app abre sin señal con el perfil y el entreno abierto
+- Las series que el servidor rechaza se muestran y se pueden descartar
+
+### Fixed
+- Contraste de textos pequeños
+
 ## [1.0.0] - 2026-12-24
 
 La app se rehízo como **Root**; lo descrito en 0.1.0 (alias y PIN, gamificación, gráficas con ECharts) ya no existe.
