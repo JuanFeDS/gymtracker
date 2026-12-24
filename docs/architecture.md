@@ -5,7 +5,7 @@ React (views → hooks → services) ──► Supabase (Auth, Postgres con RLS)
         │                                   │
         │ Capacitor (app Android)           ├─ Edge Functions ──► Gemini
         │                                   └─ pg_cron ──► send-notifications ──► Firebase / Web Push
-        └─► Sentry (solo errores, opcional)
+        └─► Sentry (errores y rendimiento, sin datos personales)
 ```
 
 ## Reglas

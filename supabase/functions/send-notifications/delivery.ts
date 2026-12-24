@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { JWT } from "npm:google-auth-library@9";
+import { errorReporter } from "../_shared/report.ts";
+
+const logError = errorReporter("send-notifications");
 
 const PUBLIC_KEY = "BH6S5KS9XyFUDmWja7v8Sz7wnmRG4FNWs4VAh1FS920iOgXdVDbQHV4C3HM1oJMyaZbncOYv6ljC2LAO5K27GiI";
 const CONTACT = "https://juanfeds.com/gymtracker/";
@@ -54,7 +57,7 @@ function webSender(): Sender | null {
     } catch (error) {
       const status = (error as { statusCode?: number }).statusCode;
       if (status === 404 || status === 410) return "gone";
-      console.error("No se pudo enviar el aviso web:", status);
+      logError("No se pudo enviar el aviso web:", status);
       return "failed";
     }
   };
@@ -84,11 +87,11 @@ async function androidSender(): Promise<Sender | null> {
       if (response.ok) return "sent";
       const detail = await response.text();
       if (detail.includes("UNREGISTERED")) return "gone";
-      console.error("No se pudo enviar el aviso Android:", response.status);
+      logError("No se pudo enviar el aviso Android:", response.status);
       return "failed";
     };
   } catch (error) {
-    console.error("La cuenta de servicio de Firebase no es válida:", (error as Error).name);
+    logError("La cuenta de servicio de Firebase no es válida:", (error as Error).name);
     return null;
   }
 }

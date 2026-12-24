@@ -43,3 +43,7 @@ android/app/google-services.json
 *.keystore
 
 coverage/
+
+# Copias locales que no deben llegar al repositorio público
+database/
+.claude/

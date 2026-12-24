@@ -16,6 +16,7 @@ import { useToast } from './hooks/useToast';
 import WelcomeModal from './components/WelcomeModal';
 import type { PulseRequest } from './components/PulseCard';
 import { OPEN_PUSH_EVENT, refreshNativePush } from './services/nativePush';
+import LoadError from './components/LoadError';
 import ConsentGate from './components/ConsentGate';
 import { TERMS_VERSION } from './services/consentService';
 import { saveTimezone } from './services/userService';
@@ -42,6 +43,8 @@ function App() {
     profile,
     initializing,
     syncing,
+    profileFailed,
+    retryProfile,
     authError,
     recovering,
     pendingConfirmation,
@@ -133,6 +136,15 @@ function App() {
 
   if (recovering) {
     return <ResetPasswordView onSubmit={completeRecovery} />;
+  }
+
+  if (profileFailed) {
+    return (
+      <div className="consent-gate">
+        <LoadError message="No pudimos cargar tu cuenta." onRetry={retryProfile} />
+        <button type="button" className="btn-text" onClick={logout}>Cerrar sesión</button>
+      </div>
+    );
   }
 
   if (!profile) {

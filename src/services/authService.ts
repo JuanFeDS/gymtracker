@@ -13,6 +13,12 @@ export type SignUpInput = {
 };
 
 const MIN_PASSWORD_LENGTH = 8;
+// Las provoca la persona al usar la app: no se reportan como fallos.
+const EXPECTED_CODES = ['invalid_credentials', 'email_not_confirmed', 'weak_password', 'same_password', 'over_email_send_rate_limit', 'over_request_rate_limit'];
+
+const reportAuthError = (message: string, error: { code?: string; message: string }) => {
+    if (!EXPECTED_CODES.includes(error.code ?? '')) logError(message, error.message);
+};
 
 export const isStrongPassword = (password: string) =>
     password.length >= MIN_PASSWORD_LENGTH && /[A-Za-z]/.test(password) && /\d/.test(password);
@@ -56,7 +62,7 @@ export async function signUp(input: SignUpInput): Promise<ServiceResult<{ needsC
     });
 
     if (error) {
-        logError('Error al registrar usuario:', error.message);
+        reportAuthError('Error al registrar usuario:', error);
         return { success: false, error: translateAuthError(error) };
     }
 
@@ -67,7 +73,7 @@ export async function signIn(email: string, password: string): Promise<ServiceRe
     const { error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
-        logError('Error al iniciar sesión:', error.message);
+        reportAuthError('Error al iniciar sesión:', error);
         return { success: false, error: translateAuthError(error) };
     }
 
@@ -98,7 +104,7 @@ export async function resendConfirmation(email: string): Promise<ServiceResult<n
     });
 
     if (error) {
-        logError('Error al reenviar la confirmación:', error.message);
+        reportAuthError('Error al reenviar la confirmación:', error);
         return { success: false, error: translateAuthError(error) };
     }
 
@@ -109,7 +115,7 @@ export async function requestPasswordReset(email: string): Promise<ServiceResult
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() });
 
     if (error) {
-        logError('Error al solicitar recuperación de contraseña:', error.message);
+        reportAuthError('Error al solicitar recuperación de contraseña:', error);
         return { success: false, error: translateAuthError(error) };
     }
 
@@ -120,7 +126,7 @@ export async function setNewPassword(newPassword: string): Promise<ServiceResult
     const { error } = await supabase.auth.updateUser({ password: newPassword });
 
     if (error) {
-        logError('Error al actualizar la contraseña:', error.message);
+        reportAuthError('Error al actualizar la contraseña:', error);
         return { success: false, error: translateAuthError(error) };
     }
 

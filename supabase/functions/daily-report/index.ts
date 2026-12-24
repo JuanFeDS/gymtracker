@@ -1,6 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { instantAt, localParts, safeZone } from "./time.ts";
+import { errorReporter } from "../_shared/report.ts";
+
+const logError = errorReporter("daily-report");
 
 const MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
@@ -77,7 +80,7 @@ Deno.serve(async (req: Request) => {
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) {
-    console.error("GEMINI_API_KEY no está configurada");
+    logError("GEMINI_API_KEY no está configurada");
     return jsonResponse({ error: "Servicio no configurado" }, 500);
   }
 
@@ -147,7 +150,7 @@ Deno.serve(async (req: Request) => {
   ]);
 
   if (mealsResult.error || weightsResult.error || workoutsResult.error) {
-    console.error("Error leyendo datos:", mealsResult.error?.message, weightsResult.error?.message, workoutsResult.error?.message);
+    logError("Error leyendo datos:", mealsResult.error?.message, weightsResult.error?.message, workoutsResult.error?.message);
     return jsonResponse({ error: "No se pudieron leer tus datos" }, 500);
   }
 
@@ -219,12 +222,12 @@ Deno.serve(async (req: Request) => {
       },
     }),
   }).catch((error) => {
-    console.error("Fallo de red al llamar a Gemini:", error.message);
+    logError("Fallo de red al llamar a Gemini:", error.message);
     return null;
   });
 
   if (!geminiResponse || !geminiResponse.ok) {
-    console.error("Gemini respondió con error:", geminiResponse?.status, await geminiResponse?.text());
+    logError("Gemini respondió con error:", geminiResponse?.status, await geminiResponse?.text());
     return jsonResponse({ error: "No se pudo generar el resumen" }, 502);
   }
 
@@ -234,7 +237,7 @@ Deno.serve(async (req: Request) => {
     content = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text);
     if (typeof content.resumen !== "string" || !Array.isArray(content.plan_comida)) throw new Error("Respuesta incompleta");
   } catch (error) {
-    console.error("Respuesta de Gemini no interpretable:", (error as Error).message);
+    logError("Respuesta de Gemini no interpretable:", (error as Error).message);
     return jsonResponse({ error: "No se pudo generar el resumen" }, 502);
   }
 
@@ -243,7 +246,7 @@ Deno.serve(async (req: Request) => {
     { onConflict: "user_id,day" },
   );
   if (reportError) {
-    console.error("No se guardó el resumen:", reportError.message);
+    logError("No se guardó el resumen:", reportError.message);
     return jsonResponse({ error: "No se pudo guardar el resumen" }, 500);
   }
 

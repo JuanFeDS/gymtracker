@@ -1,5 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { errorReporter } from "../_shared/report.ts";
+
+const logError = errorReporter("estimate-meal");
 
 const MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
@@ -89,7 +92,7 @@ Deno.serve(async (req: Request) => {
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) {
-    console.error("GEMINI_API_KEY no está configurada");
+    logError("GEMINI_API_KEY no está configurada");
     return jsonResponse({ error: "Servicio no configurado" }, 500);
   }
 
@@ -125,12 +128,12 @@ Deno.serve(async (req: Request) => {
       },
     }),
   }).catch((error) => {
-    console.error("Fallo de red al llamar a Gemini:", error.message);
+    logError("Fallo de red al llamar a Gemini:", error.message);
     return null;
   });
 
   if (!geminiResponse || !geminiResponse.ok) {
-    console.error("Gemini respondió con error:", geminiResponse?.status, await geminiResponse?.text());
+    logError("Gemini respondió con error:", geminiResponse?.status, await geminiResponse?.text());
     return jsonResponse({ error: "No se pudo estimar la comida" }, 502);
   }
 
@@ -160,7 +163,7 @@ Deno.serve(async (req: Request) => {
       items: items.map((item) => `${item.name} (~${Math.round(item.kcal)} kcal, ${Math.round(item.protein_g * 10) / 10} g proteína)`),
     });
   } catch (error) {
-    console.error("Respuesta de Gemini no interpretable:", (error as Error).message);
+    logError("Respuesta de Gemini no interpretable:", (error as Error).message);
     return jsonResponse({ error: "No se pudo estimar la comida" }, 502);
   }
 });

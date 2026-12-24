@@ -32,6 +32,7 @@ export const useUserProfile = () => {
     const [recovering, setRecovering] = useState(false);
     const [pendingConfirmation, setPendingConfirmation] = useState<string | null>(null);
     const [welcomePending, setWelcomePending] = useState(() => loadJSON<boolean>(WELCOME_KEY, false));
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         removeKey(LEGACY_PROFILE_KEY);
@@ -64,10 +65,17 @@ export const useUserProfile = () => {
         return () => {
             cancelled = true;
         };
-    }, [userId]);
+    }, [userId, attempt]);
 
     const profile = userId && loadedProfile?.id === userId ? loadedProfile : null;
     const loadingProfile = userId !== null && profile === null && error === null;
+    // Hay sesión pero no llegó el perfil: se reintenta, no se ofrece crear otra cuenta.
+    const profileFailed = userId !== null && profile === null && error !== null;
+
+    const retryProfile = useCallback(() => {
+        setError(null);
+        setAttempt((value) => value + 1);
+    }, []);
 
     const register = useCallback(async (input: SignUpInput): Promise<ServiceResult<{ needsConfirmation: boolean }>> => {
         setSyncing(true);
@@ -157,6 +165,8 @@ export const useUserProfile = () => {
         profile,
         initializing: initializing || loadingProfile,
         syncing,
+        profileFailed,
+        retryProfile,
         authError: error,
         recovering,
         pendingConfirmation,

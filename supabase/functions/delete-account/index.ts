@@ -1,5 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { errorReporter } from "../_shared/report.ts";
+
+const logError = errorReporter("delete-account");
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -22,7 +25,7 @@ Deno.serve(async (req: Request) => {
 
   const { error } = await admin.auth.admin.deleteUser(data.user.id);
   if (error) {
-    console.error("No se eliminó la cuenta:", error.message);
+    logError("No se eliminó la cuenta:", error.message);
     return jsonResponse({ error: "No se pudo eliminar la cuenta" }, 500);
   }
   return jsonResponse({ deleted: true });

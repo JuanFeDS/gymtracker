@@ -3,6 +3,9 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createDelivery, hasCredentials, type Subscription } from "./delivery.ts";
 import { dailyPlan, DIMENSIONS, dueSlot, pickDimension } from "./schedule.ts";
 import { instantAt, localParts, safeZone } from "./time.ts";
+import { errorReporter } from "../_shared/report.ts";
+
+const logError = errorReporter("send-notifications");
 
 const CLOSING_MINUTE = 21 * 60 + 30;
 const TICK_MINUTES = 15;
@@ -27,7 +30,7 @@ const jsonResponse = (body: unknown, status = 200) =>
 async function createPrompt(admin: SupabaseClient, userId: string, kind: "pulso" | "cierre_dia", dimension?: string) {
   const { data, error } = await admin.from("prompts").insert({ user_id: userId, kind, dimension }).select("prompt_id").single();
   if (error) {
-    console.error("No se registró el aviso:", error.message);
+    logError("No se registró el aviso:", error.message);
     return null;
   }
   return data.prompt_id as string;
@@ -115,7 +118,7 @@ Deno.serve(async (req: Request) => {
     if (testUserId) query = query.eq("user_id", testUserId);
     const { data: rows, error } = await query;
     if (error) {
-      console.error("No se leyeron los dispositivos:", error.message);
+      logError("No se leyeron los dispositivos:", error.message);
       return jsonResponse({ error: "No se pudieron leer los dispositivos" }, 500);
     }
     subscriptions.push(...(rows as Subscription[]));
@@ -143,7 +146,7 @@ Deno.serve(async (req: Request) => {
         if (result.status === "fulfilled") sent += result.value;
         else {
           stats.failed += 1;
-          console.error("Falló el aviso de un usuario:", result.reason?.message);
+          logError("Falló el aviso de un usuario:", result.reason?.message);
         }
       }
     }

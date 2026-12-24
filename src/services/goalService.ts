@@ -1,6 +1,6 @@
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
-import { functionErrorMessage } from './functionError';
+import { functionErrorMessage, statusOf } from './functionError';
 import { logError } from './errorReporting';
 
 export type GoalType = 'subir' | 'mantener' | 'bajar';
@@ -116,7 +116,7 @@ export async function suggestGoals(objective: Objective): Promise<ServiceResult<
     const kcal = Number(data?.kcal);
     const proteinG = Number(data?.protein_g);
     if (error || !data || !Number.isFinite(kcal) || !Number.isFinite(proteinG)) {
-        logError('Error al calcular las metas:', error?.message);
+        if (![422, 429].includes(statusOf(error) ?? 0)) logError('Error al calcular las metas:', error?.message);
         const needsWeight = typeof error?.context?.status === 'number' && error.context.status === 422;
         if (needsWeight) return { success: false, error: 'Registra tu peso primero para calcular tus metas.' };
         return { success: false, error: await functionErrorMessage(error, 'No se pudo calcular la meta. Intenta de nuevo.') };
