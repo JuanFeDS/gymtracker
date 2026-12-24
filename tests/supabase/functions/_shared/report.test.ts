@@ -24,6 +24,14 @@ describe('informe de errores del servidor', () => {
         expect(lines()[2].message).toBe('estimate-meal: Fallo: columna "…" rara');
     });
 
+    it('no reporta desde la pila local', () => {
+        const fetcher = vi.fn();
+        vi.stubGlobal('fetch', fetcher);
+        vi.stubGlobal('Deno', { env: { get: () => 'http://kong:8000' } });
+        checkIn('avisos', '*/15 * * * *', true);
+        expect(fetcher).not.toHaveBeenCalled();
+    });
+
     it('reporta cada corrida del cron', () => {
         const lines = capture();
         checkIn('avisos', '*/15 * * * *', false);

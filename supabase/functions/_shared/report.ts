@@ -16,7 +16,11 @@ export const describe = (parts: unknown[]) =>
 
 const newId = () => crypto.randomUUID().replaceAll("-", "");
 
+// La pila local (pruebas y CI) usa http: sus errores no van al Sentry de producción.
+const isLocal = () => typeof Deno !== "undefined" && (Deno.env.get("SUPABASE_URL") ?? "").startsWith("http://");
+
 function send(type: "event" | "check_in", id: string, item: unknown) {
+  if (isLocal()) return;
   const body = `${JSON.stringify({ event_id: id })}\n${JSON.stringify({ type })}\n${JSON.stringify(item)}`;
   const sending = fetch(ENDPOINT, { method: "POST", body }).catch(() => console.warn("No se pudo enviar el informe a Sentry"));
   if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(sending);
