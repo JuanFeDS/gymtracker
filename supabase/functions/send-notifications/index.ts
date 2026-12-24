@@ -39,7 +39,7 @@ async function deliver(admin: SupabaseClient, subscriptions: Subscription[], not
       await webpush.sendNotification(
         { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
         JSON.stringify({ title: "Root", ...notice }),
-        { TTL: 3600 },
+        { TTL: 3600, urgency: "high" },
       );
       sent += 1;
     } catch (error) {
