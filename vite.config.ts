@@ -5,10 +5,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 const THEME_COLOR = '#0e2a1d'
 const BACKGROUND_COLOR = '#0b0c0e'
 
-export default defineConfig({
+// El modo "app" empaqueta las pantallas dentro de Android: sin service worker y servidas desde la raíz.
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    VitePWA({
+    mode !== 'app' && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/apple-touch-icon.png', 'icons/logo.png'],
       manifest: {
@@ -43,5 +44,5 @@ export default defineConfig({
       }
     })
   ],
-  base: "/gymtracker/",
-})
+  base: mode === 'app' ? '/' : '/gymtracker/',
+}))

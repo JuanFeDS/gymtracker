@@ -34,3 +34,6 @@ dist-ssr
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Configuración de Firebase
+android/app/google-services.json
