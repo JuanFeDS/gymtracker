@@ -1086,3 +1086,8 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .push small { font-weight: 500; color: var(--text-muted); line-height: 1.4; }
 .push .btn-main { min-height: 3rem; padding: 0 1.25rem; }
 .push__row { display: flex; align-items: center; gap: var(--spacing-md); }
+
+.onboarding-form label.consent { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
+.onboarding-form label.consent input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--primary-strong); }
+.onboarding-form label.consent span { font-size: 0.85rem; font-weight: 500; line-height: 1.45; text-transform: none; letter-spacing: normal; }
+.onboarding-form label.consent a { color: var(--primary-strong); text-decoration: underline; }

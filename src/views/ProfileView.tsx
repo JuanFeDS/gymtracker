@@ -325,6 +325,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
                     <PushSettings userId={profile.id} />
 
                     <button type="button" className="btn-text btn-text--danger" onClick={() => setShowLogoutConfirm(true)}>Cerrar sesión</button>
+                    <a className="btn-text" href="https://juanfeds.com/gymtracker/privacidad.html" target="_blank" rel="noreferrer">Política de privacidad</a>
+
                     <details className="profile-details">
                         <summary>Eliminar mi cuenta</summary>
                         <form

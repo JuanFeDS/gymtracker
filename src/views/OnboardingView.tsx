@@ -38,10 +38,11 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
     const [alias, setAlias] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [accepted, setAccepted] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
 
     const isEmailValid = emailRegex.test(email.trim());
-    const isCreateValid = alias.trim().length >= 2 && isEmailValid && isStrongPassword(password);
+    const isCreateValid = alias.trim().length >= 2 && isEmailValid && isStrongPassword(password) && accepted;
     const isLoginValid = isEmailValid && password.length > 0;
 
     const switchMode = (next: Mode) => {
@@ -178,6 +179,14 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                                     ) : (
                                         <small style={{ color: 'var(--accent-danger)' }}>Usa al menos 8 caracteres con letras y números.</small>
                                     )}
+                                </label>
+
+                                <label className="consent">
+                                    <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                                    <span>
+                                        Soy mayor de 18 años y autorizo el tratamiento de mis datos, incluidos los de salud y estado de ánimo,
+                                        según la <a href="https://juanfeds.com/gymtracker/privacidad.html" target="_blank" rel="noreferrer">política de privacidad</a>.
+                                    </span>
                                 </label>
 
                                 {authError && <p className="form-error">{authError}</p>}
