@@ -47,6 +47,12 @@ describe('estimate-meal', () => {
         expect(network).not.toHaveBeenCalled();
     });
 
+    it('no confunde un fallo al revisar el cupo con un cupo agotado', async () => {
+        rpc.mockResolvedValue({ data: null, error: { message: 'permission denied' } });
+        expect((await (await estimate())(post({ description: 'arepa' }, session()))).status).toBe(500);
+        expect(String(network.mock.calls.at(-1)![0])).toContain('ingest.us.sentry.io');
+    });
+
     it('avisa a Sentry cuando el modelo falla', async () => {
         network.mockResolvedValueOnce(new Response('x'.repeat(500), { status: 500 }));
         expect((await (await estimate())(post({ description: 'arepa' }, session()))).status).toBe(502);

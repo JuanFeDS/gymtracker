@@ -205,7 +205,11 @@ Deno.serve(async (req: Request) => {
     manana: { dia: tomorrow, disponibilidad_gimnasio: gymAvailable, nota: note || null },
   };
 
-  const { data: allowed } = await supabase.rpc("consume_ai_quota", { quota_kind: "resumen" });
+  const { data: allowed, error: quotaError } = await supabase.rpc("consume_ai_quota", { quota_kind: "resumen" });
+  if (quotaError) {
+    logError("No se pudo revisar el cupo:", quotaError.message);
+    return jsonResponse({ error: "No se pudo revisar el límite de hoy. Intenta de nuevo." }, 500);
+  }
   if (allowed !== true) return jsonResponse({ error: "Llegaste al límite de hoy. Vuelve a intentarlo mañana." }, 429);
 
   const geminiResponse = await fetch(GEMINI_URL, {

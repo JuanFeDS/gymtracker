@@ -86,7 +86,7 @@ describe('envío', () => {
         expect(String(network.mock.calls[0][0])).toContain('fcm.googleapis.com');
     });
 
-    it('a lo largo de un día pregunta tres veces y cierra una', async () => {
+    it('a lo largo de un día envía preguntas y cierre, y anota cada ejecución', async () => {
         const handler = await load();
         let sent = 0;
         for (let tick = 0; tick < 96; tick += 1) {
