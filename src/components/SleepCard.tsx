@@ -39,6 +39,7 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [loadFailed, setLoadFailed] = useState(false);
+    const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
@@ -49,6 +50,7 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                 fetchSleepGoal(userId)
             ]);
             if (cancelled) return;
+            setLoaded(true);
             setLoadFailed(!result.success);
             setLogs(result.data ?? []);
             setGoal(goalHours);
@@ -106,6 +108,8 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                     <div className="tile__label">Sueño</div>
                     {loadFailed ? (
                         <LoadError message="No se pudo cargar tu sueño." onRetry={() => setAttempt((value) => value + 1)} />
+                    ) : !loaded ? (
+                        <p className="sleep-card__big sleep-card__big--empty">Cargando...</p>
                     ) : shown ? (
                         <p className="sleep-card__big">
                             {formatHours(shown.hours)}
@@ -115,7 +119,7 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                         <p className="sleep-card__big sleep-card__big--empty">Sin registros<small>meta {formatHours(target)}</small></p>
                     )}
                 </div>
-                {!editing && !loadFailed && <button className="btn-main btn-main--accent sleep-card__cta" onClick={startEditing}>{todayLog ? 'Editar' : 'Registrar'}</button>}
+                {!editing && loaded && !loadFailed && <button className="btn-main btn-main--accent sleep-card__cta" onClick={startEditing}>{todayLog ? 'Editar' : 'Registrar'}</button>}
             </div>
 
             {editing ? (

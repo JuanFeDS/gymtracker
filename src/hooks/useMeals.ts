@@ -20,7 +20,7 @@ export const useMeals = (userId: string | undefined, date: string) => {
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [estimateFailed, setEstimateFailed] = useState(false);
+    const [estimateError, setEstimateError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!userId) {
@@ -60,7 +60,8 @@ export const useMeals = (userId: string | undefined, date: string) => {
         const estimation = knownEstimate
             ? { success: true, data: knownEstimate }
             : await estimateMeal(input.description);
-        setEstimateFailed(!estimation.success);
+        // El servidor explica por qué (por ejemplo, el límite del día): se muestra tal cual.
+        setEstimateError(estimation.success ? null : ('error' in estimation && estimation.error) || 'No se pudo estimar.');
 
         const result = await addRemoteMeal(userId, input, estimation.success ? estimation.data! : null);
         setSaving(false);
@@ -122,7 +123,7 @@ export const useMeals = (userId: string | undefined, date: string) => {
         deleteMeal,
         loading,
         saving,
-        estimateFailed,
+        estimateError,
         error,
         loadError: loadError?.key === key ? loadError.message : null,
         reload: () => setAttempt(value => value + 1)

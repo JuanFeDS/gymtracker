@@ -144,6 +144,9 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "No se pudieron leer tus datos" }, 500);
   }
 
+  // Sin sueño o sin metas el resumen sale igual, pero el fallo queda registrado.
+  if (profileResult.error || sleepResult.error) logError("Resumen incompleto:", profileResult.error?.message, sleepResult.error?.message);
+
   const meals = mealsResult.data ?? [];
   const todayMeals = meals
     .filter((meal) => localDay(meal.eaten_at) === day)

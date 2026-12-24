@@ -49,9 +49,9 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const [kcalGoalInput, setKcalGoalInput] = useState('');
     const [proteinGoalInput, setProteinGoalInput] = useState('');
 
-    const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateFailed, error, loadError, reload } = useMeals(userId, date);
+    const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateError, error, loadError, reload } = useMeals(userId, date);
     const [goalError, setGoalError] = useState('');
-    const { goals, saveGoals } = useMealGoals(userId);
+    const { goals, saveGoals, isProvisional } = useMealGoals(userId);
     const patterns = useMealPatterns(userId, meals.length);
     const suggestions = rankPatterns(patterns, new Date().getHours() + new Date().getMinutes() / 60);
 
@@ -135,9 +135,12 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                         </div>
                     </div>
                 ) : (
+                    <>
+                    {isProvisional && <p className="tile__hint">Estas metas son de ejemplo: define las tuyas.</p>}
                     <button className="btn-text" style={{ marginTop: 'var(--spacing-md)' }} onClick={startEditingGoals}>
-                        {goals.kcal === null && goals.proteinG === null ? 'Definir meta' : 'Cambiar meta'}
+                        {isProvisional ? 'Definir meta' : 'Cambiar meta'}
                     </button>
+                    </>
                 )}
             </section>
 
@@ -162,6 +165,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Ej: 2 huevos revueltos, 1 arepa con queso y café con leche"
                     rows={3}
+                    aria-label="Qué comiste"
                     maxLength={600}
                 />
                 <div className="segmented" role="group" aria-label="Momento del día">
@@ -179,8 +183,8 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                     </button>
                     <button type="button" className="btn-text" onClick={() => setComparing(true)}>Comparar dos opciones</button>
                 </div>
-                {estimateFailed && !error && (
-                    <p className="notice notice--warn">No se pudo estimar: la comida quedó guardada sin calorías. Corrígelas a mano.</p>
+                {estimateError && !error && (
+                    <p className="notice notice--warn">{estimateError} La comida quedó guardada sin calorías: corrígelas a mano.</p>
                 )}
                 {error && <p className="notice notice--error">{error}</p>}
             </form>

@@ -58,6 +58,7 @@ export const useWeightLogs = (userId?: string) => {
         deleteLog,
         reload,
         loading: busy,
+        fetching: Boolean(userId) && state.owner !== userId,
         loadError: current.loadError
     };
 };

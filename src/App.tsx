@@ -62,7 +62,7 @@ function App() {
     cancelPendingConfirmation,
     dismissWelcome
   } = useUserProfile();
-  const { logs: weightLogs, addLog, deleteLog, reload: reloadWeights, loading: weightLoading, loadError: weightError } = useWeightLogs(profile?.id);
+  const { logs: weightLogs, addLog, deleteLog, reload: reloadWeights, loading: weightLoading, fetching: weightFetching, loadError: weightError } = useWeightLogs(profile?.id);
   const [weightDraft, setWeightDraft] = useState({ owner: profile?.id, value: '' });
   const newWeight = weightDraft.owner === profile?.id ? weightDraft.value : '';
   const setNewWeight = (value: string) => setWeightDraft({ owner: profile?.id, value });
@@ -208,6 +208,7 @@ function App() {
               loadError={weightError}
               onRetry={reloadWeights}
               loading={weightLoading}
+              fetching={weightFetching}
             />
           )}
 

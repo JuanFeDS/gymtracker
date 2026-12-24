@@ -133,3 +133,19 @@ describe('otros', () => {
         screen.getByRole('button', { name: 'Recargar' });
     });
 });
+
+describe('foco en las ventanas', () => {
+    it('Tab da la vuelta sin salirse', async () => {
+        const user = userEvent.setup();
+        render(<ConfirmDialog open title="¿Seguro?" message="Prueba" onClose={vi.fn()} onConfirm={vi.fn()} />);
+        const cancel = screen.getByRole('button', { name: 'Cancelar' });
+        const accept = screen.getByRole('button', { name: 'Confirmar' });
+        await user.tab();
+        expect(document.activeElement).toBe(cancel);
+        await user.tab();
+        await user.tab();
+        expect(document.activeElement).toBe(cancel);
+        await user.tab({ shift: true });
+        expect(document.activeElement).toBe(accept);
+    });
+});

@@ -12,6 +12,7 @@ interface WeightViewProps {
     onSubmit: () => void;
     onDelete: (id: string) => void;
     loading?: boolean;
+    fetching?: boolean;
     loadError?: string | null;
     onRetry: () => void;
 }
@@ -85,7 +86,7 @@ const WeightChart: React.FC<{ points: Array<{ date: string; weight: number }> }>
     );
 };
 
-const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSubmit, onDelete, loading = false, loadError = null, onRetry }) => {
+const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSubmit, onDelete, loading = false, fetching = false, loadError = null, onRetry }) => {
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
     const latest = logs[0];
@@ -100,6 +101,8 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
                 <div className="weight-hero__label">Último registro{latest ? ` · ${formatDayLabel(latest.date).toLowerCase()}` : ''}</div>
                 {loadError ? (
                     <LoadError message={loadError} onRetry={onRetry} />
+                ) : fetching ? (
+                    <p className="tile__hint">Cargando...</p>
                 ) : latest ? (
                     <>
                         <div className="weight-hero__value">{formatWeight(latest.weight)}<small>kg</small></div>
