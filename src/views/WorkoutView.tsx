@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import SetIcon from '../components/SetIcon';
 import Segmented from '../components/Segmented';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -9,7 +9,7 @@ import ExercisePicker from '../components/workout/ExercisePicker';
 import WorkoutHistory from '../components/workout/WorkoutHistory';
 import { muscleIconName } from '../components/muscleIcons';
 import { useWorkout } from '../hooks/useWorkout';
-import { fetchObjective } from '../services/goalService';
+import { useSex } from '../hooks/useSex';
 import { formatClock, formatVolume, toDisplay, volumeOf, type Unit } from '../utils/workout';
 
 interface WorkoutViewProps {
@@ -24,20 +24,13 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const workout = useWorkout(userId, onNotify);
     const { active, catalog, history, timer, unit } = workout;
     const [picking, setPicking] = useState(false);
-    const [sex, setSex] = useState<string | null>(null);
+    const sex = useSex(userId);
     const [confirmFinish, setConfirmFinish] = useState(false);
 
     const names = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise.name])), [catalog]);
     const icons = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, muscleIconName(exercise.muscleGroup, sex)])), [catalog, sex]);
     const nameOf = (exerciseId: string) => names.get(exerciseId) ?? 'Ejercicio';
     const iconOf = (exerciseId: string) => icons.get(exerciseId) ?? 'mancuerna';
-
-    useEffect(() => {
-        void (async () => {
-            const objective = await fetchObjective(userId);
-            if (objective.success && objective.data) setSex(objective.data.sex);
-        })();
-    }, [userId]);
 
     if (workout.loading) return <p className="tile__hint">Cargando...</p>;
     if (workout.loadFailed) return <LoadError message="No se pudo cargar tu entreno." onRetry={workout.retry} />;

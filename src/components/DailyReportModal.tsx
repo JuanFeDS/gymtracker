@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { generateDailyReport, type DailyReport } from '../services/reportService';
+import { useDailyReport } from '../hooks/useDailyReport';
+import type { DailyReport } from '../services/reportService';
 import Modal from './Modal';
 import SetIcon from './SetIcon';
 
@@ -18,29 +19,13 @@ const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClose, mode
     const [editing, setEditing] = useState(false);
     const [gymAvailable, setGymAvailable] = useState(true);
     const [note, setNote] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const { loading, error, generate } = useDailyReport(onGenerated);
 
     const showForm = mode === 'close' && (!report || editing);
     const isPlan = mode === 'plan';
 
     const submit = async () => {
-        setLoading(true);
-        setError(null);
-        const result = await generateDailyReport({
-            day,
-            gymAvailable,
-            note,
-            goalKcal,
-            goalProteinG
-        });
-        setLoading(false);
-        if (!result.success || !result.data) {
-            setError(result.error ?? 'No se pudo generar el resumen.');
-            return;
-        }
-        onGenerated(result.data);
-        setEditing(false);
+        if (await generate({ day, gymAvailable, note, goalKcal, goalProteinG })) setEditing(false);
     };
 
     return (

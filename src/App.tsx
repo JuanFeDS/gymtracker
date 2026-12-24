@@ -62,7 +62,7 @@ function App() {
     cancelPendingConfirmation,
     dismissWelcome
   } = useUserProfile();
-  const { logs: weightLogs, addLog, deleteLog, reload: reloadWeights, loading: weightLoading, fetching: weightFetching, loadError: weightError } = useWeightLogs(profile?.id);
+  const { logs: weightLogs, addFromInput, deleteLog, reload: reloadWeights, loading: weightLoading, fetching: weightFetching, loadError: weightError } = useWeightLogs(profile?.id);
   const [weightDraft, setWeightDraft] = useState({ owner: profile?.id, value: '' });
   const newWeight = weightDraft.owner === profile?.id ? weightDraft.value : '';
   const setNewWeight = (value: string) => setWeightDraft({ owner: profile?.id, value });
@@ -97,16 +97,7 @@ function App() {
   const subtitle = profile ? `${headerCopy.subtitle} · ${profile.alias}` : headerCopy.subtitle;
 
   const handleAddWeight = async () => {
-    if (!newWeight) {
-      showToast('Ingresa un valor de peso', 'error');
-      return;
-    }
-    const weightValue = Number(newWeight.replace(',', '.'));
-    if (isNaN(weightValue) || weightValue <= 0 || weightValue > 500) {
-      showToast('Ingresa un peso válido (1-500 kg)', 'error');
-      return;
-    }
-    const result = await addLog(weightValue);
+    const result = await addFromInput(newWeight);
     if (!result.success) {
       showToast(result.error ?? 'No se pudo guardar el peso.', 'error');
       return;
@@ -184,7 +175,7 @@ function App() {
       <Layout activeTab={activeTab} onTabChange={setActiveTab}>
       <div className="flex flex-col gap-md app-screen">
         <PageHeader subtitle={subtitle} title={headerCopy.title} />
-        <Suspense fallback={<div className="text-center py-8 text-gray-400">Cargando...</div>}>
+        <Suspense fallback={<p className="tile__hint">Cargando...</p>}>
         <section className="app-content">
           {activeTab === 'home' && (
             <HomeView userId={profile.id} weightLogs={weightLogs} onNavigate={setActiveTab} pulseRequest={pulseRequest} onPulseHandled={clearPulseRequest} />
