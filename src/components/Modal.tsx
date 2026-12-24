@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 interface ModalProps {
     open: boolean;
     onClose: () => void;
     children: React.ReactNode;
     title?: string;
+    label?: string;
     maxWidth?: string;
     showCloseButton?: boolean;
 }
@@ -14,6 +15,7 @@ const Modal: React.FC<ModalProps> = ({
     onClose, 
     children, 
     title, 
+    label = 'Ventana',
     maxWidth = '500px',
     showCloseButton = true 
 }) => {
@@ -25,6 +27,27 @@ const Modal: React.FC<ModalProps> = ({
         }
         return () => {
             document.body.style.overflow = 'unset';
+        };
+    }, [open]);
+
+    const dialog = useRef<HTMLDivElement>(null);
+    const close = useRef(onClose);
+    useEffect(() => {
+        close.current = onClose;
+    });
+
+    // Depende solo de `open`: con onClose en las dependencias se robaría el foco en cada tecla.
+    useEffect(() => {
+        if (!open) return;
+        const opener = document.activeElement as HTMLElement | null;
+        dialog.current?.focus();
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') close.current();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            opener?.focus();
         };
     }, [open]);
 
@@ -49,6 +72,11 @@ const Modal: React.FC<ModalProps> = ({
             onClick={onClose}
         >
             <div
+                ref={dialog}
+                role="dialog"
+                aria-modal="true"
+                aria-label={title ?? label}
+                tabIndex={-1}
                 style={{
                     background: 'var(--surface-color)',
                     borderRadius: 'var(--radius-lg)',

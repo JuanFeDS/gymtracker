@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SetIcon from '../components/SetIcon';
 import ConfirmDialog from '../components/ConfirmDialog';
 import WorkoutSummary from '../components/WorkoutSummary';
+import LoadError from '../components/LoadError';
 import { MUSCLE_GROUPS, muscleIconName } from '../components/muscleIcons';
 import {
     addSet,
@@ -61,6 +62,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const [recent, setRecent] = useState<Workout[]>([]);
     const [gymGoal, setGymGoal] = useState<number | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [unit, setUnit] = useState<Unit>(() => loadJSON<Unit>(UNIT_KEY, 'kg'));
     const [restSeconds, setRestSeconds] = useState<number>(() => loadJSON<number>(REST_KEY, 90));
@@ -96,6 +98,8 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
             setExerciseIds(Array.from(new Set((current.data?.sets ?? []).map((set) => set.exerciseId))));
         }
         if (past.success && past.data) setHistory(past.data);
+        // Sin saber si hay un entreno abierto no se ofrece empezar otro.
+        setLoadFailed(!exercises.success || !current.success || !past.success || !weekly.success);
         setLoading(false);
     }, [userId]);
 
@@ -129,9 +133,13 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
         setDrafts({});
     };
 
-    const changeGoal = (days: number) => {
+    const changeGoal = async (days: number) => {
+        const previous = gymGoal;
         setGymGoal(days);
-        void saveGymGoal(userId, days);
+        const result = await saveGymGoal(userId, days);
+        if (result.success) return;
+        setGymGoal(previous);
+        onNotify(result.error ?? 'No se pudo guardar la meta.', 'error');
     };
 
     const changeRest = (seconds: number) => {
@@ -221,6 +229,13 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const elapsed = active ? Math.floor((now - new Date(active.startedAt).getTime()) / 1000) : 0;
 
     if (loading) return <p className="tile__hint">Cargando...</p>;
+    if (loadFailed) {
+        const retry = () => {
+            setLoading(true);
+            void loadAll();
+        };
+        return <LoadError message="No se pudo cargar tu entreno." onRetry={retry} />;
+    }
 
     const unitSwitch = (
         <div className="segmented wk-unit" role="group" aria-label="Unidad de peso">

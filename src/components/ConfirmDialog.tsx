@@ -28,7 +28,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     };
 
     return (
-        <Modal open={open} onClose={onClose} maxWidth="450px" showCloseButton={false}>
+        <Modal open={open} onClose={onClose} label={title} maxWidth="450px" showCloseButton={false}>
             <div style={{ textAlign: 'center' }}>
                 <div style={{
                     fontSize: '64px',

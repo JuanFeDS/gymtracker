@@ -5,6 +5,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import MealCard from '../components/MealCard';
 import Metric from '../components/Metric';
 import SetIcon from '../components/SetIcon';
+import LoadError from '../components/LoadError';
 import { MOMENT_ICON } from '../components/momentIcons';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { useMealPatterns } from '../hooks/useMealPatterns';
@@ -48,7 +49,8 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const [kcalGoalInput, setKcalGoalInput] = useState('');
     const [proteinGoalInput, setProteinGoalInput] = useState('');
 
-    const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateFailed, error } = useMeals(userId, date);
+    const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateFailed, error, loadError, reload } = useMeals(userId, date);
+    const [goalError, setGoalError] = useState('');
     const { goals, saveGoals } = useMealGoals(userId);
     const patterns = useMealPatterns(userId, meals.length);
     const suggestions = rankPatterns(patterns, new Date().getHours() + new Date().getMinutes() / 60);
@@ -89,12 +91,14 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
         setEditingGoals(true);
     };
 
-    const submitGoals = () => {
+    const submitGoals = async () => {
         const toGoal = (input: string) => {
             const parsed = Number(input);
             return input.trim() !== '' && Number.isFinite(parsed) && parsed > 0 ? parsed : null;
         };
-        saveGoals({ kcal: toGoal(kcalGoalInput), proteinG: toGoal(proteinGoalInput) });
+        setGoalError('');
+        const saved = await saveGoals({ kcal: toGoal(kcalGoalInput), proteinG: toGoal(proteinGoalInput) });
+        if (!saved) return setGoalError('No se pudo guardar la meta. Intenta de nuevo.');
         setEditingGoals(false);
     };
 
@@ -114,6 +118,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                     <Metric kind="protein" label="Proteína" value={totals.proteinG} unit="g" goal={goals.proteinG} />
                 </div>
 
+                {goalError && <p className="notice notice--error" role="alert">{goalError}</p>}
                 {editingGoals ? (
                     <div className="goals-form">
                         <label>
@@ -180,7 +185,9 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                 {error && <p className="notice notice--error">{error}</p>}
             </form>
 
-            {meals.length > 0 ? (
+            {loadError ? (
+                <LoadError message={loadError} onRetry={reload} />
+            ) : meals.length > 0 ? (
                 <section className="rows">
                     <h2 className="rows__title">Comidas de {formatDayLabel(date).toLowerCase()}</h2>
                     <ul style={{ padding: 0 }}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LoadError from '../components/LoadError';
 import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -61,6 +62,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
     const [kcalInput, setKcalInput] = useState('');
     const [proteinInput, setProteinInput] = useState('');
     const [warning, setWarning] = useState('');
+    const [objectiveFailed, setObjectiveFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const [gymDays, setGymDays] = useState<number | null>(null);
     const [sleepGoal, setSleepGoal] = useState<number | null>(null);
     const [calculating, setCalculating] = useState(false);
@@ -81,7 +84,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
         let cancelled = false;
         (async () => {
             const result = await fetchObjective(profile.id);
-            if (cancelled || !result.success || !result.data) return;
+            if (cancelled) return;
+            setObjectiveFailed(!result.success);
+            if (!result.success || !result.data) return;
             const loaded = result.data;
             setObjective(loaded);
             setTargetInput(toInput(loaded.targetWeightKg));
@@ -93,7 +98,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
         return () => {
             cancelled = true;
         };
-    }, [profile.id]);
+    }, [profile.id, attempt]);
 
     useEffect(() => {
         void (async () => {
@@ -103,14 +108,18 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
     }, [profile.id]);
 
     const chooseGymDays = async (days: number) => {
+        const previous = gymDays;
         setGymDays(days);
         const result = await saveGymGoal(profile.id, days);
+        if (!result.success) setGymDays(previous);
         if (!result.success) setGoalsMessage({ text: result.error ?? 'No se pudo guardar.', isError: true });
     };
 
     const chooseSleepGoal = async (hours: number) => {
+        const previous = sleepGoal;
         setSleepGoal(hours);
         const result = await saveSleepGoal(profile.id, hours);
+        if (!result.success) setSleepGoal(previous);
         if (!result.success) setGoalsMessage({ text: result.error ?? 'No se pudo guardar.', isError: true });
     };
 
@@ -140,6 +149,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
     };
 
     const saveGoals = async () => {
+        // Sin haber leído el objetivo, guardar lo reemplazaría con campos vacíos.
+        if (objectiveFailed) return;
         setSavingGoals(true);
         const result = await saveObjective(profile.id, {
             ...draft(),
@@ -177,6 +188,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
         <div className="profile-grid">
             <section className="tile tile--lime profile-objective">
                 <h2 className="tile__title">Mi objetivo</h2>
+                {objectiveFailed && <LoadError message="No se pudo cargar tu objetivo." onRetry={() => setAttempt((value) => value + 1)} />}
                 <div className="segmented" role="group" aria-label="Objetivo de peso">
                     {GOAL_TYPES.map((option) => (
                         <button key={option.id} type="button" aria-pressed={objective.goalType === option.id} onClick={() => setObjective((prev) => ({ ...prev, goalType: option.id }))}>

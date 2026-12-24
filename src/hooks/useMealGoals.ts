@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchDailyGoals, saveDailyGoals } from '../services/goalService';
 import { loadJSON, saveJSON } from '../utils/storage';
 
-const STORAGE_KEY = 'mealGoals';
-
 export type MealGoals = {
     kcal: number | null;
     proteinG: number | null;
@@ -13,8 +11,12 @@ export const PROVISIONAL_GOALS: MealGoals = { kcal: 2700, proteinG: 120 };
 
 const EMPTY_GOALS: MealGoals = { kcal: null, proteinG: null };
 
+// Una copia local por cuenta: en un dispositivo compartido no se mezclan las metas.
+const storageKey = (userId?: string) => `mealGoals:${userId ?? 'anonimo'}`;
+
 export const useMealGoals = (userId?: string) => {
-    const [stored, setStored] = useState<MealGoals>(() => loadJSON<MealGoals>(STORAGE_KEY, EMPTY_GOALS));
+    const [state, setState] = useState(() => ({ owner: userId, value: loadJSON<MealGoals>(storageKey(userId), EMPTY_GOALS) }));
+    const stored = state.owner === userId ? state.value : loadJSON<MealGoals>(storageKey(userId), EMPTY_GOALS);
     const isProvisional = stored.kcal === null && stored.proteinG === null;
     const goals = isProvisional ? PROVISIONAL_GOALS : stored;
 
@@ -24,24 +26,21 @@ export const useMealGoals = (userId?: string) => {
         (async () => {
             const result = await fetchDailyGoals(userId);
             if (cancelled || !result.success || !result.data) return;
-            const local = loadJSON<MealGoals>(STORAGE_KEY, EMPTY_GOALS);
-            const serverEmpty = result.data.kcal === null && result.data.proteinG === null;
-            if (serverEmpty && (local.kcal !== null || local.proteinG !== null)) {
-                await saveDailyGoals(userId, local.kcal, local.proteinG);
-                return;
-            }
-            setStored(result.data);
-            saveJSON(STORAGE_KEY, result.data);
+            setState({ owner: userId, value: result.data });
+            saveJSON(storageKey(userId), result.data);
         })();
         return () => {
             cancelled = true;
         };
     }, [userId]);
 
-    const saveGoals = useCallback((next: MealGoals) => {
-        setStored(next);
-        saveJSON(STORAGE_KEY, next);
-        if (userId) void saveDailyGoals(userId, next.kcal, next.proteinG);
+    const saveGoals = useCallback(async (next: MealGoals) => {
+        if (!userId) return false;
+        const result = await saveDailyGoals(userId, next.kcal, next.proteinG);
+        if (!result.success) return false;
+        setState({ owner: userId, value: next });
+        saveJSON(storageKey(userId), next);
+        return true;
     }, [userId]);
 
     return { goals, saveGoals, isProvisional };

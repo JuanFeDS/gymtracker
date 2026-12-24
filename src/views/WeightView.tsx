@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { WeightLog } from '../types';
 import ConfirmDialog from '../components/ConfirmDialog';
 import SetIcon from '../components/SetIcon';
+import LoadError from '../components/LoadError';
 import { formatDayLabel } from '../utils/date';
 
 interface WeightViewProps {
@@ -11,6 +12,8 @@ interface WeightViewProps {
     onSubmit: () => void;
     onDelete: (id: string) => void;
     loading?: boolean;
+    loadError?: string | null;
+    onRetry: () => void;
 }
 
 const CHART_POINTS = 30;
@@ -82,7 +85,7 @@ const WeightChart: React.FC<{ points: Array<{ date: string; weight: number }> }>
     );
 };
 
-const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSubmit, onDelete, loading = false }) => {
+const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSubmit, onDelete, loading = false, loadError = null, onRetry }) => {
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
     const latest = logs[0];
@@ -95,7 +98,9 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
         <div className="weight-grid">
             <section className="tile tile--lime weight-hero">
                 <div className="weight-hero__label">Último registro{latest ? ` · ${formatDayLabel(latest.date).toLowerCase()}` : ''}</div>
-                {latest ? (
+                {loadError ? (
+                    <LoadError message={loadError} onRetry={onRetry} />
+                ) : latest ? (
                     <>
                         <div className="weight-hero__value">{formatWeight(latest.weight)}<small>kg</small></div>
                         {delta !== null && (

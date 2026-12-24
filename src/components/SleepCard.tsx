@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchSleepGoal, fetchSleepLogs, saveSleepLog, type SleepLog } from '../services/sleepService';
 import { shiftLocalDate } from '../utils/date';
+import LoadError from './LoadError';
 
 interface SleepCardProps {
     userId: string;
@@ -37,6 +38,8 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
     const [quality, setQuality] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         let cancelled = false;
@@ -46,6 +49,7 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                 fetchSleepGoal(userId)
             ]);
             if (cancelled) return;
+            setLoadFailed(!result.success);
             setLogs(result.data ?? []);
             setGoal(goalHours);
             const last = (result.data ?? []).at(-1);
@@ -55,7 +59,7 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
         return () => {
             cancelled = true;
         };
-    }, [userId, today]);
+    }, [userId, today, attempt]);
 
     const target = goal ?? DEFAULT_GOAL;
     const todayLog = logs.find((log) => log.day === today) ?? null;
@@ -100,7 +104,9 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
             <div className="sleep-card__head">
                 <div>
                     <div className="tile__label">Sueño</div>
-                    {shown ? (
+                    {loadFailed ? (
+                        <LoadError message="No se pudo cargar tu sueño." onRetry={() => setAttempt((value) => value + 1)} />
+                    ) : shown ? (
                         <p className="sleep-card__big">
                             {formatHours(shown.hours)}
                             <small>{todayLog ? 'anoche' : 'última noche registrada'} · meta {formatHours(target)}</small>
@@ -109,7 +115,7 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                         <p className="sleep-card__big sleep-card__big--empty">Sin registros<small>meta {formatHours(target)}</small></p>
                     )}
                 </div>
-                {!editing && <button className="btn-main btn-main--accent sleep-card__cta" onClick={startEditing}>{todayLog ? 'Editar' : 'Registrar'}</button>}
+                {!editing && !loadFailed && <button className="btn-main btn-main--accent sleep-card__cta" onClick={startEditing}>{todayLog ? 'Editar' : 'Registrar'}</button>}
             </div>
 
             {editing ? (

@@ -5,6 +5,7 @@ import PulseCard, { type PulseRequest } from '../components/PulseCard';
 import Rings from '../components/Rings';
 import SleepCard from '../components/SleepCard';
 import SetIcon from '../components/SetIcon';
+import LoadError from '../components/LoadError';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { fetchMeals } from '../services/mealService';
 import { fetchDailyReports, type DailyReport } from '../services/reportService';
@@ -84,6 +85,8 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
     const [loading, setLoading] = useState(true);
     const [chartMetric, setChartMetric] = useState<ChartMetric>('kcal');
     const [reports, setReports] = useState<DailyReport[]>([]);
+    const [failed, setFailed] = useState({ meals: false, reports: false });
+    const [attempt, setAttempt] = useState(0);
     const [reportModal, setReportModal] = useState<'close' | 'plan' | null>(null);
     const { goals, isProvisional } = useMealGoals(userId);
 
@@ -93,24 +96,27 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
             const result = await fetchMeals(userId, shiftLocalDate(today, -(DAYS - 1)), today);
             if (!cancelled) {
                 setMeals(result.data ?? []);
+                setFailed((prev) => ({ ...prev, meals: !result.success }));
                 setLoading(false);
             }
         })();
         return () => {
             cancelled = true;
         };
-    }, [userId, today]);
+    }, [userId, today, attempt]);
 
     useEffect(() => {
         let cancelled = false;
         (async () => {
             const result = await fetchDailyReports(userId, [shiftLocalDate(today, -1), today]);
-            if (!cancelled) setReports(result.data ?? []);
+            if (cancelled) return;
+            setReports(result.data ?? []);
+            setFailed((prev) => ({ ...prev, reports: !result.success }));
         })();
         return () => {
             cancelled = true;
         };
-    }, [userId, today]);
+    }, [userId, today, attempt]);
 
     const todayReport = reports.find((report) => report.day === today) ?? null;
     const yesterdayReport = reports.find((report) => report.day === shiftLocalDate(today, -1)) ?? null;
@@ -140,6 +146,9 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
     return (
         <div className="bento">
             <div className="bento__col">
+                {(failed.meals || failed.reports) && (
+                    <LoadError message="No se pudieron cargar tus datos de hoy." onRetry={() => setAttempt((value) => value + 1)} />
+                )}
                 <section className="tile tile--ink">
                     <Rings kcal={totals.kcal} kcalGoal={goals.kcal} proteinG={totals.proteinG} proteinGoal={goals.proteinG} />
                     {isProvisional && (
@@ -203,7 +212,7 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
                     ) : (
                         <div className="empty empty--inline">
                             <SetIcon name="sin-comidas" size={48} />
-                            <p>{loading ? 'Cargando...' : 'Todavía no registras nada hoy.'}</p>
+                            <p>{loading ? 'Cargando...' : failed.meals ? 'Sin datos por ahora.' : 'Todavía no registras nada hoy.'}</p>
                         </div>
                     )}
                 </section>

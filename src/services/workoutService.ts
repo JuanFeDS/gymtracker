@@ -69,7 +69,7 @@ export async function createExercise(userId: string, name: string, muscleGroup: 
     return { success: true, data: { id: data.exercise_id as string, name: data.name as string, muscleGroup: (data.muscle_group as string | null) ?? muscleGroup } };
 }
 
-async function fetchSets(workoutIds: string[]): Promise<WorkoutSet[]> {
+async function fetchSets(workoutIds: string[]): Promise<WorkoutSet[] | null> {
     if (workoutIds.length === 0) return [];
     const { data, error } = await supabase
         .from('workout_sets')
@@ -79,7 +79,7 @@ async function fetchSets(workoutIds: string[]): Promise<WorkoutSet[]> {
         .order('logged_at', { ascending: true });
     if (error) {
         logError('Error al cargar las series:', error.message);
-        return [];
+        return null;
     }
     return (data ?? []).map(mapSet);
 }
@@ -97,6 +97,7 @@ export async function fetchActiveWorkout(userId: string): Promise<ServiceResult<
     const row = data?.[0];
     if (!row) return { success: true, data: null };
     const sets = await fetchSets([row.workout_id as string]);
+    if (!sets) return fail('No se pudo cargar tu entreno.');
     return { success: true, data: { id: row.workout_id as string, startedAt: row.started_at as string, endedAt: null, sets } };
 }
 
@@ -112,6 +113,7 @@ export async function fetchHistory(userId: string): Promise<ServiceResult<Workou
     if (error) return fail('No se pudo cargar el historial.', error.message);
     const rows = data ?? [];
     const sets = await fetchSets(rows.map((row) => row.workout_id as string));
+    if (!sets) return fail('No se pudo cargar el historial.');
     return {
         success: true,
         data: rows.map((row) => ({
@@ -135,6 +137,7 @@ export async function fetchWorkoutsSince(userId: string, sinceISO: string): Prom
     if (error) return fail('No se pudo cargar tu resumen.', error.message);
     const rows = data ?? [];
     const sets = await fetchSets(rows.map((row) => row.workout_id as string));
+    if (!sets) return fail('No se pudo cargar tu resumen.');
     return {
         success: true,
         data: rows.map((row) => ({

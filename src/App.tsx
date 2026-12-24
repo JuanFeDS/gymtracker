@@ -59,8 +59,10 @@ function App() {
     cancelPendingConfirmation,
     dismissWelcome
   } = useUserProfile();
-  const { logs: weightLogs, addLog, deleteLog: deleteWeightLog, loading: weightLoading } = useWeightLogs(profile?.id);
-  const [newWeight, setNewWeight] = useState('');
+  const { logs: weightLogs, addLog, deleteLog, reload: reloadWeights, loading: weightLoading, loadError: weightError } = useWeightLogs(profile?.id);
+  const [weightDraft, setWeightDraft] = useState({ owner: profile?.id, value: '' });
+  const newWeight = weightDraft.owner === profile?.id ? weightDraft.value : '';
+  const setNewWeight = (value: string) => setWeightDraft({ owner: profile?.id, value });
   const [pulseRequest, setPulseRequest] = useState(readPulseRequest);
 
   const clearPulseRequest = () => {
@@ -91,7 +93,7 @@ function App() {
   const headerCopy = useMemo(() => TAB_COPY[activeTab] ?? TAB_COPY.home, [activeTab]);
   const subtitle = profile ? `${headerCopy.subtitle} · ${profile.alias}` : headerCopy.subtitle;
 
-  const handleAddWeight = () => {
+  const handleAddWeight = async () => {
     if (!newWeight) {
       showToast('Ingresa un valor de peso', 'error');
       return;
@@ -101,9 +103,18 @@ function App() {
       showToast('Ingresa un peso válido (1-500 kg)', 'error');
       return;
     }
-    addLog(weightValue);
+    const result = await addLog(weightValue);
+    if (!result.success) {
+      showToast(result.error ?? 'No se pudo guardar el peso.', 'error');
+      return;
+    }
     setNewWeight('');
     showToast('Peso registrado exitosamente', 'success');
+  };
+
+  const handleDeleteWeight = async (id: string) => {
+    const result = await deleteLog(id);
+    if (!result.success) showToast(result.error ?? 'No se pudo eliminar el peso.', 'error');
   };
 
   useEffect(() => {
@@ -181,7 +192,9 @@ function App() {
               newValue={newWeight}
               onChange={setNewWeight}
               onSubmit={handleAddWeight}
-              onDelete={deleteWeightLog}
+              onDelete={handleDeleteWeight}
+              loadError={weightError}
+              onRetry={reloadWeights}
               loading={weightLoading}
             />
           )}
