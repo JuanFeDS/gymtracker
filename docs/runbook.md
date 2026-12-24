@@ -17,3 +17,20 @@ Responsable: quien mantiene el repositorio. Los avisos de fallo llegan por corre
 - Base de datos: migraciones en `supabase/migrations`.
 - Funciones: `supabase/functions`. Solo `send-notifications` va con `verify_jwt` apagado.
 - Android: `scripts/release-android.ps1` genera el paquete firmado que se sube a Play.
+
+## Cuánto se está usando
+
+En Supabase → SQL Editor. El cupo global es de 500 llamadas al día; Sentry avisa al llegar al 80 %.
+
+```sql
+select day, kind, sum(used) as llamadas, count(distinct user_id) as cuentas
+from public.ai_usage where day > current_date - 14 group by day, kind order by day desc, kind;
+
+select job, ran_at, sent, failed, last_failure_at from public.job_runs;
+```
+
+La latencia de las funciones está en Supabase → Edge Functions → Logs; una respuesta del modelo de más de 15 s llega además a Sentry.
+
+## Tipos de la base
+
+Después de cada migración, regenerar `src/types/database.ts` desde Supabase (API Docs → Tables → Generate types).
