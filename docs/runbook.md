@@ -11,6 +11,10 @@ Responsable: quien mantiene el repositorio. Los avisos de fallo llegan por corre
 | Error nuevo en Sentry | La app falló en el dispositivo de alguien | Reproducir con el mensaje; los informes no traen datos de la persona |
 | Alguien pide borrar su cuenta por correo | Solicitud de la página de borrado | Verificar que escribe desde el correo de la cuenta y borrarla en Supabase → Authentication (máximo 15 días hábiles) |
 
+## Si dejan de salir los avisos
+
+Sentry → Crons → `avisos` recibe una señal en cada corrida (cada 15 minutos) y manda correo si falta o si todos los envíos fallan.
+
 ## Desplegar
 
 Con la variable `PUBLISH_SERVER` en `true` (GitHub → Settings → Secrets and variables → Actions → Variables), cada `push` a `main` aplica las migraciones, publica las funciones y después la web. Necesita los secretos `SUPABASE_ACCESS_TOKEN` y `SUPABASE_DB_PASSWORD`. Sin la variable, el trabajo `server` sale como omitido y el servidor se publica a mano:

@@ -5,7 +5,7 @@ import { bearer, jsonResponse, preflight } from "../_shared/http.ts";
 import { createDelivery, hasCredentials, type Subscription } from "./delivery.ts";
 import { dailyPlan, DIMENSIONS, dueSlot, pickDimension } from "./schedule.ts";
 import { instantAt, localParts, safeZone } from "../_shared/time.ts";
-import { errorReporter } from "../_shared/report.ts";
+import { checkIn, errorReporter } from "../_shared/report.ts";
 
 const logError = errorReporter("send-notifications");
 
@@ -148,6 +148,7 @@ Deno.serve(async (req: Request) => {
     const ranAt = new Date().toISOString();
     const allFailed = stats.failed > 0 && sent === 0;
     await admin.from("job_runs").upsert({ job: "avisos", ran_at: ranAt, sent, failed: stats.failed, ...(allFailed && { last_failure_at: ranAt }) });
+    checkIn("avisos", "*/15 * * * *", hasCredentials() && !allFailed);
   }
   return jsonResponse({ sent, failed: stats.failed });
 });
