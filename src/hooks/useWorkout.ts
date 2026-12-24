@@ -16,6 +16,7 @@ import {
     type Workout,
     type WorkoutSet
 } from '../services/workoutService';
+import { asLocalSet, dropPendingSet, flushPendingSets, pendingSets, queueSet } from '../services/pendingSets';
 import { exerciseIdsOf, toDisplay, toKg, type Draft, type Unit } from '../utils/workout';
 import { loadJSON, saveJSON } from '../utils/storage';
 import { useRestTimer } from './useRestTimer';
@@ -40,7 +41,20 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
     const [drafts, setDrafts] = useState<Record<string, Draft>>({});
     const timer = useRestTimer(active !== null);
 
+    // Marca como enviadas las series que ya llegaron.
+    const sync = useCallback(async () => {
+        const sent = await flushPendingSets(userId);
+        if (sent.length > 0) setActive((current) => current && { ...current, sets: current.sets.map((set) => (sent.includes(set.id) ? { ...set, pending: false } : set)) });
+    }, [userId]);
+
+    useEffect(() => {
+        const onOnline = () => void sync();
+        window.addEventListener('online', onOnline);
+        return () => window.removeEventListener('online', onOnline);
+    }, [sync]);
+
     const loadAll = useCallback(async () => {
+        await flushPendingSets(userId);
         const since = new Date();
         since.setDate(since.getDate() - 7 * 9);
         const [exercises, current, past, weekly, goal] = await Promise.all([
@@ -54,8 +68,11 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         setGymGoal(goal);
         if (exercises.success && exercises.data) setCatalog(exercises.data);
         if (current.success) {
-            setActive(current.data ?? null);
-            setExerciseIds(exerciseIdsOf(current.data?.sets ?? []));
+            const workout = current.data ?? null;
+            const waiting = pendingSets(userId).filter((set) => set.workoutId === workout?.id && !workout.sets.some((item) => item.id === set.id));
+            const sets = [...(workout?.sets ?? []), ...waiting.map(asLocalSet)];
+            setActive(workout && { ...workout, sets });
+            setExerciseIds(exerciseIdsOf(sets));
         }
         if (past.success && past.data) setHistory(past.data);
         // Sin saber si hay un entreno abierto no se ofrece empezar otro.
@@ -134,11 +151,20 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         savingSet.current = true;
         setSaving(true);
         const setNumber = Math.max(0, ...setsOf(exerciseId).map((set) => set.setNumber)) + 1;
-        const result = await addSet(userId, active.id, { id: crypto.randomUUID(), exerciseId, setNumber, reps, weightKg, rir: draft.rir });
+        const set = { id: crypto.randomUUID(), exerciseId, setNumber, reps, weightKg, rir: draft.rir, loggedAt: new Date().toISOString() };
+        const result = await addSet(userId, active.id, set);
         savingSet.current = false;
         setSaving(false);
-        const saved = result.data;
-        if (!result.success || !saved) return onNotify(result.error ?? 'No se pudo guardar.', 'error');
+        let saved = result.data;
+        if (result.offline) {
+            queueSet(userId, { ...set, workoutId: active.id });
+            saved = asLocalSet({ ...set, workoutId: active.id });
+            onNotify('Sin conexión: la serie queda en este teléfono y se envía sola.', 'success');
+        } else if (!result.success || !saved) {
+            return onNotify(result.error ?? 'No se pudo guardar.', 'error');
+        } else {
+            void sync();
+        }
         setActive((current) => current && { ...current, sets: [...current.sets, saved] });
         patchDraft(exerciseId, { rir: null });
         timer.startRest();
@@ -146,14 +172,23 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
 
     const removeSet = async (set: WorkoutSet) => {
         if (!active) return;
-        const result = await deleteSet(set.id);
-        if (!result.success) return onNotify(result.error ?? 'No se pudo borrar.', 'error');
+        if (set.pending) {
+            dropPendingSet(userId, set.id);
+        } else {
+            const result = await deleteSet(set.id);
+            if (!result.success) return onNotify(result.error ?? 'No se pudo borrar.', 'error');
+        }
         setActive((current) => current && { ...current, sets: current.sets.filter((item) => item.id !== set.id) });
     };
 
     const finish = async () => {
         if (!active) return;
         setBusy(true);
+        await sync();
+        if (pendingSets(userId).some((set) => set.workoutId === active.id)) {
+            setBusy(false);
+            return onNotify('Hay series sin enviar: reintenta con conexión o bórralas para terminar.', 'error');
+        }
         const result = await finishWorkout(active.id, active.sets.length > 0);
         setBusy(false);
         if (!result.success) return onNotify(result.error ?? 'No se pudo cerrar.', 'error');

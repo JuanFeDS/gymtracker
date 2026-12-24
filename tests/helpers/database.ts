@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-type Result = { data?: unknown; error?: unknown; count?: number };
+type Result = { data?: unknown; error?: unknown; count?: number; status?: number };
 type Call = { table: string; steps: Array<[string, unknown[]]> };
 
 // Imita el encadenado de supabase-js: cualquier filtro devuelve la misma consulta y al esperarla entrega lo preparado.

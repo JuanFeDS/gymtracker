@@ -53,10 +53,16 @@ test('una persona crea su cuenta, registra y la borra', async ({ page }) => {
     await page.getByLabel('Repeticiones').fill('10');
     await page.getByRole('button', { name: 'Guardar serie 1' }).click();
     await expect(page.getByRole('button', { name: 'Guardar serie 2' })).toBeEnabled();
+    // Sin internet la serie se queda en el teléfono y sale sola al volver la conexión.
+    await page.context().setOffline(true);
+    await page.getByRole('button', { name: 'Guardar serie 2' }).click();
+    await expect(page.getByText('sin enviar')).toBeVisible();
     await shot(page, '05-entreno');
+    await page.context().setOffline(false);
+    await expect(page.getByText('sin enviar')).toHaveCount(0);
     await page.getByRole('button', { name: 'Terminar' }).click();
     await page.getByRole('button', { name: 'Terminar' }).last().click();
-    await expect(page.getByText(/1 series/)).toBeVisible();
+    await expect(page.getByText(/2 series/)).toBeVisible();
 
     await tab(page, 'Perfil');
     await expect(page.getByRole('button', { name: 'Guardar metas' })).toBeEnabled();

@@ -26,7 +26,7 @@ const ExerciseCard: React.FC<ExerciseCardProps> = ({ name, icon, sets, draft, un
                     <li key={set.id}>
                         <span className="wk-sets__n">{index + 1}</span>
                         <span className="wk-sets__main">{toDisplay(set.weightKg, unit)} {unit} × {set.reps}</span>
-                        <span className="wk-sets__rir">{set.rir !== null ? `RIR ${set.rir}` : ''}</span>
+                        <span className="wk-sets__rir">{set.pending ? 'sin enviar' : set.rir !== null ? `RIR ${set.rir}` : ''}</span>
                         <button className="btn-text btn-text--muted" aria-label="Borrar serie" onClick={() => onRemove(set)}>✕</button>
                     </li>
                 ))}

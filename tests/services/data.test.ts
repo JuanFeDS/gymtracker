@@ -83,13 +83,21 @@ describe('entreno', () => {
         expect(db.used('workout_sets', 'range')).toEqual([[0, 999], [1000, 1999]]);
     });
 
+    it('distingue una serie repetida de una sin conexión', async () => {
+        const input = { id: 's9', exerciseId: 'e', setNumber: 1, reps: 8, weightKg: 60, rir: null, loggedAt: '2026-01-01T00:00:00Z' };
+        db.answer('workout_sets', { error: { code: '23505', message: 'duplicada' } });
+        expect((await workouts.addSet('a', 'w', input)).success).toBe(true);
+        db.answer('workout_sets', { error: { message: 'Failed to fetch' }, status: 0 });
+        expect((await workouts.addSet('a', 'w', input)).offline).toBe(true);
+    });
+
     it('crea, registra y cierra', async () => {
         db.answer('exercises', { data: { exercise_id: 'e', name: 'Remo', muscle_group: null } });
         expect((await workouts.createExercise('a', ' Remo ', 'Espalda')).data?.muscleGroup).toBe('Espalda');
         db.answer('workouts', { data: workout });
         expect((await workouts.startWorkout('a')).success).toBe(true);
         db.answer('workout_sets', { data: set });
-        expect((await workouts.addSet('a', 'w', { id: 's9', exerciseId: 'e', setNumber: 1, reps: 8, weightKg: 60, rir: null })).success).toBe(true);
+        expect((await workouts.addSet('a', 'w', { id: 's9', exerciseId: 'e', setNumber: 1, reps: 8, weightKg: 60, rir: null, loggedAt: '2026-01-01T00:00:00Z' })).success).toBe(true);
         expect((await workouts.deleteSet('s')).success).toBe(true);
         expect((await workouts.finishWorkout('w', false)).success).toBe(true);
         expect(db.used('workouts', 'update')[0][0]).toHaveProperty('deleted_at');

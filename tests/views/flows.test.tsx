@@ -53,7 +53,7 @@ describe('entreno', () => {
         await user.type(await screen.findByLabelText('Peso (kg)'), '62,5');
         await user.type(screen.getByLabelText('Repeticiones'), '10');
         await user.click(screen.getByRole('button', { name: 'Guardar serie 2' }));
-        expect(workout.addSet).toHaveBeenCalledWith('ana', 'w1', { id: expect.any(String), exerciseId: 'e1', setNumber: 2, reps: 10, weightKg: 62.5, rir: null });
+        expect(workout.addSet).toHaveBeenCalledWith('ana', 'w1', { id: expect.any(String), exerciseId: 'e1', setNumber: 2, reps: 10, weightKg: 62.5, rir: null, loggedAt: expect.any(String) });
         await screen.findByRole('button', { name: 'Guardar serie 3' });
     });
 });
@@ -141,6 +141,51 @@ describe('entreno en curso', () => {
         expect(workout.saveGymGoal).toHaveBeenCalledWith('ana', 4);
         expect(notify).toHaveBeenCalledWith('sin red', 'error');
         screen.getByText('3', { selector: '.wk-goal strong' });
+    });
+});
+
+describe('entreno sin internet', () => {
+    const offline = { success: false, offline: true, error: 'Sin conexión.' };
+
+    it('guarda la serie en el teléfono, no deja terminar y la envía al volver la conexión', async () => {
+        workout.fetchActiveWorkout.mockResolvedValue({ success: true, data: { id: 'w1', startedAt: new Date().toISOString(), endedAt: null, sets: [] } });
+        workout.fetchExercises.mockResolvedValue({ success: true, data: [{ id: 'e1', name: 'Sentadilla', muscleGroup: 'Cuádriceps' }] });
+        workout.fetchLastSet.mockResolvedValue(null);
+        workout.addSet.mockReset().mockResolvedValue(offline);
+        workout.finishWorkout.mockReset().mockResolvedValue({ success: true });
+        const notify = vi.fn();
+        const user = userEvent.setup();
+        render(<WorkoutView userId="ana" onNotify={notify} />);
+        await user.click(await screen.findByRole('button', { name: /ejercicio/i }));
+        await user.click(screen.getByRole('button', { name: /Sentadilla/ }));
+        await user.type(await screen.findByLabelText('Peso (kg)'), '60');
+        await user.type(screen.getByLabelText('Repeticiones'), '8');
+        await user.click(screen.getByRole('button', { name: 'Guardar serie 1' }));
+        await screen.findByText('sin enviar');
+
+        await user.click(screen.getByRole('button', { name: 'Terminar' }));
+        await user.click(screen.getAllByRole('button', { name: 'Terminar' }).at(-1)!);
+        expect(workout.finishWorkout).not.toHaveBeenCalled();
+        expect(notify).toHaveBeenCalledWith('Hay series sin enviar: reintenta con conexión o bórralas para terminar.', 'error');
+
+        // La conexión vuelve pero el servidor falla: la serie no se pierde ni se puede terminar.
+        workout.addSet.mockResolvedValue({ success: false, error: 'sesión vencida' });
+        await act(async () => {
+            window.dispatchEvent(new Event('online'));
+        });
+        await user.click(screen.getByRole('button', { name: 'Terminar' }));
+        await user.click(screen.getAllByRole('button', { name: 'Terminar' }).at(-1)!);
+        expect(workout.finishWorkout).not.toHaveBeenCalled();
+        expect(localStorage.getItem('pendingSets:ana')).toContain('e1');
+        screen.getByText('sin enviar');
+
+        workout.addSet.mockResolvedValue({ success: true });
+        await act(async () => {
+            window.dispatchEvent(new Event('online'));
+        });
+        expect(screen.queryByText('sin enviar')).toBeNull();
+        expect(workout.addSet.mock.calls.at(-1)![2].id).toBe(workout.addSet.mock.calls[0][2].id);
+        expect(localStorage.getItem('pendingSets:ana')).toBeNull();
     });
 });
 

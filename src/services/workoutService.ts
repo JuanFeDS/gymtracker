@@ -19,7 +19,11 @@ export type WorkoutSet = {
     weightKg: number;
     rir: number | null;
     loggedAt: string;
+    // Guardada en el teléfono y todavía sin enviar.
+    pending?: boolean;
 };
+
+export type NewSet = { id: string; exerciseId: string; setNumber: number; reps: number; weightKg: number; rir: number | null; loggedAt: string };
 
 export type Workout = {
     id: string;
@@ -176,9 +180,9 @@ export async function finishWorkout(workoutId: string, hasSets: boolean): Promis
 export async function addSet(
     userId: string,
     workoutId: string,
-    input: { id: string; exerciseId: string; setNumber: number; reps: number; weightKg: number; rir: number | null }
-): Promise<ServiceResult<WorkoutSet>> {
-    const { data, error } = await supabase
+    input: NewSet
+): Promise<ServiceResult<WorkoutSet> & { offline?: boolean }> {
+    const { data, error, status } = await supabase
         .from('workout_sets')
         .insert({
             // El id lo pone el dispositivo: reenviar la misma serie no la duplica.
@@ -189,10 +193,15 @@ export async function addSet(
             set_number: input.setNumber,
             reps: input.reps,
             weight_kg: input.weightKg,
-            rir: input.rir
+            rir: input.rir,
+            logged_at: input.loggedAt
         })
         .select(SET_COLUMNS)
         .single();
+    // La serie ya había llegado y se perdió la respuesta: reenviarla cuenta como guardada.
+    if (error?.code === '23505') return { success: true, data: { ...input, workoutId } };
+    // Estado 0: la petición no llegó al servidor.
+    if (error && status === 0) return { success: false, offline: true, error: 'Sin conexión.' };
     if (error || !data) return fail('No se pudo guardar la serie.', error?.message);
     return { success: true, data: mapSet(data) };
 }
