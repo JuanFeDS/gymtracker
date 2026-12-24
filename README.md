@@ -28,6 +28,8 @@ npm run lint
 npm run build
 ```
 
+Las pruebas viven en `tests/` con la misma estructura del código (`src/` y `supabase/functions/`). `npm test -- --coverage` falla si la cobertura baja del mínimo de `vitest.config.ts`; CI lo exige antes de publicar.
+
 La app Android necesita además JDK 21, el SDK de Android y `android/app/google-services.json`.
 
 ## Más

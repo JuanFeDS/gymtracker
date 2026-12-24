@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Meal } from '../src/types';
-import { formatDayLabel, shiftLocalDate, toLocalDateString } from '../src/utils/date';
-import { findMealPatterns, normalizeMealText, rankPatterns } from '../src/utils/mealPatterns';
-import { scrub, stripQuery } from '../src/services/errorReporting';
-import { functionErrorMessage } from '../src/services/functionError';
-import { isStrongPassword } from '../src/services/authService';
+import type { Meal } from '../../src/types';
+import { formatDayLabel, shiftLocalDate, toLocalDateString } from '../../src/utils/date';
+import { findMealPatterns, normalizeMealText, rankPatterns } from '../../src/utils/mealPatterns';
+import { scrub, stripQuery } from '../../src/services/errorReporting';
+import { functionErrorMessage } from '../../src/services/functionError';
+import { isStrongPassword } from '../../src/services/authService';
 
 const meal = (description: string, extra: Partial<Meal> = {}): Meal => ({
     id: description, date: '2026-12-01', time: '08:00', moment: 'desayuno', description, kcal: 300, proteinG: 20, isEstimated: true, ...extra

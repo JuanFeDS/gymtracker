@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { instantAt, localParts, safeZone } from '../supabase/functions/send-notifications/time';
+import { instantAt, localParts, safeZone } from '../../../../supabase/functions/send-notifications/time';
 
 describe('hora local', () => {
     it('ida y vuelta en zonas con y sin horario de verano', () => {

@@ -5,15 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const weights = { fetch: vi.fn(), add: vi.fn(), remove: vi.fn() };
 const goals = { fetch: vi.fn(), save: vi.fn() };
 const meals = { fetch: vi.fn(), add: vi.fn(), estimate: vi.fn() };
-vi.mock('../src/services/weightService', () => ({ fetchWeightLogs: weights.fetch, addRemoteWeightLog: weights.add, deleteRemoteWeightLog: weights.remove }));
-vi.mock('../src/services/goalService', () => ({ fetchDailyGoals: goals.fetch, saveDailyGoals: goals.save }));
-vi.mock('../src/services/mealService', () => ({
+vi.mock('../../src/services/weightService', () => ({ fetchWeightLogs: weights.fetch, addRemoteWeightLog: weights.add, deleteRemoteWeightLog: weights.remove }));
+vi.mock('../../src/services/goalService', () => ({ fetchDailyGoals: goals.fetch, saveDailyGoals: goals.save }));
+vi.mock('../../src/services/mealService', () => ({
     fetchMeals: meals.fetch, addRemoteMeal: meals.add, estimateMeal: meals.estimate, correctRemoteMeal: vi.fn(), deleteRemoteMeal: vi.fn()
 }));
 
-const { useWeightLogs } = await import('../src/hooks/useWeightLogs');
-const { useMealGoals, PROVISIONAL_GOALS } = await import('../src/hooks/useMealGoals');
-const { useMeals } = await import('../src/hooks/useMeals');
+const { useWeightLogs } = await import('../../src/hooks/useWeightLogs');
+const { useMealGoals, PROVISIONAL_GOALS } = await import('../../src/hooks/useMealGoals');
+const { useMeals } = await import('../../src/hooks/useMeals');
 
 beforeEach(() => {
     [weights, goals, meals].forEach((group) => Object.values(group).forEach((mock) => mock.mockReset()));

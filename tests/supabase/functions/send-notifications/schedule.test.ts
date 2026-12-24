@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyPlan, dayPart, DIMENSIONS, dueSlot, pickDimension } from '../supabase/functions/send-notifications/schedule';
+import { dailyPlan, dayPart, DIMENSIONS, dueSlot, pickDimension } from '../../../../supabase/functions/send-notifications/schedule';
 
 describe('dailyPlan', () => {
     it('programa 3 preguntas entre las 8 y las 21, separadas al menos 3 horas', () => {

@@ -9,15 +9,15 @@ const workout = {
 };
 const sleep = { fetchSleepGoal: vi.fn(), fetchSleepLogs: vi.fn(), saveSleepLog: vi.fn() };
 const pulse = { fetchChecks: vi.fn(), saveCheck: vi.fn() };
-vi.mock('../src/services/workoutService', () => workout);
-vi.mock('../src/services/sleepService', () => sleep);
-vi.mock('../src/services/goalService', () => ({ fetchObjective: vi.fn().mockResolvedValue({ success: false }) }));
-vi.mock('../src/services/wellbeingService', async (original) => ({ ...(await original<object>()), ...pulse }));
+vi.mock('../../src/services/workoutService', () => workout);
+vi.mock('../../src/services/sleepService', () => sleep);
+vi.mock('../../src/services/goalService', () => ({ fetchObjective: vi.fn().mockResolvedValue({ success: false }) }));
+vi.mock('../../src/services/wellbeingService', async (original) => ({ ...(await original<object>()), ...pulse }));
 
-const { default: WorkoutView } = await import('../src/views/WorkoutView');
-const { default: SleepCard } = await import('../src/components/SleepCard');
-const { default: PulseCard } = await import('../src/components/PulseCard');
-const { default: Modal } = await import('../src/components/Modal');
+const { default: WorkoutView } = await import('../../src/views/WorkoutView');
+const { default: SleepCard } = await import('../../src/components/SleepCard');
+const { default: PulseCard } = await import('../../src/components/PulseCard');
+const { default: Modal } = await import('../../src/components/Modal');
 
 beforeEach(() => {
     workout.fetchExercises.mockResolvedValue({ success: true, data: [{ id: 'e1', name: 'Sentadilla', muscleGroup: 'Piernas' }] });
