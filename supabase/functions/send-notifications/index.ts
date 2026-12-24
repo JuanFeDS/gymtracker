@@ -140,6 +140,18 @@ Deno.serve(async (req: Request) => {
 
   // Con el secreto del cron, {test: true} envía de una vez, sin horario ni sorteo, para probar con la app cerrada.
   const body = await req.json().catch(() => null);
+  // {pulse: "<dimensión>"} con el secreto del cron envía una pregunta real fuera de horario.
+  if (cronSecret && DIMENSIONS.includes(body?.pulse)) {
+    let sent = 0;
+    for (const userId of new Set(subscriptions.map((subscription) => subscription.user_id))) {
+      const promptId = await createPrompt(admin, userId, "pulso");
+      if (!promptId) continue;
+      const own = subscriptions.filter((subscription) => subscription.user_id === userId);
+      sent += await deliver(admin, own, { body: "Pulso rápido, 10 segundos", url: `./?pulso=${body.pulse}&p=${promptId}`, tag: "pulso" });
+    }
+    return jsonResponse({ sent });
+  }
+
   if (testUserId || body?.test === true) {
     const sent = await deliver(admin, subscriptions, { body: "Los avisos funcionan", url: "./", tag: "prueba" });
     return jsonResponse({ sent });
