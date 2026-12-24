@@ -12,14 +12,15 @@ permissions:
 
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  # Cortar a la mitad una migración o la publicación de funciones dejaría el servidor incompleto.
+  cancel-in-progress: false
 
 jobs:
   # Sin los permisos de la base en verde no se publica.
   database:
     uses: ./.github/workflows/database.yml
 
-  build:
+  checks:
     needs: database
     runs-on: ubuntu-latest
     steps:
@@ -47,6 +48,49 @@ jobs:
       - name: Audit
         run: npm audit --audit-level=high
 
+  # Solo cuando la variable PUBLISH_SERVER vale 'true'; mientras tanto aparece como omitido y el servidor se publica a mano.
+  server:
+    needs: checks
+    if: vars.PUBLISH_SERVER == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: iivsnzvmfpgfvumelxns
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 3.8.0
+
+      - name: Migrations
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase --yes db push
+
+      - name: Functions
+        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+
+  build:
+    needs: [checks, server]
+    if: ${{ !failure() && !cancelled() && needs.checks.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
       - name: Build
         run: npm run build
         env:
@@ -62,6 +106,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ !failure() && !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

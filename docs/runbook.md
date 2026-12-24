@@ -13,6 +13,8 @@ Responsable: quien mantiene el repositorio. Los avisos de fallo llegan por corre
 
 ## Desplegar
 
+Con la variable `PUBLISH_SERVER` en `true` (GitHub → Settings → Secrets and variables → Actions → Variables), cada `push` a `main` aplica las migraciones, publica las funciones y después la web. Necesita los secretos `SUPABASE_ACCESS_TOKEN` y `SUPABASE_DB_PASSWORD`. Sin la variable, el trabajo `server` sale como omitido y el servidor se publica a mano:
+
 - Web: cada push a `main` corre permisos de la base, lint, tipos, pruebas, auditoría y build.
 - Base de datos: migraciones en `supabase/migrations`.
 - Funciones: `supabase/functions`. Solo `send-notifications` va con `verify_jwt` apagado.
