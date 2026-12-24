@@ -138,7 +138,9 @@ Deno.serve(async (req: Request) => {
   }
   const subscriptions = (rows ?? []) as Subscription[];
 
-  if (testUserId) {
+  // Con el secreto del cron, {test: true} envía de una vez, sin horario ni sorteo, para probar con la app cerrada.
+  const body = await req.json().catch(() => null);
+  if (testUserId || body?.test === true) {
     const sent = await deliver(admin, subscriptions, { body: "Los avisos funcionan", url: "./", tag: "prueba" });
     return jsonResponse({ sent });
   }
