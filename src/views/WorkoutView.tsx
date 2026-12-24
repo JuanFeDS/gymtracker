@@ -80,6 +80,7 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                             sets={workout.setsOf(exerciseId)}
                             draft={workout.draftFor(exerciseId)}
                             unit={unit}
+                            saving={workout.saving}
                             onDraft={(changes) => workout.patchDraft(exerciseId, changes)}
                             onSave={() => workout.saveSet(exerciseId)}
                             onRemove={workout.removeSet}

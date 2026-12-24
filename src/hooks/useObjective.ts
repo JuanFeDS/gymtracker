@@ -16,6 +16,7 @@ export function useObjective(userId: string) {
     const [fields, setFields] = useState<ObjectiveFields>(EMPTY_FIELDS);
     const [warning, setWarning] = useState('');
     const [loadFailed, setLoadFailed] = useState(false);
+    const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [calculating, setCalculating] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -27,15 +28,17 @@ export function useObjective(userId: string) {
             const result = await fetchObjective(userId);
             if (cancelled) return;
             setLoadFailed(!result.success);
-            if (!result.success || !result.data) return;
-            const loaded = result.data;
-            setObjective(loaded);
+            if (!result.success) return;
+            setLoaded(true);
+            if (!result.data) return;
+            const stored = result.data;
+            setObjective(stored);
             setFields({
-                target: toInput(loaded.targetWeightKg),
-                height: toInput(loaded.heightCm),
-                birth: toInput(loaded.birthYear),
-                kcal: toInput(loaded.goalKcal),
-                protein: toInput(loaded.goalProteinG)
+                target: toInput(stored.targetWeightKg),
+                height: toInput(stored.heightCm),
+                birth: toInput(stored.birthYear),
+                kcal: toInput(stored.goalKcal),
+                protein: toInput(stored.goalProteinG)
             });
         })();
         return () => {
@@ -70,7 +73,7 @@ export function useObjective(userId: string) {
 
     const save = async () => {
         // Sin haber leído el objetivo, guardar lo reemplazaría con campos vacíos.
-        if (loadFailed) return;
+        if (!loaded) return;
         setSaving(true);
         const result = await saveObjective(userId, { ...draft(), goalKcal: fromInput(fields.kcal), goalProteinG: fromInput(fields.protein) });
         setSaving(false);
@@ -82,6 +85,7 @@ export function useObjective(userId: string) {
         fields,
         warning,
         loadFailed,
+        loaded,
         calculating,
         saving,
         message,

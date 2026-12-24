@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     addSet,
     createExercise,
@@ -32,6 +32,9 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
     const [loading, setLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [saving, setSaving] = useState(false);
+    // El estado no alcanza a frenar un segundo toque antes de volver a dibujar.
+    const savingSet = useRef(false);
     const [unit, setUnit] = useState<Unit>(() => loadJSON<Unit>(UNIT_KEY, 'kg'));
     const [exerciseIds, setExerciseIds] = useState<string[]>([]);
     const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -121,16 +124,22 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
     };
 
     const saveSet = async (exerciseId: string) => {
-        if (!active) return;
+        if (!active || savingSet.current) return;
         const draft = draftFor(exerciseId);
         const weightKg = toKg(draft.weight, unit);
         const reps = Number(draft.reps);
         if (weightKg === null || !Number.isInteger(reps) || reps < 1 || reps > 200) {
             return onNotify('Revisa el peso y las repeticiones.', 'error');
         }
-        const result = await addSet(userId, active.id, { exerciseId, setNumber: setsOf(exerciseId).length + 1, reps, weightKg, rir: draft.rir });
-        if (!result.success || !result.data) return onNotify(result.error ?? 'No se pudo guardar.', 'error');
-        setActive({ ...active, sets: [...active.sets, result.data] });
+        savingSet.current = true;
+        setSaving(true);
+        const setNumber = Math.max(0, ...setsOf(exerciseId).map((set) => set.setNumber)) + 1;
+        const result = await addSet(userId, active.id, { id: crypto.randomUUID(), exerciseId, setNumber, reps, weightKg, rir: draft.rir });
+        savingSet.current = false;
+        setSaving(false);
+        const saved = result.data;
+        if (!result.success || !saved) return onNotify(result.error ?? 'No se pudo guardar.', 'error');
+        setActive((current) => current && { ...current, sets: [...current.sets, saved] });
         patchDraft(exerciseId, { rir: null });
         timer.startRest();
     };
@@ -139,7 +148,7 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         if (!active) return;
         const result = await deleteSet(set.id);
         if (!result.success) return onNotify(result.error ?? 'No se pudo borrar.', 'error');
-        setActive({ ...active, sets: active.sets.filter((item) => item.id !== set.id) });
+        setActive((current) => current && { ...current, sets: current.sets.filter((item) => item.id !== set.id) });
     };
 
     const finish = async () => {
@@ -157,7 +166,7 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
     };
 
     return {
-        catalog, active, history, recent, gymGoal, loading, loadFailed, busy, unit, exerciseIds, timer,
+        catalog, active, history, recent, gymGoal, loading, loadFailed, busy, saving, unit, exerciseIds, timer,
         retry, changeUnit, changeGoal, setsOf, draftFor, patchDraft, begin, addExercise, createAndAdd, saveSet, removeSet, finish
     };
 }

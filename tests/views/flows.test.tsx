@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -53,7 +53,7 @@ describe('entreno', () => {
         await user.type(await screen.findByLabelText('Peso (kg)'), '62,5');
         await user.type(screen.getByLabelText('Repeticiones'), '10');
         await user.click(screen.getByRole('button', { name: 'Guardar serie 2' }));
-        expect(workout.addSet).toHaveBeenCalledWith('ana', 'w1', { exerciseId: 'e1', setNumber: 2, reps: 10, weightKg: 62.5, rir: null });
+        expect(workout.addSet).toHaveBeenCalledWith('ana', 'w1', { id: expect.any(String), exerciseId: 'e1', setNumber: 2, reps: 10, weightKg: 62.5, rir: null });
         await screen.findByRole('button', { name: 'Guardar serie 3' });
     });
 });
@@ -79,6 +79,23 @@ describe('entreno en curso', () => {
         await user.click(screen.getAllByRole('button', { name: 'Terminar' }).at(-1)!);
         expect(workout.finishWorkout).toHaveBeenCalledWith('w1', false);
         expect(notify).toHaveBeenCalledWith('Entreno vacío descartado.', 'success');
+    });
+
+    it('dos toques guardan una sola serie, numerada después de la mayor', async () => {
+        workout.fetchActiveWorkout.mockResolvedValue({ success: true, data: { ...open, sets: [{ ...set, setNumber: 3 }] } });
+        let finish: (value: unknown) => void = () => undefined;
+        workout.addSet.mockReset().mockReturnValue(new Promise((resolve) => (finish = resolve)));
+        const user = userEvent.setup();
+        render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
+        await user.type(await screen.findByLabelText('Peso (kg)'), '60');
+        await user.type(screen.getByLabelText('Repeticiones'), '8');
+        const save = screen.getByRole('button', { name: 'Guardar serie 2' });
+        fireEvent.click(save);
+        fireEvent.click(save);
+        expect(workout.addSet).toHaveBeenCalledTimes(1);
+        expect(workout.addSet.mock.calls[0][2].setNumber).toBe(4);
+        await act(async () => finish({ success: true, data: { ...set, id: 's2', setNumber: 4 } }));
+        screen.getByRole('button', { name: 'Guardar serie 3' });
     });
 
     it('avisa si la serie no es válida y deja elegir el descanso', async () => {

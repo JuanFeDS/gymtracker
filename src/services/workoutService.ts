@@ -192,11 +192,13 @@ export async function finishWorkout(workoutId: string, hasSets: boolean): Promis
 export async function addSet(
     userId: string,
     workoutId: string,
-    input: { exerciseId: string; setNumber: number; reps: number; weightKg: number; rir: number | null }
+    input: { id: string; exerciseId: string; setNumber: number; reps: number; weightKg: number; rir: number | null }
 ): Promise<ServiceResult<WorkoutSet>> {
     const { data, error } = await supabase
         .from('workout_sets')
         .insert({
+            // El id lo pone el dispositivo: reenviar la misma serie no la duplica.
+            set_id: input.id,
             user_id: userId,
             workout_id: workoutId,
             exercise_id: input.exerciseId,

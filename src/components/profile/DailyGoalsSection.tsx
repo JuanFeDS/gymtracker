@@ -17,7 +17,7 @@ const DailyGoalsSection: React.FC<{ goals: ReturnType<typeof useObjective> }> = 
         {goals.warning && <p className="goals-tile__warn">{goals.warning}</p>}
         <p className="goals-tile__note">Es una orientación, no consejo médico.</p>
         {goals.message && <p className={goals.message.isError ? 'notice notice--error' : 'goals-tile__ok'}>{goals.message.text}</p>}
-        <button className="btn-main btn-main--accent" disabled={goals.saving} onClick={goals.save}>
+        <button className="btn-main btn-main--accent" disabled={goals.saving || !goals.loaded} onClick={goals.save}>
             {goals.saving ? 'Guardando...' : 'Guardar metas'}
         </button>
     </section>

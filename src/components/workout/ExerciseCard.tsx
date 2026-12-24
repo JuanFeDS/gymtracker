@@ -11,12 +11,13 @@ interface ExerciseCardProps {
     sets: WorkoutSet[];
     draft: Draft;
     unit: Unit;
+    saving: boolean;
     onDraft: (changes: Partial<Draft>) => void;
     onSave: () => void;
     onRemove: (set: WorkoutSet) => void;
 }
 
-const ExerciseCard: React.FC<ExerciseCardProps> = ({ name, icon, sets, draft, unit, onDraft, onSave, onRemove }) => (
+const ExerciseCard: React.FC<ExerciseCardProps> = ({ name, icon, sets, draft, unit, saving, onDraft, onSave, onRemove }) => (
     <section className="tile tile--surface wk-exercise">
         <h2 className="wk-exercise__name"><SetIcon name={icon} size={44} />{name}</h2>
         {sets.length > 0 && (
@@ -46,7 +47,7 @@ const ExerciseCard: React.FC<ExerciseCardProps> = ({ name, icon, sets, draft, un
             <Segmented label="RIR" options={RIR_OPTIONS} value={draft.rir} format={(value) => (value === 4 ? '4+' : value)}
                 onChange={(value) => onDraft({ rir: draft.rir === value ? null : value })} />
         </div>
-        <button className="btn-main" onClick={onSave}>Guardar serie {sets.length + 1}</button>
+        <button className="btn-main" disabled={saving} onClick={onSave}>Guardar serie {sets.length + 1}</button>
     </section>
 );
 
