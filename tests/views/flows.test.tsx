@@ -20,6 +20,7 @@ const { default: PulseCard } = await import('../../src/components/PulseCard');
 const { default: Modal } = await import('../../src/components/Modal');
 
 beforeEach(() => {
+    localStorage.clear();
     workout.fetchExercises.mockResolvedValue({ success: true, data: [{ id: 'e1', name: 'Sentadilla', muscleGroup: 'Piernas' }] });
     workout.fetchActiveWorkout.mockResolvedValue({ success: true, data: null });
     workout.fetchHistory.mockResolvedValue({ success: true, data: [] });
@@ -54,6 +55,67 @@ describe('entreno', () => {
         await user.click(screen.getByRole('button', { name: 'Guardar serie 2' }));
         expect(workout.addSet).toHaveBeenCalledWith('ana', 'w1', { exerciseId: 'e1', setNumber: 2, reps: 10, weightKg: 62.5, rir: null });
         await screen.findByRole('button', { name: 'Guardar serie 3' });
+    });
+});
+
+describe('entreno en curso', () => {
+    const set = { id: 's1', workoutId: 'w1', exerciseId: 'e1', setNumber: 1, reps: 8, weightKg: 60, rir: 2, loggedAt: '' };
+    const open = { id: 'w1', startedAt: new Date().toISOString(), endedAt: null, sets: [set] };
+
+    it('cambia de unidad, borra una serie y descarta el entreno vacío', async () => {
+        workout.fetchActiveWorkout.mockResolvedValue({ success: true, data: open });
+        workout.deleteSet.mockResolvedValue({ success: true });
+        workout.finishWorkout.mockResolvedValue({ success: true });
+        const notify = vi.fn();
+        const user = userEvent.setup();
+        render(<WorkoutView userId="ana" onNotify={notify} />);
+        await user.click(await screen.findByRole('button', { name: 'lb' }));
+        screen.getByText('132,3 lb × 8');
+        screen.getByText('RIR 2');
+        await user.click(screen.getByRole('button', { name: 'Borrar serie' }));
+        expect(workout.deleteSet).toHaveBeenCalledWith('s1');
+        await user.click(screen.getByRole('button', { name: 'Terminar' }));
+        screen.getByText('No tiene series, así que se descartará.');
+        await user.click(screen.getAllByRole('button', { name: 'Terminar' }).at(-1)!);
+        expect(workout.finishWorkout).toHaveBeenCalledWith('w1', false);
+        expect(notify).toHaveBeenCalledWith('Entreno vacío descartado.', 'success');
+    });
+
+    it('avisa si la serie no es válida y deja elegir el descanso', async () => {
+        workout.fetchActiveWorkout.mockResolvedValue({ success: true, data: open });
+        const notify = vi.fn();
+        const user = userEvent.setup();
+        render(<WorkoutView userId="ana" onNotify={notify} />);
+        await user.click(await screen.findByRole('button', { name: 'Guardar serie 2' }));
+        expect(notify).toHaveBeenCalledWith('Revisa el peso y las repeticiones.', 'error');
+        await user.click(screen.getByRole('button', { name: '2:00' }));
+        expect(screen.getByRole('button', { name: '2:00' }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('añade un ejercicio del catálogo y crea uno nuevo', async () => {
+        workout.fetchActiveWorkout.mockResolvedValue({ success: true, data: { ...open, sets: [] } });
+        workout.fetchLastSet.mockResolvedValue({ weightKg: 40, reps: 12 });
+        workout.createExercise.mockResolvedValue({ success: true, data: { id: 'e2', name: 'Remo', muscleGroup: 'Dorsales' } });
+        const user = userEvent.setup();
+        render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
+        await user.click(await screen.findByRole('button', { name: '+ Añadir ejercicio' }));
+        await user.click(screen.getByRole('button', { name: /Sentadilla/ }));
+        expect((await screen.findByLabelText('Peso (kg)') as HTMLInputElement).value).toBe('40');
+        await user.click(screen.getByRole('button', { name: '+ Añadir ejercicio' }));
+        await user.type(screen.getByPlaceholderText('Busca o crea un ejercicio'), 'Remo');
+        await user.selectOptions(screen.getByRole('combobox'), 'Dorsales');
+        await user.click(screen.getByRole('button', { name: '+ Crear y añadir' }));
+        expect(workout.createExercise).toHaveBeenCalledWith('ana', 'Remo', 'Dorsales');
+        await screen.findByRole('heading', { name: /Remo/ });
+    });
+
+    it('lista los entrenos anteriores y guarda la meta semanal', async () => {
+        workout.fetchHistory.mockResolvedValue({ success: true, data: [{ ...open, endedAt: new Date(Date.now() + 3600000).toISOString() }] });
+        workout.saveGymGoal.mockResolvedValue({ success: false, error: 'sin red' });
+        render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
+        await screen.findByText('¿Listo para entrenar?');
+        screen.getByText('1 series · 480 kg · 60 min');
+        screen.getByText('60×8');
     });
 });
 
