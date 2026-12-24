@@ -44,4 +44,6 @@ export default defineConfig(({ mode }) => ({
     })
   ],
   base: mode === 'app' ? '/' : '/gymtracker/',
+  // El repositorio es público: publicar los mapas no expone nada y deja legibles los errores en Sentry.
+  build: { sourcemap: mode !== 'app' },
 }))

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Meal } from '../src/types';
 import { formatDayLabel, shiftLocalDate, toLocalDateString } from '../src/utils/date';
 import { findMealPatterns, normalizeMealText, rankPatterns } from '../src/utils/mealPatterns';
-import { stripQuery } from '../src/services/errorReporting';
+import { scrub, stripQuery } from '../src/services/errorReporting';
 import { functionErrorMessage } from '../src/services/functionError';
 import { isStrongPassword } from '../src/services/authService';
 
@@ -48,7 +48,10 @@ describe('servicios puros', () => {
     });
 
     it('quita parámetros de las URL que se reportan', () => {
-        expect(stripQuery('https://a.b/c?pulso=animo&p=1')).toBe('https://a.b/c');
+        expect(stripQuery('GET https://a.b/c?user_id=eq.123&p=1')).toBe('GET https://a.b/c');
+        expect(stripQuery('¿Seguro que deseas salir?')).toBe('¿Seguro que deseas salir?');
+        expect(scrub({ spans: [{ description: 'GET /c?x=1', data: { 'http.query': 'x=1', url: './?pulso=animo' } }] }))
+            .toEqual({ spans: [{ description: 'GET /c', data: { url: './' } }] });
     });
 
     it('exige 8 caracteres con letras y números', () => {
