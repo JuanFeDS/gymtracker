@@ -19,7 +19,7 @@ export async function saveTimezone(userId: string): Promise<void> {
     if (error) logError('No se guardó la zona horaria:', error.message);
 }
 
-export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<UserProfile>> {
+export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<UserProfile> & { missing?: boolean }> {
     const { data: userData } = await supabase.auth.getUser();
     const email = userData.user?.email ?? '';
     const signupAlias = (userData.user?.user_metadata?.alias as string | undefined)?.trim();
@@ -37,7 +37,7 @@ export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<
     }
 
     if (!data) {
-        return { success: false, error: 'Usuario no encontrado.' };
+        return { success: false, missing: true, error: 'Usuario no encontrado.' };
     }
 
     if (!data.display_name && signupAlias) {

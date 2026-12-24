@@ -189,6 +189,31 @@ describe('entreno sin internet', () => {
     });
 });
 
+describe('abrir sin señal', () => {
+    const set = { id: 's1', workoutId: 'w1', exerciseId: 'e1', setNumber: 1, reps: 8, weightKg: 60, rir: null, loggedAt: '' };
+    const open = { id: 'w1', startedAt: new Date().toISOString(), endedAt: null, sets: [set] };
+    const catalog = [{ id: 'e1', name: 'Sentadilla', muscleGroup: 'Cuádriceps' }];
+
+    it('muestra el entreno guardado en el teléfono cuando la carga falla', async () => {
+        localStorage.setItem('offlineWorkout', JSON.stringify({ userId: 'ana', catalog, active: open }));
+        workout.fetchActiveWorkout.mockResolvedValue({ success: false, error: 'sin red' });
+        workout.fetchExercises.mockResolvedValue({ success: false, error: 'sin red' });
+        render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
+        expect(await screen.findByText('Sentadilla')).toBeTruthy();
+        expect(screen.queryByText('No se pudo cargar tu entreno.')).toBeNull();
+    });
+
+    it('deja descartar las series que el servidor rechazó', async () => {
+        localStorage.setItem('pendingSets:ana', JSON.stringify([{ ...set, id: 's9', workoutId: 'viejo', rejected: true }]));
+        workout.addSet.mockReset().mockResolvedValue({ success: false, rejected: true });
+        const user = userEvent.setup();
+        render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
+        await user.click(await screen.findByRole('button', { name: 'Descartarlas' }));
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(localStorage.getItem('pendingSets:ana')).toBeNull();
+    });
+});
+
 describe('sueño y pulso', () => {
     it('guarda la noche con las horas calculadas', async () => {
         const user = userEvent.setup();

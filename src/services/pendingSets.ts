@@ -1,7 +1,8 @@
 import { loadJSON, removeKey, saveJSON } from '../utils/storage';
 import { addSet, type NewSet, type WorkoutSet } from './workoutService';
 
-export type PendingSet = NewSet & { workoutId: string };
+// rejected: el servidor la rechazó por sus datos; la persona decide si la descarta.
+export type PendingSet = NewSet & { workoutId: string; rejected?: boolean };
 
 // Una cola por cuenta: en un teléfono compartido no se envían series con la sesión de otra persona.
 const keyOf = (userId: string) => `pendingSets:${userId}`;
@@ -12,6 +13,10 @@ const store = (userId: string, sets: PendingSet[]) => (sets.length > 0 ? saveJSO
 
 export const queueSet = (userId: string, set: PendingSet) => store(userId, [...pendingSets(userId), set]);
 export const dropPendingSet = (userId: string, setId: string) => store(userId, pendingSets(userId).filter((item) => item.id !== setId));
+
+const markRejected = (userId: string, setId: string) =>
+    store(userId, pendingSets(userId).map((item) => (item.id === setId ? { ...item, rejected: true } : item)));
+export const rejectedSets = (userId: string) => pendingSets(userId).filter((item) => item.rejected);
 
 export const asLocalSet = (set: PendingSet): WorkoutSet => ({ ...set, pending: true });
 
@@ -24,6 +29,7 @@ async function send(userId: string) {
         const result = await addSet(userId, workoutId, set);
         if (!result.success && result.offline) break;
         // Solo sale de la cola lo que llegó: un fallo pasajero (sesión vencida, servidor caído) no puede borrar series.
+        if (result.rejected) markRejected(userId, set.id);
         if (!result.success) continue;
         sent.push(set.id);
         dropPendingSet(userId, set.id);

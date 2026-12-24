@@ -10,7 +10,7 @@ import WorkoutHistory from '../components/workout/WorkoutHistory';
 import { muscleIconName } from '../components/muscleIcons';
 import { useWorkout } from '../hooks/useWorkout';
 import { fetchObjective } from '../services/goalService';
-import { formatClock, formatVolume, volumeOf, type Unit } from '../utils/workout';
+import { formatClock, formatVolume, toDisplay, volumeOf, type Unit } from '../utils/workout';
 
 interface WorkoutViewProps {
     userId: string;
@@ -47,6 +47,13 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
 
     return (
         <div className="wk">
+            {workout.rejected.length > 0 && (
+                <section className="tile" role="alert">
+                    <h2 className="tile__title">Series que no se pudieron guardar</h2>
+                    <p>{workout.rejected.map((set) => `${nameOf(set.exerciseId)}: ${set.reps} × ${toDisplay(set.weightKg, unit)} ${unit}`).join(' · ')}</p>
+                    <button type="button" className="btn-text" onClick={workout.discardRejected}>Descartarlas</button>
+                </section>
+            )}
             {active ? (
                 <>
                     <section className="tile tile--ink wk-head">

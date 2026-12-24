@@ -16,7 +16,8 @@ import {
     type Workout,
     type WorkoutSet
 } from '../services/workoutService';
-import { asLocalSet, dropPendingSet, flushPendingSets, pendingSets, queueSet } from '../services/pendingSets';
+import { asLocalSet, dropPendingSet, flushPendingSets, pendingSets, queueSet, rejectedSets } from '../services/pendingSets';
+import { cachedWorkout, saveWorkoutCache } from '../services/offlineCache';
 import { exerciseIdsOf, toDisplay, toKg, type Draft, type Unit } from '../utils/workout';
 import { loadJSON, saveJSON } from '../utils/storage';
 import { useRestTimer } from './useRestTimer';
@@ -40,21 +41,40 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
     const [exerciseIds, setExerciseIds] = useState<string[]>([]);
     const [drafts, setDrafts] = useState<Record<string, Draft>>({});
     const timer = useRestTimer(active !== null);
+    const [rejected, setRejected] = useState(() => rejectedSets(userId));
+    // Lo que se ve viene de la copia del teléfono: al volver la señal hay que recargar.
+    const stale = useRef(false);
 
     // Marca como enviadas las series que ya llegaron.
     const sync = useCallback(async () => {
         const sent = await flushPendingSets(userId);
+        setRejected(rejectedSets(userId));
         if (sent.length > 0) setActive((current) => current && { ...current, sets: current.sets.map((set) => (sent.includes(set.id) ? { ...set, pending: false } : set)) });
     }, [userId]);
 
-    useEffect(() => {
-        const onOnline = () => void sync();
-        window.addEventListener('online', onOnline);
-        return () => window.removeEventListener('online', onOnline);
-    }, [sync]);
+    const showWorkout = useCallback((workout: Workout | null) => {
+        const queued = pendingSets(userId).filter((set) => set.workoutId === workout?.id);
+        const known = (workout?.sets ?? []).map((set) => ({ ...set, pending: queued.some((item) => item.id === set.id) }));
+        const sets = [...known, ...queued.filter((set) => !known.some((item) => item.id === set.id)).map(asLocalSet)];
+        setActive(workout && { ...workout, sets });
+        setExerciseIds((previous) => [...new Set([...previous, ...exerciseIdsOf(sets)])]);
+    }, [userId]);
+
+    const restore = useCallback(() => {
+        const cached = cachedWorkout(userId);
+        if (!cached) return false;
+        stale.current = true;
+        setCatalog(cached.catalog);
+        showWorkout(cached.active);
+        setLoadFailed(false);
+        setLoading(false);
+        return true;
+    }, [userId, showWorkout]);
 
     const loadAll = useCallback(async () => {
+        if (!navigator.onLine && restore()) return;
         await flushPendingSets(userId);
+        setRejected(rejectedSets(userId));
         const since = new Date();
         since.setDate(since.getDate() - 7 * 9);
         const [exercises, current, past, weekly, goal] = await Promise.all([
@@ -64,21 +84,28 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
             fetchWorkoutsSince(userId, since.toISOString()),
             fetchGymGoal(userId)
         ]);
+        if ((!exercises.success || !current.success) && restore()) return;
+        stale.current = false;
         if (weekly.success && weekly.data) setRecent(weekly.data);
         setGymGoal(goal);
         if (exercises.success && exercises.data) setCatalog(exercises.data);
-        if (current.success) {
-            const workout = current.data ?? null;
-            const waiting = pendingSets(userId).filter((set) => set.workoutId === workout?.id && !workout.sets.some((item) => item.id === set.id));
-            const sets = [...(workout?.sets ?? []), ...waiting.map(asLocalSet)];
-            setActive(workout && { ...workout, sets });
-            setExerciseIds(exerciseIdsOf(sets));
-        }
+        if (current.success) showWorkout(current.data ?? null);
         if (past.success && past.data) setHistory(past.data);
         // Sin saber si hay un entreno abierto no se ofrece empezar otro.
-        setLoadFailed(!exercises.success || !current.success || !past.success || !weekly.success);
+        // Con un entreno abierto, que falle el historial no puede tapar la pantalla.
+        setLoadFailed(!exercises.success || !current.success || (!current.data && (!past.success || !weekly.success)));
         setLoading(false);
-    }, [userId]);
+    }, [userId, restore, showWorkout]);
+
+    useEffect(() => {
+        const onOnline = () => void sync().then(() => (stale.current ? loadAll() : undefined));
+        window.addEventListener('online', onOnline);
+        return () => window.removeEventListener('online', onOnline);
+    }, [sync, loadAll]);
+
+    useEffect(() => {
+        if (!loading && !loadFailed) saveWorkoutCache({ userId, catalog, active });
+    }, [userId, catalog, active, loading, loadFailed]);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -112,7 +139,7 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
 
     const prefill = async (exerciseId: string) => {
         const inWorkout = setsOf(exerciseId).at(-1);
-        const last = inWorkout ? { weightKg: inWorkout.weightKg, reps: inWorkout.reps } : await fetchLastSet(userId, exerciseId);
+        const last = inWorkout ? { weightKg: inWorkout.weightKg, reps: inWorkout.reps } : navigator.onLine ? await fetchLastSet(userId, exerciseId) : null;
         if (last) setDrafts((prev) => ({ ...prev, [exerciseId]: { weight: toDisplay(last.weightKg, unit), reps: String(last.reps), rir: null } }));
     };
 
@@ -152,7 +179,8 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         setSaving(true);
         const setNumber = Math.max(0, ...setsOf(exerciseId).map((set) => set.setNumber)) + 1;
         const set = { id: crypto.randomUUID(), exerciseId, setNumber, reps, weightKg, rir: draft.rir, loggedAt: new Date().toISOString() };
-        const result = await addSet(userId, active.id, set);
+        // Sin señal no se intenta: con la sesión vencida, Supabase tardaría medio minuto en rendirse.
+        const result = navigator.onLine ? await addSet(userId, active.id, set) : { success: false, offline: true, error: undefined, data: undefined };
         savingSet.current = false;
         setSaving(false);
         let saved = result.data;
@@ -174,11 +202,19 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
         if (!active) return;
         if (set.pending) {
             dropPendingSet(userId, set.id);
+            setRejected(rejectedSets(userId));
         } else {
             const result = await deleteSet(set.id);
             if (!result.success) return onNotify(result.error ?? 'No se pudo borrar.', 'error');
         }
         setActive((current) => current && { ...current, sets: current.sets.filter((item) => item.id !== set.id) });
+    };
+
+    const discardRejected = () => {
+        const ids = rejected.map((set) => set.id);
+        ids.forEach((id) => dropPendingSet(userId, id));
+        setRejected([]);
+        setActive((current) => current && { ...current, sets: current.sets.filter((set) => !ids.includes(set.id)) });
     };
 
     const finish = async () => {
@@ -201,7 +237,7 @@ export function useWorkout(userId: string, onNotify: (message: string, type: 'su
     };
 
     return {
-        catalog, active, history, recent, gymGoal, loading, loadFailed, busy, saving, unit, exerciseIds, timer,
+        catalog, active, history, recent, gymGoal, loading, loadFailed, busy, saving, unit, exerciseIds, timer, rejected, discardRejected,
         retry, changeUnit, changeGoal, setsOf, draftFor, patchDraft, begin, addExercise, createAndAdd, saveSet, removeSet, finish
     };
 }

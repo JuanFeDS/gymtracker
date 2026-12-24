@@ -6,8 +6,10 @@ import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
 import { initErrorReporting } from './services/errorReporting.ts'
 import { listenNativeTaps } from './services/nativePush.ts'
+import { registerServiceWorker } from './services/serviceWorker.ts'
 
 initErrorReporting()
+registerServiceWorker()
 listenNativeTaps()
 
 createRoot(document.getElementById('root')!).render(

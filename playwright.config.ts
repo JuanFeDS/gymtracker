@@ -1,5 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// La prueba crea y borra cuentas: solo contra un Supabase local. La variable de entorno manda sobre .env.
+if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(process.env.VITE_SUPABASE_URL ?? '')) {
+  throw new Error('El recorrido necesita VITE_SUPABASE_URL apuntando a un Supabase local.');
+}
+
 export default defineConfig({
     testDir: 'e2e',
     testMatch: '*.e2e.ts',
