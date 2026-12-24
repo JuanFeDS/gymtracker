@@ -24,6 +24,7 @@ Requiere Node 24 o superior. Crea `.env` con `VITE_SUPABASE_URL` y `VITE_SUPABAS
 npm ci
 npm run dev
 npm test
+npm run typecheck
 npm run lint
 npm run build
 ```
