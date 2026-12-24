@@ -8,6 +8,7 @@ const logError = errorReporter("send-notifications");
 const PUBLIC_KEY = "BH6S5KS9XyFUDmWja7v8Sz7wnmRG4FNWs4VAh1FS920iOgXdVDbQHV4C3HM1oJMyaZbncOYv6ljC2LAO5K27GiI";
 const CONTACT = "https://juanfeds.com/gymtracker/";
 const TTL_SECONDS = 3600;
+const TIMEOUT_MS = 10000;
 
 export interface Subscription {
   user_id: string;
@@ -73,6 +74,7 @@ async function androidSender(): Promise<Sender | null> {
     return async (subscription, notice) => {
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
         method: "POST",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         // Lleva bloque notification para que la muestre Android sin ejecutar la app.
         body: JSON.stringify({
@@ -83,7 +85,12 @@ async function androidSender(): Promise<Sender | null> {
             android: { priority: "HIGH", ttl: `${TTL_SECONDS}s`, notification: { channel_id: "avisos", tag: notice.tag } },
           },
         }),
-      });
+      // Un envío colgado o sin red no puede cortar los avisos de las demás personas.
+      }).catch((error: Error) => error.name);
+      if (typeof response === "string") {
+        logError("No se pudo enviar el aviso Android:", response);
+        return "failed";
+      }
       if (response.ok) return "sent";
       const detail = await response.text();
       if (detail.includes("UNREGISTERED")) return "gone";

@@ -2,6 +2,7 @@ import type { Meal, MealEstimate, MealInput, MealMoment } from '../types';
 import type { ServiceResult } from '../types/service';
 import { shiftLocalDate, toLocalDateString } from '../utils/date';
 import { supabase } from './supabaseClient';
+import type { Tables } from '../types/database';
 import { functionErrorMessage, statusOf } from './functionError';
 import { logError } from './errorReporting';
 import { fetchAllRows } from './pagination';
@@ -14,17 +15,19 @@ const toLocalTime = (date: Date) =>
 
 const startOfLocalDay = (dateString: string) => new Date(`${dateString}T00:00:00`).toISOString();
 
-const mapRowToMeal = (row: Record<string, unknown>): Meal => {
-    const eatenAt = new Date(row.eaten_at as string);
+type MealRow = Pick<Tables<'meals'>, 'meal_id' | 'eaten_at' | 'moment' | 'description' | 'kcal' | 'protein_g' | 'is_estimated'>;
+
+const mapRowToMeal = (row: MealRow): Meal => {
+    const eatenAt = new Date(row.eaten_at);
     return {
-        id: row.meal_id as string,
+        id: row.meal_id,
         date: toLocalDateString(eatenAt),
         time: toLocalTime(eatenAt),
         moment: row.moment as MealMoment,
-        description: row.description as string,
+        description: row.description,
         kcal: row.kcal === null ? null : Number(row.kcal),
         proteinG: row.protein_g === null ? null : Number(row.protein_g),
-        isEstimated: row.is_estimated as boolean
+        isEstimated: row.is_estimated
     };
 };
 

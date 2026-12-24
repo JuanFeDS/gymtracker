@@ -1,5 +1,6 @@
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
+import type { Tables } from '../types/database';
 import { logError } from './errorReporting';
 import { fetchAllRows } from './pagination';
 
@@ -31,15 +32,17 @@ const SET_COLUMNS = 'set_id, workout_id, exercise_id, set_number, reps, weight_k
 const WORKOUT_COLUMNS = 'workout_id, started_at, ended_at';
 const HISTORY_LIMIT = 15;
 
-const mapSet = (row: Record<string, unknown>): WorkoutSet => ({
-    id: row.set_id as string,
-    workoutId: row.workout_id as string,
-    exerciseId: row.exercise_id as string,
+type SetRow = Pick<Tables<'workout_sets'>, 'set_id' | 'workout_id' | 'exercise_id' | 'set_number' | 'reps' | 'weight_kg' | 'rir' | 'logged_at'>;
+
+const mapSet = (row: SetRow): WorkoutSet => ({
+    id: row.set_id,
+    workoutId: row.workout_id,
+    exerciseId: row.exercise_id,
     setNumber: Number(row.set_number),
     reps: Number(row.reps),
     weightKg: Number(row.weight_kg),
     rir: row.rir === null || row.rir === undefined ? null : Number(row.rir),
-    loggedAt: row.logged_at as string
+    loggedAt: row.logged_at
 });
 
 const fail = <T>(message: string, detail?: string): ServiceResult<T> => {
@@ -104,53 +107,34 @@ export async function fetchActiveWorkout(userId: string): Promise<ServiceResult<
     return { success: true, data: { id: row.workout_id as string, startedAt: row.started_at as string, endedAt: null, sets } };
 }
 
-export async function fetchHistory(userId: string): Promise<ServiceResult<Workout[]>> {
-    const { data, error } = await supabase
-        .from('workouts')
-        .select(WORKOUT_COLUMNS)
-        .eq('user_id', userId)
-        .not('ended_at', 'is', null)
-        .is('deleted_at', null)
-        .order('started_at', { ascending: false })
-        .limit(HISTORY_LIMIT);
-    if (error) return fail('No se pudo cargar el historial.', error.message);
+const finishedWorkouts = (userId: string) => supabase
+    .from('workouts')
+    .select(WORKOUT_COLUMNS)
+    .eq('user_id', userId)
+    .not('ended_at', 'is', null)
+    .is('deleted_at', null)
+    .order('started_at', { ascending: false });
+
+async function withSets(query: ReturnType<typeof finishedWorkouts>, message: string): Promise<ServiceResult<Workout[]>> {
+    const { data, error } = await query;
+    if (error) return fail(message, error.message);
     const rows = data ?? [];
-    const sets = await fetchSets(rows.map((row) => row.workout_id as string));
-    if (!sets) return fail('No se pudo cargar el historial.');
+    const sets = await fetchSets(rows.map((row) => row.workout_id));
+    if (!sets) return fail(message);
     return {
         success: true,
         data: rows.map((row) => ({
-            id: row.workout_id as string,
-            startedAt: row.started_at as string,
-            endedAt: row.ended_at as string,
+            id: row.workout_id,
+            startedAt: row.started_at,
+            endedAt: row.ended_at,
             sets: sets.filter((set) => set.workoutId === row.workout_id)
         }))
     };
 }
 
-export async function fetchWorkoutsSince(userId: string, sinceISO: string): Promise<ServiceResult<Workout[]>> {
-    const { data, error } = await supabase
-        .from('workouts')
-        .select(WORKOUT_COLUMNS)
-        .eq('user_id', userId)
-        .not('ended_at', 'is', null)
-        .is('deleted_at', null)
-        .gte('started_at', sinceISO)
-        .order('started_at', { ascending: false });
-    if (error) return fail('No se pudo cargar tu resumen.', error.message);
-    const rows = data ?? [];
-    const sets = await fetchSets(rows.map((row) => row.workout_id as string));
-    if (!sets) return fail('No se pudo cargar tu resumen.');
-    return {
-        success: true,
-        data: rows.map((row) => ({
-            id: row.workout_id as string,
-            startedAt: row.started_at as string,
-            endedAt: row.ended_at as string,
-            sets: sets.filter((set) => set.workoutId === row.workout_id)
-        }))
-    };
-}
+export const fetchHistory = (userId: string) => withSets(finishedWorkouts(userId).limit(HISTORY_LIMIT), 'No se pudo cargar el historial.');
+
+export const fetchWorkoutsSince = (userId: string, sinceISO: string) => withSets(finishedWorkouts(userId).gte('started_at', sinceISO), 'No se pudo cargar tu resumen.');
 
 export async function fetchGymGoal(userId: string): Promise<number | null> {
     const { data } = await supabase.from('profiles').select('gym_days_per_week').eq('user_id', userId).maybeSingle();

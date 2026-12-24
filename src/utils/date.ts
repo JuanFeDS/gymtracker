@@ -17,3 +17,8 @@ export const formatDayLabel = (dateString: string): string => {
     const [year, month, day] = dateString.split('-').map(Number);
     return new Date(year, month - 1, day).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
 };
+
+export const dayLetter = (dateString: string) => {
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('es-CO', { weekday: 'narrow' }).toUpperCase();
+};

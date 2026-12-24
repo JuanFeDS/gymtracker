@@ -3,8 +3,9 @@ import { askGemini } from "../_shared/gemini.ts";
 import { sessionUserId, userClient } from "../_shared/clients.ts";
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { takeQuota } from "../_shared/quota.ts";
-import { instantAt, localParts, safeZone } from "../_shared/time.ts";
+import { instantAt, safeZone } from "../_shared/time.ts";
 import { errorReporter } from "../_shared/report.ts";
+import { buildPayload, shiftDay, type WorkoutRow } from "./payload.ts";
 
 const logError = errorReporter("daily-report");
 
@@ -45,16 +46,6 @@ const RESPONSE_SCHEMA = {
   required: ["resumen", "balance", "aciertos", "plan_comida", "plan_entrenamiento", "plan_descanso"],
 };
 
-const shiftDay = (day: string, delta: number) => new Date(Date.parse(`${day}T12:00:00Z`) + delta * 86400000).toISOString().slice(0, 10);
-
-const round1 = (value: number) => Math.round(value * 10) / 10;
-
-interface WorkoutRow {
-  started_at: string;
-  notes: string | null;
-  workout_sets: Array<{ reps: number; weight_kg: number; exercises: { name: string } | null }> | null;
-}
-
 const readReport = (content: Record<string, unknown>) => {
   if (typeof content.resumen !== "string" || !Array.isArray(content.plan_comida)) throw new Error("Respuesta incompleta");
   return content;
@@ -94,18 +85,8 @@ Deno.serve(async (req: Request) => {
   const { data: zoneRow } = await supabase.from("profiles").select("timezone").eq("user_id", userId).maybeSingle();
   const zone = safeZone(zoneRow?.timezone);
   const startOf = (value: string) => instantAt(value, 0, zone).toISOString();
-  const localDay = (iso: string) => localParts(new Date(iso), zone).day;
-  const localTime = (iso: string) => {
-    const { minute } = localParts(new Date(iso), zone);
-    return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-  };
-
   const tomorrow = shiftDay(day, 1);
   const weekStart = shiftDay(day, -6);
-
-  const dayOfWeek = new Date(`${day}T12:00:00Z`).getUTCDay();
-  const daysSinceMonday = (dayOfWeek + 6) % 7;
-  const weekMonday = shiftDay(day, -daysSinceMonday);
 
   const [mealsResult, weightsResult, workoutsResult, profileResult, sleepResult] = await Promise.all([
     supabase
@@ -147,56 +128,19 @@ Deno.serve(async (req: Request) => {
   // Sin sueño o sin metas el resumen sale igual, pero el fallo queda registrado.
   if (profileResult.error || sleepResult.error) logError("Resumen incompleto:", profileResult.error?.message, sleepResult.error?.message);
 
-  const meals = mealsResult.data ?? [];
-  const todayMeals = meals
-    .filter((meal) => localDay(meal.eaten_at) === day)
-    .map((meal) => ({ hora: localTime(meal.eaten_at), momento: meal.moment, descripcion: meal.description, kcal: meal.kcal, proteina_g: meal.protein_g }));
-
-  const totalsByDay: Record<string, { kcal: number; proteina_g: number }> = {};
-  meals.forEach((meal) => {
-    const key = localDay(meal.eaten_at);
-    totalsByDay[key] ??= { kcal: 0, proteina_g: 0 };
-    totalsByDay[key].kcal += meal.kcal ?? 0;
-    totalsByDay[key].proteina_g = round1(totalsByDay[key].proteina_g + Number(meal.protein_g ?? 0));
+  const payload = buildPayload({
+    day,
+    zone,
+    goals,
+    gymAvailable,
+    note,
+    sleepHours,
+    meals: mealsResult.data ?? [],
+    weights: weightsResult.data ?? [],
+    workouts: (workoutsResult.data ?? []) as unknown as WorkoutRow[],
+    profile: profileResult.data,
+    nights: sleepResult.data ?? [],
   });
-
-  const frequentFoods = [...new Set(meals.map((meal) => meal.description))].slice(-12);
-
-  const workouts = ((workoutsResult.data ?? []) as unknown as WorkoutRow[]).map((workout) => {
-    const grouped: Record<string, string[]> = {};
-    (workout.workout_sets ?? []).forEach((set) => {
-      const name = set.exercises?.name ?? "Ejercicio";
-      grouped[name] ??= [];
-      grouped[name].push(`${set.reps}x${set.weight_kg}kg`);
-    });
-    return { dia: localDay(workout.started_at), notas: workout.notes, ejercicios: grouped };
-  });
-
-  const gymGoalDays = profileResult.data?.gym_days_per_week ? Number(profileResult.data.gym_days_per_week) : null;
-  const trainedThisWeek = new Set(workouts.filter((workout) => workout.dia >= weekMonday && workout.dia <= day).map((workout) => workout.dia)).size;
-
-  const sleepNights = (sleepResult.data ?? []).map((night) => ({ dia: night.day as string, horas: Number(night.hours), calidad: night.quality as number | null }));
-
-  const payload = {
-    dia: day,
-    meta_gimnasio: {
-      dias_por_semana: gymGoalDays,
-      dias_entrenados_esta_semana: trainedThisWeek,
-      dias_que_quedan_contando_manana: 6 - daysSinceMonday,
-    },
-    metas: goals,
-    comidas_de_hoy: todayMeals,
-    totales_ultimos_7_dias: totalsByDay,
-    comidas_habituales: frequentFoods,
-    pesos_recientes: (weightsResult.data ?? []).map((weight) => ({ dia: localDay(weight.measured_at), kg: Number(weight.value) })),
-    entrenamientos_ultimos_14_dias: workouts,
-    sueno: {
-      meta_horas: profileResult.data?.sleep_goal_hours ? Number(profileResult.data.sleep_goal_hours) : null,
-      ultimas_noches: sleepNights,
-    },
-    horas_dormidas_anoche: sleepHours ?? sleepNights.find((night) => night.dia === day)?.horas ?? null,
-    manana: { dia: tomorrow, disponibilidad_gimnasio: gymAvailable, nota: note || null },
-  };
 
   const denied = await takeQuota(userId, "resumen", logError);
   if (denied) return denied;

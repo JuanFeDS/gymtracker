@@ -12,7 +12,7 @@ declare
   afectadas bigint;
   tablas constant text[] := array['profiles','measurements','meals','exercises','workouts','workout_sets','sleep_logs','wellbeing_checks','daily_reports','prompts','push_subscriptions'];
 begin
-  insert into auth.users (id, email) values (ana, 'ana@example.test'), (beto, 'beto@example.test');
+  insert into auth.users (id, email, created_at) values (ana, 'ana@example.test', now()), (beto, 'beto@example.test', now() - interval '2 days');
   insert into public.profiles (user_id) values (ana) on conflict (user_id) do nothing;
   insert into public.measurements (user_id, kind, value) values (ana, 'weight', 70);
   insert into public.meals (user_id, moment, description) values (ana, 'desayuno', 'arepa');

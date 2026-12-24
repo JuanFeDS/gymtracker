@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import Modal from './Modal';
 import SetIcon from './SetIcon';
 import LoadError from './LoadError';
-import { DIMENSIONS, fetchChecks, saveCheck, type Dimension, type WellbeingCheck } from '../services/wellbeingService';
-import { shiftLocalDate, toLocalDateString } from '../utils/date';
+import { useWellbeing } from '../hooks/useWellbeing';
+import { DIMENSIONS, type Dimension, type WellbeingCheck } from '../services/wellbeingService';
+import { dayLetter, shiftLocalDate, toLocalDateString } from '../utils/date';
 
 export type PulseRequest = { dimension: Dimension; promptId: string | null };
 
@@ -18,34 +19,12 @@ interface PulseCardProps {
 const DAYS = 7;
 
 const dayOf = (check: WellbeingCheck) => toLocalDateString(new Date(check.answeredAt));
-const dayLetter = (dateString: string) => {
-    const [year, month, day] = dateString.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('es-CO', { weekday: 'narrow' }).toUpperCase();
-};
-
 const PulseCard: React.FC<PulseCardProps> = ({ userId, today, request, onRequestHandled }) => {
-    const [checks, setChecks] = useState<WellbeingCheck[]>([]);
+    const { checks, saving, loadFailed, save, reload } = useWellbeing(userId, today, DAYS);
     const [asking, setAsking] = useState<PulseRequest | null>(null);
     const [showWeek, setShowWeek] = useState(false);
     const [note, setNote] = useState('');
-    const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const [loadFailed, setLoadFailed] = useState(false);
-    const [attempt, setAttempt] = useState(0);
-
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            const [year, month, day] = shiftLocalDate(today, -(DAYS - 1)).split('-').map(Number);
-            const result = await fetchChecks(userId, new Date(year, month - 1, day).toISOString());
-            if (cancelled) return;
-            setLoadFailed(!result.success);
-            setChecks(result.data ?? []);
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [userId, today, attempt]);
 
     const current = asking ?? request;
     const dimension = DIMENSIONS.find((item) => item.id === current?.dimension) ?? null;
@@ -65,12 +44,9 @@ const PulseCard: React.FC<PulseCardProps> = ({ userId, today, request, onRequest
 
     const answer = async (value: number) => {
         if (!current || saving) return;
-        setSaving(true);
         setError('');
-        const result = await saveCheck(userId, { dimension: current.dimension, value, note, promptId: current.promptId });
-        setSaving(false);
-        if (!result.success || !result.data) return setError(result.error ?? 'No se pudo guardar.');
-        setChecks((prev) => [...prev, result.data!]);
+        const failure = await save({ dimension: current.dimension, value, note, promptId: current.promptId });
+        if (failure) return setError(failure);
         close();
     };
 
@@ -80,7 +56,7 @@ const PulseCard: React.FC<PulseCardProps> = ({ userId, today, request, onRequest
                 <h2 className="pulse__title">¿Cómo vas?</h2>
                 <button type="button" className="btn-text pulse__week" onClick={() => setShowWeek(true)}>Ver semana</button>
             </div>
-            {loadFailed && <LoadError message="No se pudieron cargar tus respuestas." onRetry={() => setAttempt((value) => value + 1)} />}
+            {loadFailed && <LoadError message="No se pudieron cargar tus respuestas." onRetry={reload} />}
             <div className="pulse__grid">
                 {DIMENSIONS.map((item) => {
                     const value = lastToday(item.id);

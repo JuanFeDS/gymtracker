@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { Meal, WeightLog } from '../types';
+import { useState } from 'react';
+import type { WeightLog } from '../types';
 import DailyReportModal from '../components/DailyReportModal';
 import PulseCard, { type PulseRequest } from '../components/PulseCard';
 import Rings from '../components/Rings';
@@ -7,9 +7,9 @@ import SleepCard from '../components/SleepCard';
 import SetIcon from '../components/SetIcon';
 import LoadError from '../components/LoadError';
 import { useMealGoals } from '../hooks/useMealGoals';
-import { fetchMeals } from '../services/mealService';
-import { fetchDailyReports, type DailyReport } from '../services/reportService';
-import { shiftLocalDate, toLocalDateString } from '../utils/date';
+import { useHomeData } from '../hooks/useHomeData';
+import { dayLetter, shiftLocalDate, toLocalDateString } from '../utils/date';
+import { dailySeries, mealTotals, type MealMetric } from '../utils/meals';
 
 interface HomeViewProps {
     userId: string;
@@ -19,17 +19,10 @@ interface HomeViewProps {
     onPulseHandled: () => void;
 }
 
-type ChartMetric = 'kcal' | 'proteinG';
-
 const DAYS = 7;
 const RECENT_MEALS = 3;
 
 const formatWeight = (value: number) => value.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const dayLetter = (dateString: string) => {
-    const [year, month, day] = dateString.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('es-CO', { weekday: 'narrow' }).toUpperCase();
-};
-
 const WeekChart: React.FC<{ values: Array<{ date: string; value: number }>; goal: number | null; unit: string }> = ({ values, goal, unit }) => {
     const width = 320;
     const height = 150;
@@ -81,61 +74,18 @@ const WeekChart: React.FC<{ values: Array<{ date: string; value: number }>; goal
 
 const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pulseRequest, onPulseHandled }) => {
     const today = toLocalDateString();
-    const [meals, setMeals] = useState<Meal[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [chartMetric, setChartMetric] = useState<ChartMetric>('kcal');
-    const [reports, setReports] = useState<DailyReport[]>([]);
-    const [failed, setFailed] = useState({ meals: false, reports: false });
-    const [attempt, setAttempt] = useState(0);
+    const [chartMetric, setChartMetric] = useState<MealMetric>('kcal');
     const [reportModal, setReportModal] = useState<'close' | 'plan' | null>(null);
     const { goals, isProvisional } = useMealGoals(userId);
-
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            const result = await fetchMeals(userId, shiftLocalDate(today, -(DAYS - 1)), today);
-            if (!cancelled) {
-                setMeals(result.data ?? []);
-                setFailed((prev) => ({ ...prev, meals: !result.success }));
-                setLoading(false);
-            }
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [userId, today, attempt]);
-
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            const result = await fetchDailyReports(userId, [shiftLocalDate(today, -1), today]);
-            if (cancelled) return;
-            setReports(result.data ?? []);
-            setFailed((prev) => ({ ...prev, reports: !result.success }));
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [userId, today, attempt]);
+    const { meals, loading, reports, failed, reload, addReport } = useHomeData(userId, today, DAYS);
 
     const todayReport = reports.find((report) => report.day === today) ?? null;
     const yesterdayReport = reports.find((report) => report.day === shiftLocalDate(today, -1)) ?? null;
     const modalReport = reportModal === 'plan' ? yesterdayReport : todayReport;
 
-    const todayMeals = useMemo(() => meals.filter((meal) => meal.date === today), [meals, today]);
-    const totals = useMemo(
-        () => todayMeals.reduce((acc, meal) => ({ kcal: acc.kcal + (meal.kcal ?? 0), proteinG: acc.proteinG + (meal.proteinG ?? 0) }), { kcal: 0, proteinG: 0 }),
-        [todayMeals]
-    );
-
-    const series = useMemo(
-        () => Array.from({ length: DAYS }, (_, index) => {
-            const date = shiftLocalDate(today, index - (DAYS - 1));
-            const value = meals.filter((meal) => meal.date === date).reduce((sum, meal) => sum + (meal[chartMetric] ?? 0), 0);
-            return { date, value };
-        }),
-        [meals, today, chartMetric]
-    );
+    const todayMeals = meals.filter((meal) => meal.date === today);
+    const totals = mealTotals(todayMeals);
+    const series = dailySeries(meals, today, DAYS, chartMetric);
 
     const latestWeight = weightLogs[0];
     const previousWeight = weightLogs[1];
@@ -147,7 +97,7 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
         <div className="bento">
             <div className="bento__col">
                 {(failed.meals || failed.reports) && (
-                    <LoadError message="No se pudieron cargar tus datos de hoy." onRetry={() => setAttempt((value) => value + 1)} />
+                    <LoadError message="No se pudieron cargar tus datos de hoy." onRetry={reload} />
                 )}
                 <section className="tile tile--ink">
                     <Rings kcal={totals.kcal} kcalGoal={goals.kcal} proteinG={totals.proteinG} proteinGoal={goals.proteinG} />
@@ -225,7 +175,7 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
                 report={modalReport}
                 goalKcal={goals.kcal}
                 goalProteinG={goals.proteinG}
-                onGenerated={(report) => setReports((prev) => [...prev.filter((item) => item.day !== report.day), report])}
+                onGenerated={addReport}
             />
         </div>
     );

@@ -3,13 +3,11 @@ import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 import { logError } from './errorReporting';
 
-const DEFAULT_AVATAR_COLOR = '#40E0D0';
 
 const mapRowToProfile = (row: Record<string, unknown>, email: string, fallbackAlias: string): UserProfile => ({
     id: row.user_id as string,
     alias: (row.display_name as string | null) ?? fallbackAlias,
     email,
-    avatarColor: DEFAULT_AVATAR_COLOR,
     termsVersion: (row.terms_version as string | null) ?? null
 });
 

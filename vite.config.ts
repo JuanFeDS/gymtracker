@@ -70,5 +70,9 @@ export default defineConfig(({ mode }) => ({
   ],
   base: mode === 'app' ? '/' : '/gymtracker/',
   // El repositorio es público: publicar los mapas no expone nada y deja legibles los errores en Sentry.
-  build: { sourcemap: mode !== 'app' },
+  build: {
+    sourcemap: mode !== 'app',
+    // Las librerías cambian poco: aparte, el navegador las conserva entre versiones de la app.
+    rollupOptions: { output: { manualChunks: (id: string) => (/node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id) ? 'react' : /node_modules[\\/]@supabase[\\/]/.test(id) ? 'supabase' : undefined) } },
+  },
 }))

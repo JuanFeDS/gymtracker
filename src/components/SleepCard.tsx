@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
-import { fetchSleepGoal, fetchSleepLogs, saveSleepLog, type SleepLog } from '../services/sleepService';
-import { shiftLocalDate } from '../utils/date';
+import { useState } from 'react';
+import { useSleep } from '../hooks/useSleep';
+import type { SleepLog } from '../services/sleepService';
+import { dayLetter, shiftLocalDate } from '../utils/date';
+import { formatHours, hoursBetween } from '../utils/sleep';
 import LoadError from './LoadError';
 
 interface SleepCardProps {
@@ -13,55 +15,17 @@ const DEFAULT_GOAL = 7.5;
 const DEFAULT_BED = '23:00';
 const DEFAULT_WAKE = '06:30';
 
-const hoursBetween = (bedtime: string, wakeTime: string) => {
-    const [bedH, bedM] = bedtime.split(':').map(Number);
-    const [wakeH, wakeM] = wakeTime.split(':').map(Number);
-    const minutes = (wakeH * 60 + wakeM - (bedH * 60 + bedM) + 1440) % 1440;
-    return Math.round((minutes / 60) * 100) / 100;
-};
-const formatHours = (hours: number) => {
-    const whole = Math.floor(hours);
-    const minutes = Math.round((hours - whole) * 60);
-    return minutes === 60 ? `${whole + 1} h` : `${whole} h ${minutes > 0 ? `${String(minutes).padStart(2, '0')} min` : ''}`.trim();
-};
-const dayLetter = (dateString: string) => {
-    const [year, month, day] = dateString.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('es-CO', { weekday: 'narrow' }).toUpperCase();
-};
-
 const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
-    const [logs, setLogs] = useState<SleepLog[]>([]);
-    const [goal, setGoal] = useState<number | null>(null);
+    const { logs, goal, loaded, loadFailed, saving, save, reload } = useSleep(userId, today, NIGHTS);
     const [editing, setEditing] = useState(false);
-    const [bedtime, setBedtime] = useState(DEFAULT_BED);
-    const [wakeTime, setWakeTime] = useState(DEFAULT_WAKE);
+    // Lo que la persona no haya tocado sale de la última noche registrada.
+    const [typedBed, setBedtime] = useState<string | null>(null);
+    const [typedWake, setWakeTime] = useState<string | null>(null);
     const [quality, setQuality] = useState<number | null>(null);
-    const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const [loadFailed, setLoadFailed] = useState(false);
-    const [loaded, setLoaded] = useState(false);
-    const [attempt, setAttempt] = useState(0);
-
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            const [result, goalHours] = await Promise.all([
-                fetchSleepLogs(userId, shiftLocalDate(today, -(NIGHTS - 1)), today),
-                fetchSleepGoal(userId)
-            ]);
-            if (cancelled) return;
-            setLoaded(true);
-            setLoadFailed(!result.success);
-            setLogs(result.data ?? []);
-            setGoal(goalHours);
-            const last = (result.data ?? []).at(-1);
-            if (last?.bedtime) setBedtime(last.bedtime);
-            if (last?.wakeTime) setWakeTime(last.wakeTime);
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [userId, today, attempt]);
+    const last = logs.at(-1);
+    const bedtime = typedBed ?? last?.bedtime ?? DEFAULT_BED;
+    const wakeTime = typedWake ?? last?.wakeTime ?? DEFAULT_WAKE;
 
     const target = goal ?? DEFAULT_GOAL;
     const todayLog = logs.find((log) => log.day === today) ?? null;
@@ -82,13 +46,10 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
     };
 
     const submit = async () => {
-        setSaving(true);
         setError('');
         const log: SleepLog = { day: today, bedtime, wakeTime, hours: preview, quality };
-        const result = await saveSleepLog(userId, log);
-        setSaving(false);
-        if (!result.success) return setError(result.error ?? 'No se pudo guardar.');
-        setLogs((prev) => [...prev.filter((item) => item.day !== today), log].sort((a, b) => a.day.localeCompare(b.day)));
+        const failure = await save(log);
+        if (failure) return setError(failure);
         setEditing(false);
     };
 
@@ -107,7 +68,7 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                 <div>
                     <div className="tile__label">Sueño</div>
                     {loadFailed ? (
-                        <LoadError message="No se pudo cargar tu sueño." onRetry={() => setAttempt((value) => value + 1)} />
+                        <LoadError message="No se pudo cargar tu sueño." onRetry={reload} />
                     ) : !loaded ? (
                         <p className="sleep-card__big sleep-card__big--empty">Cargando...</p>
                     ) : shown ? (

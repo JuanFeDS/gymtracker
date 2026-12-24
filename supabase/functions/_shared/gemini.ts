@@ -1,6 +1,7 @@
 const MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const SLOW_MS = 15000;
+const TIMEOUT_MS = 45000;
 
 type LogError = (...parts: unknown[]) => void;
 
@@ -20,6 +21,7 @@ export async function askGemini<T>({ apiKey, system, user, schema, temperature =
   const startedAt = Date.now();
   const response = await fetch(GEMINI_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },

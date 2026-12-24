@@ -35,7 +35,6 @@ export type UserProfile = {
     alias: string;
     email: string;
     goal?: 'fuerza' | 'hipertrofia' | 'resistencia';
-    avatarColor: string;
     weeklyGoal?: number;
     termsVersion: string | null;
 };

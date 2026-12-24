@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.0.0] - 2026-12-24
+
+La app se rehízo como **Root**; lo descrito en 0.1.0 (alias y PIN, gamificación, gráficas con ECharts) ya no existe.
+
+### Added
+- Registro de comidas con estimación de calorías y proteína, peso, entrenos, sueño y pulso
+- Resumen del día y plan para el siguiente, y metas diarias editables
+- Cuentas con correo, recuperación de contraseña y eliminación de la cuenta y sus datos
+- Avisos en la web y en la app de Android
+- Política de privacidad, cupos de uso, reporte de errores y chequeo de salud
+- Pruebas de los permisos de la base, de extremo a extremo y en la integración continua
+
 ## [0.1.0] - 2026-03-08
 
 ### Added

@@ -11,6 +11,9 @@ React (views → hooks → services) ──► Supabase (Auth, Postgres con RLS)
 ## Reglas
 
 - Las vistas no hablan con Supabase: todo pasa por `src/services`, que devuelve `ServiceResult`.
+- El estado de los datos vive en `src/hooks` y los cálculos sin React en `src/utils`; el resumen diario se arma en `daily-report/payload.ts`.
+- Las llamadas a Gemini y Firebase tienen tiempo límite.
+- Las sesiones no tienen permiso de `TRUNCATE`, `REFERENCES` ni `TRIGGER` sobre las tablas.
 - Cada tabla tiene RLS por `user_id`; los permisos se conceden de forma explícita.
 - El cupo de IA lo consume solo el servidor (`consume_ai_quota_for`) antes de llamar al modelo.
 - Las consultas que pueden pasar de 1000 filas se piden por páginas (`src/services/pagination.ts`).
@@ -26,6 +29,8 @@ React (views → hooks → services) ──► Supabase (Auth, Postgres con RLS)
 | Las funciones leen con la sesión de quien llama | Si una función falla, la base sigue negando lo ajeno | La clave de servicio queda para el cupo, los avisos y el borrado de cuentas |
 | El cupo no lo puede consumir la app | Una sesión podía gastar el cupo global sin usar el modelo | Cada llamada al modelo hace una consulta más |
 | Los avisos web solo se envían a servicios conocidos | La función hace peticiones a la dirección guardada | Un navegador con otro servicio de avisos no podría activarlos |
+| Menos cupo el primer día de una cuenta | Unas pocas cuentas recién creadas no agotan el cupo de todos | Quien empieza tiene 10 comidas ese día |
+| Política de contenido como `<meta>` | GitHub Pages no permite cabeceras propias | No aplica `frame-ancestors` |
 | Sin copia de seguridad de Android | La sesión quedaría guardada en la copia del teléfono | Al cambiar de teléfono hay que volver a entrar |
 
 ## Tablas sin uso todavía
