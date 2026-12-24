@@ -76,6 +76,13 @@ describe('entreno', () => {
         }
     });
 
+    it('trae todas las series aunque pasen de mil', async () => {
+        db.answer('workouts', { data: [workout] });
+        db.answer('workout_sets', { data: Array(1000).fill(set) }, { data: Array(5).fill(set) });
+        expect((await workouts.fetchHistory('ana')).data?.[0].sets).toHaveLength(1005);
+        expect(db.used('workout_sets', 'range')).toEqual([[0, 999], [1000, 1999]]);
+    });
+
     it('crea, registra y cierra', async () => {
         db.answer('exercises', { data: { exercise_id: 'e', name: 'Remo', muscle_group: null } });
         expect((await workouts.createExercise('a', ' Remo ', 'Espalda')).data?.muscleGroup).toBe('Espalda');

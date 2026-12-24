@@ -1,6 +1,7 @@
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 import { logError } from './errorReporting';
+import { fetchAllRows } from './pagination';
 
 export type ExerciseOption = {
     id: string;
@@ -71,12 +72,14 @@ export async function createExercise(userId: string, name: string, muscleGroup: 
 
 async function fetchSets(workoutIds: string[]): Promise<WorkoutSet[] | null> {
     if (workoutIds.length === 0) return [];
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows((from, to) => supabase
         .from('workout_sets')
         .select(SET_COLUMNS)
         .in('workout_id', workoutIds)
         .is('deleted_at', null)
-        .order('logged_at', { ascending: true });
+        .order('logged_at', { ascending: true })
+        .order('set_id', { ascending: true })
+        .range(from, to));
     if (error) {
         logError('Error al cargar las series:', error.message);
         return null;

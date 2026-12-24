@@ -9,6 +9,9 @@ $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
 # Play exige un número de versión mayor en cada subida.
 $versionCode = git -C $repo rev-list --count HEAD
 
+# Nombra la versión en Sentry para saber de cuál viene cada error.
+$env:VITE_SENTRY_RELEASE = git -C $repo rev-parse HEAD
+
 Push-Location $repo
 try {
     npm run build:app

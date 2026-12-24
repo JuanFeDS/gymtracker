@@ -5,24 +5,56 @@ do $$
 declare
   ana uuid := gen_random_uuid();
   beto uuid := gen_random_uuid();
+  ejercicio uuid;
+  entreno uuid;
   tabla text;
   visibles bigint;
   afectadas bigint;
+  tablas constant text[] := array['profiles','measurements','meals','exercises','workouts','workout_sets','sleep_logs','wellbeing_checks','daily_reports','prompts','push_subscriptions'];
 begin
   insert into auth.users (id, email) values (ana, 'ana@example.test'), (beto, 'beto@example.test');
+  insert into public.profiles (user_id) values (ana) on conflict (user_id) do nothing;
   insert into public.measurements (user_id, kind, value) values (ana, 'weight', 70);
+  insert into public.meals (user_id, moment, description) values (ana, 'desayuno', 'arepa');
+  insert into public.exercises (user_id, name, category, muscle_group, is_custom) values (ana, 'Remo de prueba', 'Fuerza', 'Espalda', true) returning exercise_id into ejercicio;
+  insert into public.workouts (user_id) values (ana) returning workout_id into entreno;
+  insert into public.workout_sets (user_id, workout_id, exercise_id, set_number, reps, weight_kg) values (ana, entreno, ejercicio, 1, 8, 60);
+  insert into public.sleep_logs (user_id, day, hours) values (ana, current_date, 8);
+  insert into public.wellbeing_checks (user_id, dimension, value, asked_at, answered_at) values (ana, 'animo', 4, now(), now());
+  insert into public.daily_reports (user_id, day, tomorrow_gym_available, content) values (ana, current_date, true, '{}'::jsonb);
+  insert into public.prompts (user_id, kind) values (ana, 'cierre_dia');
+  insert into public.push_subscriptions (user_id, endpoint, platform) values (ana, 'token-de-ana', 'android');
 
+  -- Ana ve lo suyo: sin esto las comprobaciones siguientes pasarían con tablas vacías.
+  perform set_config('request.jwt.claims', json_build_object('sub', ana, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  foreach tabla in array tablas loop
+    execute format('select count(*) from public.%I where user_id = $1', tabla) into visibles using ana;
+    if visibles = 0 then raise exception 'La dueña no ve sus datos en %', tabla; end if;
+  end loop;
+
+  reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', beto, 'role', 'authenticated')::text, true);
   set local role authenticated;
 
-  foreach tabla in array array['profiles','measurements','meals','workouts','workout_sets','sleep_logs','wellbeing_checks','daily_reports','prompts','push_subscriptions'] loop
+  foreach tabla in array tablas loop
     execute format('select count(*) from public.%I where user_id = $1', tabla) into visibles using ana;
     if visibles > 0 then raise exception 'Fuga de lectura en %', tabla; end if;
-  end loop;
 
-  update public.measurements set value = 1 where user_id = ana;
-  get diagnostics afectadas = row_count;
-  if afectadas > 0 then raise exception 'Otra cuenta pudo cambiar un registro ajeno'; end if;
+    begin
+      execute format('update public.%I set user_id = user_id where user_id = $1', tabla) using ana;
+      get diagnostics afectadas = row_count;
+      if afectadas > 0 then raise exception 'Otra cuenta pudo cambiar datos en %', tabla; end if;
+    exception when insufficient_privilege then null;
+    end;
+
+    begin
+      execute format('delete from public.%I where user_id = $1', tabla) using ana;
+      get diagnostics afectadas = row_count;
+      if afectadas > 0 then raise exception 'Otra cuenta pudo borrar datos en %', tabla; end if;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
 
   begin
     insert into public.measurements (user_id, kind, value) values (ana, 'weight', 1);
@@ -30,12 +62,20 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  set local role anon;
   begin
-    select count(*) into visibles from public.measurements;
-    if visibles > 0 then raise exception 'Sin sesión se leen registros'; end if;
+    perform public.consume_ai_quota_for(ana, 'comida');
+    raise exception 'Una sesión pudo gastar cupo de otra cuenta';
   exception when insufficient_privilege then null;
   end;
+
+  set local role anon;
+  foreach tabla in array tablas loop
+    begin
+      execute format('select count(*) from public.%I', tabla) into visibles;
+      if visibles > 0 then raise exception 'Sin sesión se lee %', tabla; end if;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
 end $$;
 
 rollback;

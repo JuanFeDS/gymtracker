@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { instantAt, localParts, safeZone } from '../../../../supabase/functions/send-notifications/time';
+import { instantAt, localParts, safeZone } from '../../../../supabase/functions/_shared/time';
 
 describe('hora local', () => {
     it('ida y vuelta en zonas con y sin horario de verano', () => {
@@ -16,10 +15,5 @@ describe('hora local', () => {
         expect(safeZone('no/existe')).toBe('America/Bogota');
         expect(safeZone(null)).toBe('America/Bogota');
         expect(safeZone('Europe/Madrid')).toBe('Europe/Madrid');
-    });
-
-    it('las dos copias de time.ts son idénticas', () => {
-        const copy = (name: string) => readFileSync(`supabase/functions/${name}/time.ts`, 'utf8').replace(/\r/g, '');
-        expect(copy('daily-report')).toBe(copy('send-notifications'));
     });
 });

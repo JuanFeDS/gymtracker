@@ -1,8 +1,7 @@
 name: Permisos de la base de datos
 
 on:
-  push:
-    paths: ['supabase/**', '.github/workflows/database.yml']
+  workflow_call:
   workflow_dispatch:
 
 permissions:

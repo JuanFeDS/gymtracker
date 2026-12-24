@@ -1,11 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { askGemini } from "../_shared/gemini.ts";
+import { sessionUserId, userClient } from "../_shared/clients.ts";
+import { jsonResponse, preflight } from "../_shared/http.ts";
+import { takeQuota } from "../_shared/quota.ts";
 import { errorReporter } from "../_shared/report.ts";
 
 const logError = errorReporter("suggest-goals");
 
-const MODEL = "gemini-3.5-flash-lite";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const GOAL_TYPES = ["subir", "mantener", "bajar"];
 const SEXES = ["hombre", "mujer"];
 const ACTIVITY_LEVELS = ["sedentario", "ligero", "moderado", "alto"];
@@ -13,12 +14,6 @@ const MIN_KCAL = 1200;
 const MAX_KCAL = 6000;
 const MIN_PROTEIN_G = 40;
 const MAX_PROTEIN_G = 300;
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 const SYSTEM_PROMPT = `Eres un asistente de nutrición deportiva. Recibes el objetivo de peso de una persona y sus datos, y propones una meta diaria de calorías y de proteína, en español.
 
@@ -44,26 +39,24 @@ const RESPONSE_SCHEMA = {
   required: ["kcal", "protein_g", "explicacion", "advertencia"],
 };
 
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-  });
-
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const optionalNumber = (value: unknown) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null);
 const optionalChoice = (value: unknown, options: string[]) => (typeof value === "string" && options.includes(value) ? value : null);
 
+const readSuggestion = (suggestion: Record<string, unknown>) => {
+  const kcal = Number(suggestion.kcal);
+  const proteinG = Number(suggestion.protein_g);
+  if (!Number.isFinite(kcal) || !Number.isFinite(proteinG) || typeof suggestion.explicacion !== "string") throw new Error("Sugerencia inválida");
+  return { kcal, proteinG, explicacion: suggestion.explicacion, advertencia: typeof suggestion.advertencia === "string" ? suggestion.advertencia : "" };
+};
+
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return jsonResponse({ error: "Método no permitido" }, 405);
 
-  const authorization = req.headers.get("Authorization") ?? "";
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: authorization } },
-  });
-  const { data: userData, error: userError } = await supabase.auth.getUser(authorization.replace(/^Bearer\s+/i, ""));
-  if (userError || !userData.user) return jsonResponse({ error: "Debes iniciar sesión" }, 401);
+  const supabase = userClient(req);
+  const userId = await sessionUserId(req, supabase);
+  if (!userId) return jsonResponse({ error: "Debes iniciar sesión" }, 401);
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) {
@@ -107,54 +100,17 @@ Deno.serve(async (req: Request) => {
     actividad: optionalChoice(input.activity_level, ACTIVITY_LEVELS),
   };
 
-  const { data: allowed, error: quotaError } = await supabase.rpc("consume_ai_quota", { quota_kind: "meta" });
-  if (quotaError) {
-    logError("No se pudo revisar el cupo:", quotaError.message);
-    return jsonResponse({ error: "No se pudo revisar el límite de hoy. Intenta de nuevo." }, 500);
-  }
-  if (allowed !== true) return jsonResponse({ error: "Llegaste al límite de hoy. Vuelve a intentarlo mañana." }, 429);
+  const denied = await takeQuota(userId, "meta", logError);
+  if (denied) return denied;
 
-  const geminiResponse = await fetch(GEMINI_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: "user", parts: [{ text: JSON.stringify(payload) }] }],
-      generationConfig: {
-        temperature: 0,
-        maxOutputTokens: 1024,
-        responseMimeType: "application/json",
-        responseSchema: RESPONSE_SCHEMA,
-      },
-    }),
-  }).catch((error) => {
-    logError("Fallo de red al llamar a Gemini:", error.message);
-    return null;
+  const suggestion = await askGemini({ apiKey, system: SYSTEM_PROMPT, user: JSON.stringify(payload), schema: RESPONSE_SCHEMA, read: readSuggestion, logError });
+  if (!suggestion) return jsonResponse({ error: "No se pudo calcular la meta" }, 502);
+
+  return jsonResponse({
+    kcal: Math.round(clamp(suggestion.kcal, MIN_KCAL, MAX_KCAL)),
+    protein_g: Math.round(clamp(suggestion.proteinG, MIN_PROTEIN_G, MAX_PROTEIN_G)),
+    explicacion: suggestion.explicacion,
+    advertencia: suggestion.advertencia,
+    peso_actual_kg: currentWeight,
   });
-
-  if (!geminiResponse || !geminiResponse.ok) {
-    logError("Gemini respondió con error:", geminiResponse?.status, await geminiResponse?.text());
-    return jsonResponse({ error: "No se pudo calcular la meta" }, 502);
-  }
-
-  try {
-    const result = await geminiResponse.json();
-    const suggestion = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text);
-    const kcal = Number(suggestion.kcal);
-    const proteinG = Number(suggestion.protein_g);
-    if (!Number.isFinite(kcal) || !Number.isFinite(proteinG) || typeof suggestion.explicacion !== "string") {
-      throw new Error("Sugerencia inválida");
-    }
-    return jsonResponse({
-      kcal: Math.round(clamp(kcal, MIN_KCAL, MAX_KCAL)),
-      protein_g: Math.round(clamp(proteinG, MIN_PROTEIN_G, MAX_PROTEIN_G)),
-      explicacion: suggestion.explicacion,
-      advertencia: typeof suggestion.advertencia === "string" ? suggestion.advertencia : "",
-      peso_actual_kg: currentWeight,
-    });
-  } catch (error) {
-    // El mensaje de un JSON mal formado cita la respuesta, que puede nombrar lo que la persona comió.
-    logError("Respuesta de Gemini no interpretable:", error instanceof SyntaxError ? error.name : (error as Error).message);
-    return jsonResponse({ error: "No se pudo calcular la meta" }, 502);
-  }
 });

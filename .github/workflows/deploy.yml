@@ -15,7 +15,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Sin los permisos de la base en verde no se publica.
+  database:
+    uses: ./.github/workflows/database.yml
+
   build:
+    needs: database
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -32,6 +37,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Types
+        run: npm run typecheck
 
       - name: Test
         run: npm test -- --coverage

@@ -1,19 +1,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { instantAt, localParts, safeZone } from "./time.ts";
+import { askGemini } from "../_shared/gemini.ts";
+import { sessionUserId, userClient } from "../_shared/clients.ts";
+import { jsonResponse, preflight } from "../_shared/http.ts";
+import { takeQuota } from "../_shared/quota.ts";
+import { instantAt, localParts, safeZone } from "../_shared/time.ts";
 import { errorReporter } from "../_shared/report.ts";
 
 const logError = errorReporter("daily-report");
 
-const MODEL = "gemini-3.5-flash-lite";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const MAX_NOTE_LENGTH = 300;
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 const SYSTEM_PROMPT = `Eres el coach de hábitos de una app personal de comida, peso y gimnasio. Recibes los datos reales de un día y el contexto del día siguiente, y devuelves un cierre del día y un plan para mañana, en español.
 
@@ -50,12 +45,6 @@ const RESPONSE_SCHEMA = {
   required: ["resumen", "balance", "aciertos", "plan_comida", "plan_entrenamiento", "plan_descanso"],
 };
 
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
-  });
-
 const shiftDay = (day: string, delta: number) => new Date(Date.parse(`${day}T12:00:00Z`) + delta * 86400000).toISOString().slice(0, 10);
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -66,17 +55,18 @@ interface WorkoutRow {
   workout_sets: Array<{ reps: number; weight_kg: number; exercises: { name: string } | null }> | null;
 }
 
+const readReport = (content: Record<string, unknown>) => {
+  if (typeof content.resumen !== "string" || !Array.isArray(content.plan_comida)) throw new Error("Respuesta incompleta");
+  return content;
+};
+
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return jsonResponse({ error: "Método no permitido" }, 405);
 
-  const authorization = req.headers.get("Authorization") ?? "";
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: authorization } },
-  });
-  const { data: userData, error: userError } = await supabase.auth.getUser(authorization.replace(/^Bearer\s+/i, ""));
-  if (userError || !userData.user) return jsonResponse({ error: "Debes iniciar sesión" }, 401);
-  const userId = userData.user.id;
+  const supabase = userClient(req);
+  const userId = await sessionUserId(req, supabase);
+  if (!userId) return jsonResponse({ error: "Debes iniciar sesión" }, 401);
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) {
@@ -205,46 +195,13 @@ Deno.serve(async (req: Request) => {
     manana: { dia: tomorrow, disponibilidad_gimnasio: gymAvailable, nota: note || null },
   };
 
-  const { data: allowed, error: quotaError } = await supabase.rpc("consume_ai_quota", { quota_kind: "resumen" });
-  if (quotaError) {
-    logError("No se pudo revisar el cupo:", quotaError.message);
-    return jsonResponse({ error: "No se pudo revisar el límite de hoy. Intenta de nuevo." }, 500);
-  }
-  if (allowed !== true) return jsonResponse({ error: "Llegaste al límite de hoy. Vuelve a intentarlo mañana." }, 429);
+  const denied = await takeQuota(userId, "resumen", logError);
+  if (denied) return denied;
 
-  const geminiResponse = await fetch(GEMINI_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: "user", parts: [{ text: JSON.stringify(payload) }] }],
-      generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 2048,
-        responseMimeType: "application/json",
-        responseSchema: RESPONSE_SCHEMA,
-      },
-    }),
-  }).catch((error) => {
-    logError("Fallo de red al llamar a Gemini:", error.message);
-    return null;
+  const content = await askGemini({
+    apiKey, system: SYSTEM_PROMPT, user: JSON.stringify(payload), schema: RESPONSE_SCHEMA, temperature: 0.4, maxOutputTokens: 2048, read: readReport, logError,
   });
-
-  if (!geminiResponse || !geminiResponse.ok) {
-    logError("Gemini respondió con error:", geminiResponse?.status, await geminiResponse?.text());
-    return jsonResponse({ error: "No se pudo generar el resumen" }, 502);
-  }
-
-  let content: Record<string, unknown>;
-  try {
-    const result = await geminiResponse.json();
-    content = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text);
-    if (typeof content.resumen !== "string" || !Array.isArray(content.plan_comida)) throw new Error("Respuesta incompleta");
-  } catch (error) {
-    // El mensaje de un JSON mal formado cita la respuesta, que puede nombrar lo que la persona comió.
-    logError("Respuesta de Gemini no interpretable:", error instanceof SyntaxError ? error.name : (error as Error).message);
-    return jsonResponse({ error: "No se pudo generar el resumen" }, 502);
-  }
+  if (!content) return jsonResponse({ error: "No se pudo generar el resumen" }, 502);
 
   const { error: reportError } = await supabase.from("daily_reports").upsert(
     { user_id: userId, day, tomorrow_gym_available: gymAvailable, tomorrow_note: note || null, content, updated_at: new Date().toISOString() },

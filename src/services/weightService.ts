@@ -3,6 +3,7 @@ import type { ServiceResult } from '../types/service';
 import { toLocalDateString } from '../utils/date';
 import { supabase } from './supabaseClient';
 import { logError } from './errorReporting';
+import { fetchAllRows } from './pagination';
 
 const COLUMNS = 'measurement_id, value, measured_at';
 
@@ -13,13 +14,14 @@ const mapRowToWeight = (row: Record<string, unknown>): WeightLog => ({
 });
 
 export async function fetchWeightLogs(userId: string): Promise<ServiceResult<WeightLog[]>> {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllRows((from, to) => supabase
         .from('measurements')
         .select(COLUMNS)
         .eq('user_id', userId)
         .eq('kind', 'weight')
         .is('deleted_at', null)
-        .order('measured_at', { ascending: false });
+        .order('measured_at', { ascending: false })
+        .range(from, to));
 
     if (error) {
         logError('Error al obtener pesos desde Supabase:', error.message);

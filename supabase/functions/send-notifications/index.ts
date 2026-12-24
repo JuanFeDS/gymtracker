@@ -1,8 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { adminClient } from "../_shared/clients.ts";
+import { bearer, jsonResponse, preflight } from "../_shared/http.ts";
 import { createDelivery, hasCredentials, type Subscription } from "./delivery.ts";
 import { dailyPlan, DIMENSIONS, dueSlot, pickDimension } from "./schedule.ts";
-import { instantAt, localParts, safeZone } from "./time.ts";
+import { instantAt, localParts, safeZone } from "../_shared/time.ts";
 import { errorReporter } from "../_shared/report.ts";
 
 const logError = errorReporter("send-notifications");
@@ -17,15 +19,6 @@ const STALE_MINUTES = 45;
 const FAILURE_MEMORY_MINUTES = 75;
 
 type Deliver = Awaited<ReturnType<typeof createDelivery>>;
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
 
 async function createPrompt(admin: SupabaseClient, userId: string, kind: "pulso" | "cierre_dia", dimension?: string) {
   const { data, error } = await admin.from("prompts").insert({ user_id: userId, kind, dimension }).select("prompt_id").single();
@@ -79,8 +72,8 @@ async function notifyUser(admin: SupabaseClient, deliver: Deliver, userId: strin
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  if (req.method === "OPTIONS") return preflight();
+  const admin = adminClient();
 
   // Chequeo público de salud para el monitor: solo dice si el cron corrió hace poco y sin fallos totales.
   if (req.method === "GET") {
@@ -98,7 +91,7 @@ Deno.serve(async (req: Request) => {
     const { data: valid } = await admin.rpc("check_cron_secret", { candidate: cronSecret });
     if (valid !== true) return jsonResponse({ error: "No autorizado" }, 401);
   } else {
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const token = bearer(req);
     const { data } = await admin.auth.getUser(token);
     if (!data.user) return jsonResponse({ error: "Debes iniciar sesión" }, 401);
     testUserId = data.user.id;

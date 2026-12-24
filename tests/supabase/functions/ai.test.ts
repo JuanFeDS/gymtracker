@@ -13,7 +13,7 @@ beforeEach(() => {
     environment.GEMINI_API_KEY = 'clave';
     auth.getUser.mockResolvedValue({ data: { user: { id: 'ana' } }, error: null });
     auth.admin.deleteUser.mockResolvedValue({ error: null });
-    rpc.mockResolvedValue({ data: true, error: null });
+    rpc.mockResolvedValue({ data: 'ok', error: null });
     network.mockReset().mockResolvedValue(new Response('{}'));
     vi.stubGlobal('fetch', network);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -28,6 +28,7 @@ const removal = () => loadFunction(() => import('../../../supabase/functions/del
 describe('estimate-meal', () => {
     it('exige una sesión de persona, no la llave pública', async () => {
         const handler = await estimate();
+        auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: {} });
         expect((await handler(post({ description: 'arepa' }, session('anon')))).status).toBe(401);
         expect((await handler(new Request('http://local', { method: 'GET' }))).status).toBe(405);
         expect((await handler(new Request('http://local', { method: 'OPTIONS' }))).status).toBe(204);
@@ -42,7 +43,7 @@ describe('estimate-meal', () => {
     it('no llama al modelo sin cupo ni con una descripción vacía', async () => {
         const handler = await estimate();
         expect((await handler(post({ description: ' ' }, session()))).status).toBe(400);
-        rpc.mockResolvedValue({ data: false });
+        rpc.mockResolvedValue({ data: 'user' });
         expect((await handler(post({ description: 'arepa' }, session()))).status).toBe(429);
         expect(network).not.toHaveBeenCalled();
     });
@@ -51,6 +52,14 @@ describe('estimate-meal', () => {
         rpc.mockResolvedValue({ data: null, error: { message: 'permission denied' } });
         expect((await (await estimate())(post({ description: 'arepa' }, session()))).status).toBe(500);
         expect(String(network.mock.calls.at(-1)![0])).toContain('ingest.us.sentry.io');
+    });
+
+    it('avisa cuando el cupo global se acerca al tope y deja pasar', async () => {
+        rpc.mockResolvedValue({ data: 'near', error: null });
+        network.mockImplementation(async (url) => (String(url).includes('sentry') ? new Response('{}') : gemini({ items: [] })));
+        expect((await (await estimate())(post({ description: 'arepa' }, session()))).status).toBe(200);
+        expect(network.mock.calls.some(([url]) => String(url).includes('ingest.us.sentry.io'))).toBe(true);
+        expect(rpc).toHaveBeenCalledWith('consume_ai_quota_for', { target: 'ana', quota_kind: 'comida' });
     });
 
     it('avisa a Sentry cuando el modelo falla', async () => {
@@ -118,7 +127,7 @@ describe('daily-report', () => {
     it('distingue entradas malas, falta de cupo y errores de lectura', async () => {
         const handler = await report();
         expect((await handler(post({ day: 'ayer' }, session()))).status).toBe(400);
-        rpc.mockResolvedValueOnce({ data: false });
+        rpc.mockResolvedValueOnce({ data: 'full' });
         expect((await handler(post(body, session()))).status).toBe(429);
         db.answer('meals', { error: { message: 'caída' } });
         expect((await handler(post(body, session()))).status).toBe(500);
