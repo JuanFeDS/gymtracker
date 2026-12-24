@@ -69,10 +69,10 @@ jobs:
       - name: Migrations
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
-          supabase --yes db push
+          supabase --yes db push --remote
 
       - name: Functions
-        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase functions deploy
 
   build:
     needs: [checks, server]
