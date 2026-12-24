@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createDelivery, type Subscription } from "./delivery.ts";
-import { dailyPlan, DIMENSIONS, dueSlot, instantAt, localParts, pickDimension } from "./schedule.ts";
+import { dailyPlan, DIMENSIONS, dueSlot, pickDimension } from "./schedule.ts";
+import { instantAt, localParts, safeZone } from "./time.ts";
 
 const CLOSING_MINUTE = 21 * 60 + 30;
 const TICK_MINUTES = 15;
@@ -33,9 +34,9 @@ async function sendPulse(admin: SupabaseClient, deliver: Deliver, userId: string
   return deliver(subscriptions, { body: "Pulso rápido, 10 segundos", url: `./?pulso=${dimension}&p=${promptId}`, tag: "pulso" });
 }
 
-async function notifyUser(admin: SupabaseClient, deliver: Deliver, userId: string, subscriptions: Subscription[]) {
-  const { day, minute } = localParts(new Date());
-  const dayStart = instantAt(day, 0).toISOString();
+async function notifyUser(admin: SupabaseClient, deliver: Deliver, userId: string, subscriptions: Subscription[], zone: string) {
+  const { day, minute } = localParts(new Date(), zone);
+  const dayStart = instantAt(day, 0, zone).toISOString();
 
   const slot = dueSlot(dailyPlan(userId, day), minute);
   if (slot !== undefined) {
@@ -46,7 +47,7 @@ async function notifyUser(admin: SupabaseClient, deliver: Deliver, userId: strin
       admin.from("wellbeing_checks").select("dimension").eq("user_id", userId).gte("answered_at", dayStart),
     ]);
     if (prompts.error || answered.error) return 0;
-    const history = prompts.data.map((prompt) => ({ dimension: prompt.dimension as string, ...localParts(new Date(prompt.sent_at)) }));
+    const history = prompts.data.map((prompt) => ({ dimension: prompt.dimension as string, ...localParts(new Date(prompt.sent_at), zone) }));
     if (history.some((item) => item.day === day && item.minute >= slot)) return 0;
     const askedToday = history.filter((item) => item.day === day).map((item) => item.dimension);
     const dimension = pickDimension(history, new Set([...askedToday, ...answered.data.map((check) => check.dimension)]), minute);
@@ -88,6 +89,14 @@ Deno.serve(async (req: Request) => {
     testUserId = data.user.id;
   }
 
+  // Con el secreto del cron, las pruebas exigen user_id: nunca se envían a todos.
+  const body = await req.json().catch(() => null);
+  const isManual = body?.test === true || DIMENSIONS.includes(body?.pulse);
+  if (cronSecret && isManual) {
+    if (typeof body.user_id !== "string") return jsonResponse({ error: "Falta user_id" }, 400);
+    testUserId = body.user_id;
+  }
+
   let query = admin.from("push_subscriptions").select("user_id, platform, endpoint, p256dh, auth");
   if (testUserId) query = query.eq("user_id", testUserId);
   const { data: rows, error } = await query;
@@ -99,16 +108,23 @@ Deno.serve(async (req: Request) => {
   const users = [...new Set(subscriptions.map((subscription) => subscription.user_id))];
   const ofUser = (userId: string) => subscriptions.filter((subscription) => subscription.user_id === userId);
   const deliver = await createDelivery(admin);
-  const body = await req.json().catch(() => null);
   let sent = 0;
 
   // {pulse: "<dimensión>"} con el secreto del cron envía una pregunta real fuera de horario.
   if (cronSecret && DIMENSIONS.includes(body?.pulse)) {
     for (const userId of users) sent += await sendPulse(admin, deliver, userId, ofUser(userId), body.pulse);
-  } else if (testUserId || body?.test === true) {
+  } else if (testUserId) {
     sent = await deliver(subscriptions, { body: "Los avisos funcionan", url: "./", tag: "prueba" });
   } else {
-    for (const userId of users) sent += await notifyUser(admin, deliver, userId, ofUser(userId));
+    const { data: profiles } = await admin.from("profiles").select("user_id, timezone").in("user_id", users);
+    const zones = new Map((profiles ?? []).map((profile) => [profile.user_id as string, profile.timezone as string]));
+    for (const userId of users) {
+      try {
+        sent += await notifyUser(admin, deliver, userId, ofUser(userId), safeZone(zones.get(userId)));
+      } catch (error) {
+        console.error("Falló el aviso de un usuario:", (error as Error).message);
+      }
+    }
   }
   return jsonResponse({ sent });
 });

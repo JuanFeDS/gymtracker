@@ -1,4 +1,3 @@
-export const UTC_OFFSET_HOURS = -5;
 export const DIMENSIONS = ["animo", "energia", "estres", "apetito", "dolor_muscular", "motivacion"];
 
 const PER_DAY = 3;
@@ -6,14 +5,6 @@ const START_MINUTE = 8 * 60;
 const END_MINUTE = 21 * 60;
 const GAP_MINUTES = 3 * 60;
 const GRACE_MINUTES = 30;
-
-export const localParts = (instant: Date) => {
-  const local = new Date(instant.getTime() + UTC_OFFSET_HOURS * 3600 * 1000);
-  return { day: local.toISOString().slice(0, 10), minute: local.getUTCHours() * 60 + local.getUTCMinutes() };
-};
-
-export const instantAt = (day: string, minute: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + (minute - UTC_OFFSET_HOURS * 60) * 60000);
 
 // mañana, mediodía, tarde y noche
 export const dayPart = (minute: number) => [12 * 60, 15 * 60, 18 * 60, Infinity].findIndex((end) => minute < end);
