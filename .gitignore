@@ -41,3 +41,5 @@ android/app/google-services.json
 # Llaves de firma
 *.jks
 *.keystore
+
+coverage/

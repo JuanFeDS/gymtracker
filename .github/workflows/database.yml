@@ -1,0 +1,24 @@
+name: Permisos de la base de datos
+
+on:
+  push:
+    paths: ['supabase/**', '.github/workflows/database.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Levantar la base con las migraciones
+        run: |
+          [ -f supabase/config.toml ] || supabase init
+          supabase db start
+      - name: Probar que una cuenta no ve a otra
+        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/rls.test.sql
