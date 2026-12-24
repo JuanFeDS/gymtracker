@@ -1,5 +1,6 @@
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
+import { functionErrorMessage } from './functionError';
 
 export type DailyReportContent = {
     resumen: string;
@@ -43,7 +44,7 @@ export async function generateDailyReport(input: DailyReportInput): Promise<Serv
 
     if (error || !data || !isContent(data.content)) {
         console.error('Error al generar el resumen del día:', error?.message);
-        return { success: false, error: 'No se pudo generar el resumen. Intenta de nuevo.' };
+        return { success: false, error: await functionErrorMessage(error, 'No se pudo generar el resumen. Intenta de nuevo.') };
     }
 
     return {

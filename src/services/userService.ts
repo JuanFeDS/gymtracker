@@ -11,6 +11,14 @@ const mapRowToProfile = (row: Record<string, unknown>, email: string, fallbackAl
     avatarColor: DEFAULT_AVATAR_COLOR
 });
 
+// La zona del celular decide a qué hora local llegan los avisos.
+export async function saveTimezone(userId: string): Promise<void> {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!timezone) return;
+    const { error } = await supabase.from('profiles').update({ timezone }).eq('user_id', userId).neq('timezone', timezone);
+    if (error) console.error('No se guardó la zona horaria:', error.message);
+}
+
 export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<UserProfile>> {
     const { data: userData } = await supabase.auth.getUser();
     const email = userData.user?.email ?? '';

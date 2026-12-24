@@ -2,6 +2,7 @@ import type { Meal, MealEstimate, MealInput, MealMoment } from '../types';
 import type { ServiceResult } from '../types/service';
 import { shiftLocalDate, toLocalDateString } from '../utils/date';
 import { supabase } from './supabaseClient';
+import { functionErrorMessage } from './functionError';
 
 const COLUMNS = 'meal_id, eaten_at, moment, description, kcal, protein_g, is_estimated';
 const DEFAULT_TIME = '12:00';
@@ -119,7 +120,7 @@ export async function estimateMeal(description: string): Promise<ServiceResult<M
 
     if (error || !data) {
         console.error('Error al estimar la comida:', error?.message);
-        return { success: false, error: 'No se pudo estimar la comida.' };
+        return { success: false, error: await functionErrorMessage(error, 'No se pudo estimar la comida.') };
     }
 
     const kcal = Number(data.kcal);

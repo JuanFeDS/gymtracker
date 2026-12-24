@@ -16,6 +16,7 @@ import { useToast } from './hooks/useToast';
 import WelcomeModal from './components/WelcomeModal';
 import type { PulseRequest } from './components/PulseCard';
 import { OPEN_PUSH_EVENT, refreshNativePush } from './services/nativePush';
+import { saveTimezone } from './services/userService';
 import { DIMENSIONS, type Dimension } from './services/wellbeingService';
 
 const readPulseRequest = (): PulseRequest | null => {
@@ -46,6 +47,7 @@ function App() {
     register,
     login,
     logout,
+    deleteAccount,
     updateProfile,
     changePassword,
     completeRecovery,
@@ -74,6 +76,10 @@ function App() {
     window.addEventListener(OPEN_PUSH_EVENT, openFromPush);
     return () => window.removeEventListener(OPEN_PUSH_EVENT, openFromPush);
   }, []);
+
+  useEffect(() => {
+    if (profile?.id) void saveTimezone(profile.id);
+  }, [profile?.id]);
 
   useEffect(() => {
     if (profile?.id) refreshNativePush(profile.id).catch(() => showToast('No se pudieron activar los avisos en este celular', 'error'));
@@ -174,7 +180,7 @@ function App() {
           )}
 
           {activeTab === 'profile' && (
-            <ProfileView profile={profile} weightKg={weightLogs[0]?.weight ?? null} onUpdate={updateProfile} onChangePassword={changePassword} onLogout={logout} />
+            <ProfileView profile={profile} weightKg={weightLogs[0]?.weight ?? null} onUpdate={updateProfile} onChangePassword={changePassword} onLogout={logout} onDeleteAccount={deleteAccount} />
           )}
         </section>
         </Suspense>

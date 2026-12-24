@@ -22,6 +22,7 @@ interface ProfileViewProps {
     onUpdate: (changes: Partial<Pick<UserProfile, 'alias'>>) => void;
     onChangePassword: (currentPassword: string, newPassword: string) => Promise<ServiceResult<null>>;
     onLogout: () => void;
+    onDeleteAccount: () => Promise<ServiceResult<null>>;
 }
 
 const GOAL_TYPES: Array<{ id: GoalType; label: string }> = [
@@ -29,6 +30,7 @@ const GOAL_TYPES: Array<{ id: GoalType; label: string }> = [
     { id: 'mantener', label: 'Mantener' },
     { id: 'bajar', label: 'Bajar' }
 ];
+const DELETE_WORD = 'ELIMINAR';
 const PACES = [0.25, 0.5, 0.75];
 const ACTIVITY: Array<{ id: ActivityLevel; label: string }> = [
     { id: 'sedentario', label: 'Sedentario' },
@@ -48,7 +50,10 @@ const fromInput = (value: string) => {
 };
 const formatPace = (pace: number) => pace.toString().replace('.', ',');
 
-const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, onChangePassword, onLogout }) => {
+const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, onChangePassword, onLogout, onDeleteAccount }) => {
+    const [deleteWord, setDeleteWord] = useState('');
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
     const [objective, setObjective] = useState<Objective>(EMPTY_OBJECTIVE);
     const [targetInput, setTargetInput] = useState('');
     const [heightInput, setHeightInput] = useState('');
@@ -320,6 +325,33 @@ const ProfileView: React.FC<ProfileViewProps> = ({ profile, weightKg, onUpdate, 
                     <PushSettings userId={profile.id} />
 
                     <button type="button" className="btn-text btn-text--danger" onClick={() => setShowLogoutConfirm(true)}>Cerrar sesión</button>
+                    <details className="profile-details">
+                        <summary>Eliminar mi cuenta</summary>
+                        <form
+                            className="profile-details__body"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                if (deleteWord !== DELETE_WORD || deleting) return;
+                                setDeleting(true);
+                                setDeleteError('');
+                                void onDeleteAccount().then((result) => {
+                                    if (result.success) return;
+                                    setDeleting(false);
+                                    setDeleteError(result.error ?? '');
+                                });
+                            }}
+                        >
+                            <p className="notice">Se borran para siempre tu cuenta y todos tus registros: comidas, peso, entrenos, sueño y pulso. No se puede deshacer.</p>
+                            <label className="pfield">
+                                <span>Escribe {DELETE_WORD} para confirmar</span>
+                                <input className="field" value={deleteWord} onChange={(e) => setDeleteWord(e.target.value)} autoComplete="off" />
+                            </label>
+                            {deleteError && <p className="notice notice--error">{deleteError}</p>}
+                            <button className="btn-text btn-text--danger" disabled={deleteWord !== DELETE_WORD || deleting}>
+                                {deleting ? 'Eliminando...' : 'Eliminar todo'}
+                            </button>
+                        </form>
+                    </details>
                 </section>
             </div>
 

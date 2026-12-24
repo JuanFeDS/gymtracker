@@ -74,6 +74,15 @@ export async function signOut(): Promise<void> {
     }
 }
 
+export async function deleteAccount(): Promise<ServiceResult<null>> {
+    const { data, error } = await supabase.functions.invoke('delete-account', { body: {} });
+    if (error || !data?.deleted) {
+        console.error('Error al eliminar la cuenta:', error?.message);
+        return { success: false, error: 'No se pudo eliminar la cuenta. Intenta de nuevo.' };
+    }
+    return { success: true, data: null };
+}
+
 export async function resendConfirmation(email: string): Promise<ServiceResult<null>> {
     const { error } = await supabase.auth.resend({
         type: 'signup',

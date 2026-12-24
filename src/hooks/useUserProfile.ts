@@ -10,9 +10,11 @@ import {
     setNewPassword,
     signIn,
     signOut,
+    deleteAccount as deleteRemoteAccount,
     signUp,
     type SignUpInput
 } from '../services/authService';
+import { disablePush } from '../services/pushService';
 import { fetchRemoteProfile, updateRemoteProfile } from '../services/userService';
 
 const LEGACY_PROFILE_KEY = 'userProfile';
@@ -97,11 +99,21 @@ export const useUserProfile = () => {
     }, []);
 
     const logout = useCallback(async () => {
+        // Antes de cerrar sesión: así este celular deja de recibir los avisos de la cuenta.
+        await disablePush().catch(() => undefined);
         await signOut();
         setLoadedProfile(null);
         setPendingConfirmation(null);
         setError(null);
     }, []);
+
+    const deleteAccount = useCallback(async () => {
+        await disablePush().catch(() => undefined);
+        const result = await deleteRemoteAccount();
+        if (result.success) await logout();
+        else setError(result.error ?? null);
+        return result;
+    }, [logout]);
 
     const updateProfile = useCallback(async (changes: UpdateProfile) => {
         if (!profile) return;
@@ -149,6 +161,7 @@ export const useUserProfile = () => {
         register,
         login,
         logout,
+        deleteAccount,
         updateProfile,
         changePassword,
         completeRecovery,
