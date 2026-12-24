@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { createDelivery, type Subscription } from "./delivery.ts";
+import { createDelivery, hasCredentials, type Subscription } from "./delivery.ts";
 import { dailyPlan, DIMENSIONS, dueSlot, pickDimension } from "./schedule.ts";
 import { instantAt, localParts, safeZone } from "./time.ts";
 
@@ -10,6 +10,8 @@ const HISTORY_DAYS = 30;
 const BATCH_SIZE = 10;
 const PAGE_SIZE = 1000;
 const STALE_MINUTES = 45;
+// El monitor corre cada hora: un fallo total debe seguir visible hasta su siguiente visita.
+const FAILURE_MEMORY_MINUTES = 75;
 
 type Deliver = Awaited<ReturnType<typeof createDelivery>>;
 
@@ -79,9 +81,9 @@ Deno.serve(async (req: Request) => {
 
   // Chequeo público de salud para el monitor: solo dice si el cron corrió hace poco y sin fallos totales.
   if (req.method === "GET") {
-    const { data } = await admin.from("job_runs").select("ran_at, sent, failed").eq("job", "avisos").maybeSingle();
-    const fresh = data !== null && Date.now() - Date.parse(data.ran_at) < STALE_MINUTES * 60000;
-    const ok = fresh && !(data.failed > 0 && data.sent === 0);
+    const { data } = await admin.from("job_runs").select("ran_at, last_failure_at").eq("job", "avisos").maybeSingle();
+    const within = (instant: string | null | undefined, minutes: number) => !!instant && Date.now() - Date.parse(instant) < minutes * 60000;
+    const ok = hasCredentials() && within(data?.ran_at, STALE_MINUTES) && !within(data?.last_failure_at, FAILURE_MEMORY_MINUTES);
     return jsonResponse({ ok }, ok ? 200 : 503);
   }
   if (req.method !== "POST") return jsonResponse({ error: "Método no permitido" }, 405);
@@ -145,7 +147,9 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
-    await admin.from("job_runs").upsert({ job: "avisos", ran_at: new Date().toISOString(), sent, failed: stats.failed });
+    const ranAt = new Date().toISOString();
+    const allFailed = stats.failed > 0 && sent === 0;
+    await admin.from("job_runs").upsert({ job: "avisos", ran_at: ranAt, sent, failed: stats.failed, ...(allFailed && { last_failure_at: ranAt }) });
   }
   return jsonResponse({ sent, failed: stats.failed });
 });

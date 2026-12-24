@@ -28,6 +28,17 @@ interface ServiceAccount {
 
 type Sender = (subscription: Subscription, notice: Notice) => Promise<"sent" | "gone" | "failed">;
 
+// Sin credenciales no se envía nada y tampoco se cuentan fallos: el chequeo de salud las revisa aparte.
+export function hasCredentials() {
+  if (!Deno.env.get("VAPID_PRIVATE_KEY")) return false;
+  try {
+    const account = JSON.parse(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") ?? "") as ServiceAccount;
+    return Boolean(account.project_id && account.client_email && account.private_key);
+  } catch {
+    return false;
+  }
+}
+
 function webSender(): Sender | null {
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   if (!privateKey) return null;

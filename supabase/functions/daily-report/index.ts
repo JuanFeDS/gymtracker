@@ -133,6 +133,7 @@ Deno.serve(async (req: Request) => {
       .from("workouts")
       .select("started_at, ended_at, notes, workout_sets(reps, weight_kg, exercises(name))")
       .is("deleted_at", null)
+      .is("workout_sets.deleted_at", null)
       .gte("started_at", startOf(shiftDay(day, -13)))
       .lt("started_at", startOf(tomorrow))
       .order("started_at", { ascending: false }),
