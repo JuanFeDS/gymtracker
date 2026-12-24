@@ -133,8 +133,7 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
                 <div className="composer__row">
                     <input
                         className="field"
-                        type="number"
-                        step="0.1"
+                        type="text"
                         inputMode="decimal"
                         value={newValue}
                         onChange={(e) => onChange(e.target.value)}

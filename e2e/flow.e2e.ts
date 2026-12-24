@@ -8,6 +8,11 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `test-results
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name }).click();
 
 test('una persona crea su cuenta, registra y la borra', async ({ page }) => {
+    const blocked: string[] = [];
+    page.on('console', (message) => {
+        if (message.text().includes('Content Security Policy')) blocked.push(message.text());
+    });
+
     await page.goto('./');
     await shot(page, '01-entrada');
     await page.getByPlaceholder('Cómo quieres que te llame').fill('Prueba');
@@ -58,6 +63,8 @@ test('una persona crea su cuenta, registra y la borra', async ({ page }) => {
     await shot(page, '06-perfil');
     // El service worker debe quedar activo en un navegador normal.
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+
+    expect(blocked).toEqual([]);
 
     await page.getByText('Eliminar mi cuenta').click();
     await page.getByLabel(/Escribe ELIMINAR/).fill('ELIMINAR');

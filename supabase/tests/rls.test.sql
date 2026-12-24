@@ -77,6 +77,17 @@ begin
   set local role service_role;
   if public.consume_ai_quota_for(ana, 'comida') <> 'ok' then raise exception 'El servidor no pudo consumir cupo'; end if;
 
+  -- Una cuenta recién creada tiene 10 comidas al día: ya usó una.
+  for intento in 2..10 loop
+    if public.consume_ai_quota_for(ana, 'comida') <> 'ok' then raise exception 'Se agotó el cupo antes de tiempo'; end if;
+  end loop;
+  if public.consume_ai_quota_for(ana, 'comida') <> 'user' then raise exception 'La cuenta nueva pasó su cupo'; end if;
+
+  set local role postgres;
+  foreach tabla in array tablas loop
+    if has_table_privilege('authenticated', 'public.' || tabla, 'TRUNCATE') then raise exception 'Una sesión puede vaciar %', tabla; end if;
+  end loop;
+
   set local role anon;
   foreach tabla in array tablas loop
     begin

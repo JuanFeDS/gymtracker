@@ -51,3 +51,5 @@ database/
 # Recorrido completo
 test-results/
 playwright-report/
+
+*.env
