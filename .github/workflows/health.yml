@@ -1,0 +1,18 @@
+name: Salud de Root
+
+# Si algo falla, GitHub avisa por correo a quien mantiene el repositorio.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: La web responde
+        run: curl -fsS --retry 3 --retry-delay 20 -o /dev/null https://juanfeds.com/gymtracker/
+      - name: Los avisos corrieron hace poco y sin fallos totales
+        run: curl -fsS --retry 3 --retry-delay 60 --retry-all-errors https://iivsnzvmfpgfvumelxns.supabase.co/functions/v1/send-notifications
