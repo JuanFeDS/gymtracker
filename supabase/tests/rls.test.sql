@@ -68,6 +68,15 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  begin
+    perform public.consume_ai_quota('comida');
+    raise exception 'Una sesión pudo usar la función de cupo antigua';
+  exception when insufficient_privilege then null;
+  end;
+
+  set local role service_role;
+  if public.consume_ai_quota_for(ana, 'comida') <> 'ok' then raise exception 'El servidor no pudo consumir cupo'; end if;
+
   set local role anon;
   foreach tabla in array tablas loop
     begin
