@@ -82,7 +82,7 @@ async function androidSender(): Promise<Sender | null> {
   }
 }
 
-export async function createDelivery(admin: SupabaseClient) {
+export async function createDelivery(admin: SupabaseClient, stats: { failed: number }) {
   const senders = { web: webSender(), android: await androidSender() };
 
   return async (subscriptions: Subscription[], notice: Notice) => {
@@ -93,6 +93,7 @@ export async function createDelivery(admin: SupabaseClient) {
     for (const subscription of targets) {
       const result = await senders[subscription.platform]?.(subscription, notice);
       if (result === "sent") sent += 1;
+      if (result === "failed") stats.failed += 1;
       if (result === "gone") await admin.from("push_subscriptions").delete().eq("endpoint", subscription.endpoint);
     }
     return sent;

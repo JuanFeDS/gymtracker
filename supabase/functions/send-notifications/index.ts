@@ -7,6 +7,9 @@ import { instantAt, localParts, safeZone } from "./time.ts";
 const CLOSING_MINUTE = 21 * 60 + 30;
 const TICK_MINUTES = 15;
 const HISTORY_DAYS = 30;
+const BATCH_SIZE = 10;
+const PAGE_SIZE = 1000;
+const STALE_MINUTES = 45;
 
 type Deliver = Awaited<ReturnType<typeof createDelivery>>;
 
@@ -46,7 +49,7 @@ async function notifyUser(admin: SupabaseClient, deliver: Deliver, userId: strin
       admin.from("prompts").select("dimension, sent_at").eq("user_id", userId).eq("kind", "pulso").gte("sent_at", since),
       admin.from("wellbeing_checks").select("dimension").eq("user_id", userId).gte("answered_at", dayStart),
     ]);
-    if (prompts.error || answered.error) return 0;
+    if (prompts.error || answered.error) throw new Error("No se leyó el historial de preguntas");
     const history = prompts.data.map((prompt) => ({ dimension: prompt.dimension as string, ...localParts(new Date(prompt.sent_at), zone) }));
     if (history.some((item) => item.day === day && item.minute >= slot)) return 0;
     const askedToday = history.filter((item) => item.day === day).map((item) => item.dimension);
@@ -72,9 +75,16 @@ async function notifyUser(admin: SupabaseClient, deliver: Deliver, userId: strin
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
-  if (req.method !== "POST") return jsonResponse({ error: "Método no permitido" }, 405);
-
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  // Chequeo público de salud para el monitor: solo dice si el cron corrió hace poco y sin fallos totales.
+  if (req.method === "GET") {
+    const { data } = await admin.from("job_runs").select("ran_at, sent, failed").eq("job", "avisos").maybeSingle();
+    const fresh = data !== null && Date.now() - Date.parse(data.ran_at) < STALE_MINUTES * 60000;
+    const ok = fresh && !(data.failed > 0 && data.sent === 0);
+    return jsonResponse({ ok }, ok ? 200 : 503);
+  }
+  if (req.method !== "POST") return jsonResponse({ error: "Método no permitido" }, 405);
 
   // verify_jwt está apagado: o llega el secreto del cron o la sesión de una persona, que solo puede probarse a sí misma.
   const cronSecret = req.headers.get("x-cron-secret");
@@ -97,17 +107,22 @@ Deno.serve(async (req: Request) => {
     testUserId = body.user_id;
   }
 
-  let query = admin.from("push_subscriptions").select("user_id, platform, endpoint, p256dh, auth");
-  if (testUserId) query = query.eq("user_id", testUserId);
-  const { data: rows, error } = await query;
-  if (error) {
-    console.error("No se leyeron los dispositivos:", error.message);
-    return jsonResponse({ error: "No se pudieron leer los dispositivos" }, 500);
+  const subscriptions: Subscription[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let query = admin.from("push_subscriptions").select("user_id, platform, endpoint, p256dh, auth").order("endpoint").range(from, from + PAGE_SIZE - 1);
+    if (testUserId) query = query.eq("user_id", testUserId);
+    const { data: rows, error } = await query;
+    if (error) {
+      console.error("No se leyeron los dispositivos:", error.message);
+      return jsonResponse({ error: "No se pudieron leer los dispositivos" }, 500);
+    }
+    subscriptions.push(...(rows as Subscription[]));
+    if (rows.length < PAGE_SIZE) break;
   }
-  const subscriptions = (rows ?? []) as Subscription[];
   const users = [...new Set(subscriptions.map((subscription) => subscription.user_id))];
   const ofUser = (userId: string) => subscriptions.filter((subscription) => subscription.user_id === userId);
-  const deliver = await createDelivery(admin);
+  const stats = { failed: 0 };
+  const deliver = await createDelivery(admin, stats);
   let sent = 0;
 
   // {pulse: "<dimensión>"} con el secreto del cron envía una pregunta real fuera de horario.
@@ -118,13 +133,19 @@ Deno.serve(async (req: Request) => {
   } else {
     const { data: profiles } = await admin.from("profiles").select("user_id, timezone").in("user_id", users);
     const zones = new Map((profiles ?? []).map((profile) => [profile.user_id as string, profile.timezone as string]));
-    for (const userId of users) {
-      try {
-        sent += await notifyUser(admin, deliver, userId, ofUser(userId), safeZone(zones.get(userId)));
-      } catch (error) {
-        console.error("Falló el aviso de un usuario:", (error as Error).message);
+    for (let from = 0; from < users.length; from += BATCH_SIZE) {
+      const results = await Promise.allSettled(
+        users.slice(from, from + BATCH_SIZE).map((userId) => notifyUser(admin, deliver, userId, ofUser(userId), safeZone(zones.get(userId)))),
+      );
+      for (const result of results) {
+        if (result.status === "fulfilled") sent += result.value;
+        else {
+          stats.failed += 1;
+          console.error("Falló el aviso de un usuario:", result.reason?.message);
+        }
       }
     }
+    await admin.from("job_runs").upsert({ job: "avisos", ran_at: new Date().toISOString(), sent, failed: stats.failed });
   }
-  return jsonResponse({ sent });
+  return jsonResponse({ sent, failed: stats.failed });
 });
