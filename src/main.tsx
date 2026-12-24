@@ -4,8 +4,10 @@ import './index.css'
 import './root.css'
 import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
+import { initErrorReporting } from './services/errorReporting.ts'
 import { listenNativeTaps } from './services/nativePush.ts'
 
+initErrorReporting()
 listenNativeTaps()
 
 createRoot(document.getElementById('root')!).render(

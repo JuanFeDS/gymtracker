@@ -3,6 +3,7 @@ import type { ServiceResult } from '../types/service';
 import { shiftLocalDate, toLocalDateString } from '../utils/date';
 import { supabase } from './supabaseClient';
 import { functionErrorMessage } from './functionError';
+import { logError } from './errorReporting';
 
 const COLUMNS = 'meal_id, eaten_at, moment, description, kcal, protein_g, is_estimated';
 const DEFAULT_TIME = '12:00';
@@ -37,7 +38,7 @@ export async function fetchMeals(userId: string, fromDate: string, toDate: strin
         .order('eaten_at', { ascending: true });
 
     if (error) {
-        console.error('Error al obtener comidas desde Supabase:', error.message);
+        logError('Error al obtener comidas desde Supabase:', error.message);
         return { success: false, error: 'No se pudieron cargar las comidas.', data: [] };
     }
 
@@ -66,7 +67,7 @@ export async function addRemoteMeal(
         .single();
 
     if (error) {
-        console.error('Error al registrar comida en Supabase:', error.message);
+        logError('Error al registrar comida en Supabase:', error.message);
         return { success: false, error: 'No se pudo guardar la comida. Intenta nuevamente.' };
     }
 
@@ -91,7 +92,7 @@ export async function correctRemoteMeal(
         .single();
 
     if (error) {
-        console.error('Error al corregir comida en Supabase:', error.message);
+        logError('Error al corregir comida en Supabase:', error.message);
         return { success: false, error: 'No se pudo corregir la comida.' };
     }
 
@@ -106,7 +107,7 @@ export async function deleteRemoteMeal(userId: string, mealId: string): Promise<
         .eq('meal_id', mealId);
 
     if (error) {
-        console.error('Error al eliminar comida en Supabase:', error.message);
+        logError('Error al eliminar comida en Supabase:', error.message);
         return { success: false, error: 'No se pudo eliminar la comida.' };
     }
 
@@ -119,7 +120,7 @@ export async function estimateMeal(description: string): Promise<ServiceResult<M
     });
 
     if (error || !data) {
-        console.error('Error al estimar la comida:', error?.message);
+        logError('Error al estimar la comida:', error?.message);
         return { success: false, error: await functionErrorMessage(error, 'No se pudo estimar la comida.') };
     }
 

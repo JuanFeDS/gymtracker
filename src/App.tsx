@@ -16,6 +16,8 @@ import { useToast } from './hooks/useToast';
 import WelcomeModal from './components/WelcomeModal';
 import type { PulseRequest } from './components/PulseCard';
 import { OPEN_PUSH_EVENT, refreshNativePush } from './services/nativePush';
+import ConsentGate from './components/ConsentGate';
+import { TERMS_VERSION } from './services/consentService';
 import { saveTimezone } from './services/userService';
 import { DIMENSIONS, type Dimension } from './services/wellbeingService';
 
@@ -47,6 +49,7 @@ function App() {
     register,
     login,
     logout,
+    markTermsAccepted,
     deleteAccount,
     updateProfile,
     changePassword,
@@ -134,6 +137,10 @@ function App() {
         authError={authError}
       />
     );
+  }
+
+  if (profile.termsVersion !== TERMS_VERSION) {
+    return <ConsentGate onAccepted={markTermsAccepted} onLogout={logout} />;
   }
 
   return (

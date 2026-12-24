@@ -37,4 +37,5 @@ export type UserProfile = {
     goal?: 'fuerza' | 'hipertrofia' | 'resistencia';
     avatarColor: string;
     weeklyGoal?: number;
+    termsVersion: string | null;
 };

@@ -1,7 +1,9 @@
 import { Capacitor } from '@capacitor/core';
 import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
+import { TERMS_VERSION } from './consentService';
 import { supabase } from './supabaseClient';
+import { logError } from './errorReporting';
 
 export type SignUpInput = {
     email: string;
@@ -38,18 +40,23 @@ const translateAuthError = (error: { code?: string; message: string }): string =
     }
 };
 
+export function onAuthChange(callback: (event: string, userId: string | null) => void) {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => callback(event, session?.user.id ?? null));
+    return () => data.subscription.unsubscribe();
+}
+
 export async function signUp(input: SignUpInput): Promise<ServiceResult<{ needsConfirmation: boolean }>> {
     const { data, error } = await supabase.auth.signUp({
         email: input.email,
         password: input.password,
         options: {
-            data: { alias: input.alias, goal: input.goal },
+            data: { alias: input.alias, goal: input.goal, terms_version: TERMS_VERSION },
             emailRedirectTo: redirectUrl()
         }
     });
 
     if (error) {
-        console.error('Error al registrar usuario:', error.message);
+        logError('Error al registrar usuario:', error.message);
         return { success: false, error: translateAuthError(error) };
     }
 
@@ -60,7 +67,7 @@ export async function signIn(email: string, password: string): Promise<ServiceRe
     const { error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
-        console.error('Error al iniciar sesión:', error.message);
+        logError('Error al iniciar sesión:', error.message);
         return { success: false, error: translateAuthError(error) };
     }
 
@@ -70,14 +77,14 @@ export async function signIn(email: string, password: string): Promise<ServiceRe
 export async function signOut(): Promise<void> {
     const { error } = await supabase.auth.signOut();
     if (error) {
-        console.error('Error al cerrar sesión:', error.message);
+        logError('Error al cerrar sesión:', error.message);
     }
 }
 
 export async function deleteAccount(): Promise<ServiceResult<null>> {
     const { data, error } = await supabase.functions.invoke('delete-account', { body: {} });
     if (error || !data?.deleted) {
-        console.error('Error al eliminar la cuenta:', error?.message);
+        logError('Error al eliminar la cuenta:', error?.message);
         return { success: false, error: 'No se pudo eliminar la cuenta. Intenta de nuevo.' };
     }
     return { success: true, data: null };
@@ -91,7 +98,7 @@ export async function resendConfirmation(email: string): Promise<ServiceResult<n
     });
 
     if (error) {
-        console.error('Error al reenviar la confirmación:', error.message);
+        logError('Error al reenviar la confirmación:', error.message);
         return { success: false, error: translateAuthError(error) };
     }
 
@@ -102,7 +109,7 @@ export async function requestPasswordReset(email: string): Promise<ServiceResult
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() });
 
     if (error) {
-        console.error('Error al solicitar recuperación de contraseña:', error.message);
+        logError('Error al solicitar recuperación de contraseña:', error.message);
         return { success: false, error: translateAuthError(error) };
     }
 
@@ -113,7 +120,7 @@ export async function setNewPassword(newPassword: string): Promise<ServiceResult
     const { error } = await supabase.auth.updateUser({ password: newPassword });
 
     if (error) {
-        console.error('Error al actualizar la contraseña:', error.message);
+        logError('Error al actualizar la contraseña:', error.message);
         return { success: false, error: translateAuthError(error) };
     }
 

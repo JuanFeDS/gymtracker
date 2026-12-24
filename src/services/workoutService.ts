@@ -1,5 +1,6 @@
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
+import { logError } from './errorReporting';
 
 export type ExerciseOption = {
     id: string;
@@ -41,7 +42,7 @@ const mapSet = (row: Record<string, unknown>): WorkoutSet => ({
 });
 
 const fail = <T>(message: string, detail?: string): ServiceResult<T> => {
-    if (detail) console.error(message, detail);
+    if (detail) logError(message, detail);
     return { success: false, error: message };
 };
 
@@ -77,7 +78,7 @@ async function fetchSets(workoutIds: string[]): Promise<WorkoutSet[]> {
         .is('deleted_at', null)
         .order('logged_at', { ascending: true });
     if (error) {
-        console.error('Error al cargar las series:', error.message);
+        logError('Error al cargar las series:', error.message);
         return [];
     }
     return (data ?? []).map(mapSet);

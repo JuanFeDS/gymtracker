@@ -1,5 +1,6 @@
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
+import { logError } from './errorReporting';
 
 export type SleepLog = {
     day: string;
@@ -20,7 +21,7 @@ export async function fetchSleepLogs(userId: string, fromDay: string, toDay: str
         .lte('day', toDay)
         .order('day', { ascending: true });
     if (error) {
-        console.error('Error al cargar el sueño:', error.message);
+        logError('Error al cargar el sueño:', error.message);
         return { success: false, error: 'No se pudo cargar tu sueño.' };
     }
     return {
@@ -41,7 +42,7 @@ export async function saveSleepLog(userId: string, log: SleepLog): Promise<Servi
         { onConflict: 'user_id,day' }
     );
     if (error) {
-        console.error('Error al guardar el sueño:', error.message);
+        logError('Error al guardar el sueño:', error.message);
         return { success: false, error: 'No se pudo guardar. Intenta de nuevo.' };
     }
     return { success: true, data: null };

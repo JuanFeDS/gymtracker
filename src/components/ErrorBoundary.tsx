@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
+import { logError } from '../services/errorReporting';
 
 interface Props {
   children: ReactNode;
@@ -20,8 +21,8 @@ export default class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('Error capturado por ErrorBoundary:', error, errorInfo);
+  componentDidCatch(error: Error) {
+    logError('Error capturado por ErrorBoundary:', error);
   }
 
   render() {

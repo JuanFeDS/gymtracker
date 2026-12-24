@@ -1091,3 +1091,6 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .onboarding-form label.consent input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--primary-strong); }
 .onboarding-form label.consent span { font-size: 0.85rem; font-weight: 500; line-height: 1.45; text-transform: none; letter-spacing: normal; }
 .onboarding-form label.consent a { color: var(--primary-strong); text-decoration: underline; }
+
+.consent-gate { max-width: 420px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px; }
+.consent-gate a { color: var(--primary-strong); text-decoration: underline; }

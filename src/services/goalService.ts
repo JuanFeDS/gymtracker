@@ -1,6 +1,7 @@
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 import { functionErrorMessage } from './functionError';
+import { logError } from './errorReporting';
 
 export type GoalType = 'subir' | 'mantener' | 'bajar';
 export type Sex = 'hombre' | 'mujer';
@@ -34,7 +35,7 @@ export async function fetchObjective(userId: string): Promise<ServiceResult<Obje
     const { data, error } = await supabase.from('profiles').select(COLUMNS).eq('user_id', userId).maybeSingle();
 
     if (error || !data) {
-        if (error) console.error('Error al cargar el objetivo:', error.message);
+        if (error) logError('Error al cargar el objetivo:', error.message);
         return { success: false, error: 'No se pudo cargar tu objetivo.' };
     }
 
@@ -74,7 +75,7 @@ export async function saveObjective(userId: string, objective: Objective): Promi
         .eq('user_id', userId);
 
     if (error) {
-        console.error('Error al guardar el objetivo:', error.message);
+        logError('Error al guardar el objetivo:', error.message);
         return { success: false, error: 'No se pudo guardar. Intenta de nuevo.' };
     }
     return { success: true, data: null };
@@ -87,7 +88,7 @@ export async function saveDailyGoals(userId: string, goalKcal: number | null, go
         .eq('user_id', userId);
 
     if (error) {
-        console.error('Error al guardar las metas:', error.message);
+        logError('Error al guardar las metas:', error.message);
         return { success: false, error: 'No se pudo guardar la meta.' };
     }
     return { success: true, data: null };
@@ -115,7 +116,7 @@ export async function suggestGoals(objective: Objective): Promise<ServiceResult<
     const kcal = Number(data?.kcal);
     const proteinG = Number(data?.protein_g);
     if (error || !data || !Number.isFinite(kcal) || !Number.isFinite(proteinG)) {
-        console.error('Error al calcular las metas:', error?.message);
+        logError('Error al calcular las metas:', error?.message);
         const needsWeight = typeof error?.context?.status === 'number' && error.context.status === 422;
         if (needsWeight) return { success: false, error: 'Registra tu peso primero para calcular tus metas.' };
         return { success: false, error: await functionErrorMessage(error, 'No se pudo calcular la meta. Intenta de nuevo.') };

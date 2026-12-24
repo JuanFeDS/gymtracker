@@ -1,6 +1,7 @@
 import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
+import { logError } from './errorReporting';
 
 const DEFAULT_AVATAR_COLOR = '#40E0D0';
 
@@ -8,7 +9,8 @@ const mapRowToProfile = (row: Record<string, unknown>, email: string, fallbackAl
     id: row.user_id as string,
     alias: (row.display_name as string | null) ?? fallbackAlias,
     email,
-    avatarColor: DEFAULT_AVATAR_COLOR
+    avatarColor: DEFAULT_AVATAR_COLOR,
+    termsVersion: (row.terms_version as string | null) ?? null
 });
 
 // La zona del celular decide a qué hora local llegan los avisos.
@@ -16,7 +18,7 @@ export async function saveTimezone(userId: string): Promise<void> {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (!timezone) return;
     const { error } = await supabase.from('profiles').update({ timezone }).eq('user_id', userId).neq('timezone', timezone);
-    if (error) console.error('No se guardó la zona horaria:', error.message);
+    if (error) logError('No se guardó la zona horaria:', error.message);
 }
 
 export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<UserProfile>> {
@@ -27,12 +29,12 @@ export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<
 
     const { data, error } = await supabase
         .from('profiles')
-        .select('user_id, display_name')
+        .select('user_id, display_name, terms_version')
         .eq('user_id', userId)
         .maybeSingle();
 
     if (error) {
-        console.error('Error al obtener el perfil de Supabase:', error.message);
+        logError('Error al obtener el perfil de Supabase:', error.message);
         return { success: false, error: 'No se pudo cargar el perfil.' };
     }
 
@@ -58,7 +60,7 @@ export async function updateRemoteProfile(
             .eq('user_id', userId);
 
         if (error) {
-            console.error('Error al actualizar el perfil en Supabase:', error.message);
+            logError('Error al actualizar el perfil en Supabase:', error.message);
             return { success: false, error: 'No se pudo actualizar el perfil.' };
         }
     }

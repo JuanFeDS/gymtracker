@@ -1,5 +1,6 @@
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
+import { logError } from './errorReporting';
 
 export const DIMENSIONS = [
     { id: 'animo', label: 'Ánimo', icon: 'animo', question: '¿Cómo está tu ánimo?', low: 'muy bajo', high: 'muy bueno' },
@@ -27,7 +28,7 @@ export async function fetchChecks(userId: string, sinceISO: string): Promise<Ser
         .gte('answered_at', sinceISO)
         .order('answered_at', { ascending: true });
     if (error) {
-        console.error('Error al cargar el pulso:', error.message);
+        logError('Error al cargar el pulso:', error.message);
         return { success: false, error: 'No se pudo cargar tu pulso.' };
     }
     return {
@@ -51,7 +52,7 @@ export async function saveCheck(
         answered_at: answeredAt
     });
     if (error) {
-        console.error('Error al guardar el pulso:', error.message);
+        logError('Error al guardar el pulso:', error.message);
         return { success: false, error: 'No se pudo guardar. Intenta de nuevo.' };
     }
     if (input.promptId) {

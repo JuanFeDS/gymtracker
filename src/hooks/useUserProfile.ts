@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
 import { loadJSON, removeKey, saveJSON } from '../utils/storage';
-import { supabase } from '../services/supabaseClient';
 import {
     changePassword as changeRemotePassword,
     requestPasswordReset,
@@ -10,10 +9,12 @@ import {
     setNewPassword,
     signIn,
     signOut,
+    onAuthChange,
     deleteAccount as deleteRemoteAccount,
     signUp,
     type SignUpInput
 } from '../services/authService';
+import { TERMS_VERSION } from '../services/consentService';
 import { disablePush } from '../services/pushService';
 import { fetchRemoteProfile, updateRemoteProfile } from '../services/userService';
 
@@ -35,14 +36,12 @@ export const useUserProfile = () => {
     useEffect(() => {
         removeKey(LEGACY_PROFILE_KEY);
 
-        const { data } = supabase.auth.onAuthStateChange((event, session) => {
-            setUserId(session?.user.id ?? null);
+        return onAuthChange((event, sessionUserId) => {
+            setUserId(sessionUserId);
             if (event === 'INITIAL_SESSION') setInitializing(false);
             if (event === 'PASSWORD_RECOVERY') setRecovering(true);
             if (event === 'SIGNED_OUT') setRecovering(false);
         });
-
-        return () => data.subscription.unsubscribe();
     }, []);
 
     useEffect(() => {
@@ -143,6 +142,10 @@ export const useUserProfile = () => {
         return result;
     }, []);
 
+    const markTermsAccepted = useCallback(() => {
+        setLoadedProfile((current) => (current ? { ...current, termsVersion: TERMS_VERSION } : current));
+    }, []);
+
     const dismissWelcome = useCallback(() => {
         removeKey(WELCOME_KEY);
         setWelcomePending(false);
@@ -161,6 +164,7 @@ export const useUserProfile = () => {
         register,
         login,
         logout,
+        markTermsAccepted,
         deleteAccount,
         updateProfile,
         changePassword,

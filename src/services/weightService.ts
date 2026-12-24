@@ -2,6 +2,7 @@ import type { WeightLog } from '../types';
 import type { ServiceResult } from '../types/service';
 import { toLocalDateString } from '../utils/date';
 import { supabase } from './supabaseClient';
+import { logError } from './errorReporting';
 
 const COLUMNS = 'measurement_id, value, measured_at';
 
@@ -21,7 +22,7 @@ export async function fetchWeightLogs(userId: string): Promise<ServiceResult<Wei
         .order('measured_at', { ascending: false });
 
     if (error) {
-        console.error('Error al obtener pesos desde Supabase:', error.message);
+        logError('Error al obtener pesos desde Supabase:', error.message);
         return { success: false, error: 'No se pudieron cargar los registros de peso.', data: [] };
     }
 
@@ -36,7 +37,7 @@ export async function addRemoteWeightLog(userId: string, weight: number): Promis
         .single();
 
     if (error) {
-        console.error('Error al registrar peso en Supabase:', error.message);
+        logError('Error al registrar peso en Supabase:', error.message);
         return { success: false, error: 'No se pudo guardar el peso. Intenta nuevamente.' };
     }
 
@@ -51,7 +52,7 @@ export async function deleteRemoteWeightLog(userId: string, measurementId: strin
         .eq('measurement_id', measurementId);
 
     if (error) {
-        console.error('Error al eliminar peso en Supabase:', error.message);
+        logError('Error al eliminar peso en Supabase:', error.message);
         return { success: false, error: 'No se pudo eliminar el registro.' };
     }
 
