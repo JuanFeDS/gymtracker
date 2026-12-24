@@ -72,7 +72,7 @@ jobs:
           supabase --yes db push --remote
 
       - name: Functions
-        run: supabase functions deploy
+        run: supabase --yes functions deploy
 
   build:
     needs: [checks, server]
