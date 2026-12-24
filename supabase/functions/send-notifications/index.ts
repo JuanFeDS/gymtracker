@@ -71,6 +71,8 @@ async function notifyUser(admin: SupabaseClient, deliver: Deliver, userId: strin
   return 0;
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return preflight();
   const admin = adminClient();
@@ -101,7 +103,7 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => null);
   const isManual = body?.test === true || DIMENSIONS.includes(body?.pulse);
   if (cronSecret && isManual) {
-    if (typeof body.user_id !== "string") return jsonResponse({ error: "Falta user_id" }, 400);
+    if (typeof body.user_id !== "string" || !UUID.test(body.user_id)) return jsonResponse({ error: "Falta un user_id válido" }, 400);
     testUserId = body.user_id;
   }
 

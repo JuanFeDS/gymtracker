@@ -3,7 +3,7 @@ const DSN = new URL("https://77cc51f09c372d4575a46449d961dabb@o4512658078171136.
 const ENDPOINT = `${DSN.protocol}//${DSN.host}/api${DSN.pathname}/envelope/?sentry_key=${DSN.username}&sentry_version=7`;
 const MAX_PART = 150;
 // Supabase la numera en cada despliegue: así se sabe qué versión de la función falló.
-const release = () => (typeof Deno === "undefined" ? undefined : Deno.env.get("SB_DEPLOYMENT_ID"));
+const release = () => (typeof Deno === "undefined" ? undefined : Deno.env.get("DENO_DEPLOYMENT_ID"));
 
 declare const EdgeRuntime: { waitUntil(task: Promise<unknown>): void } | undefined;
 
