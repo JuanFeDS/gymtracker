@@ -47,3 +47,7 @@ coverage/
 # Copias locales que no deben llegar al repositorio público
 database/
 .claude/
+
+# Recorrido completo
+test-results/
+playwright-report/

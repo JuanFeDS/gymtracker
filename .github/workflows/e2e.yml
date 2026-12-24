@@ -1,0 +1,52 @@
+name: Recorrido completo
+
+# No frena el despliegue: avisa por correo si el recorrido se rompe.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Levantar Supabase desechable
+        run: |
+          supabase start
+          supabase status -o env | sed -n 's/^API_URL=/VITE_SUPABASE_URL=/p; s/^ANON_KEY=/VITE_SUPABASE_ANON_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
+      - run: npx playwright test
+      - name: La cuenta borrada no deja filas
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          declare
+            tabla text;
+            quedan bigint;
+          begin
+            foreach tabla in array array['profiles','measurements','meals','workouts','workout_sets','sleep_logs','wellbeing_checks','daily_reports','prompts','push_subscriptions'] loop
+              execute format('select count(*) from public.%I', tabla) into quedan;
+              if quedan > 0 then raise exception 'Quedaron % filas en %', quedan, tabla; end if;
+            end loop;
+            select count(*) into quedan from public.exercises where is_custom;
+            if quedan > 0 then raise exception 'Quedaron ejercicios propios'; end if;
+          end $$;
+          SQL
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pantallas
+          path: test-results/

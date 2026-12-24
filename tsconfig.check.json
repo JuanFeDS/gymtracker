@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["types", "src", "tests", "supabase/functions"]
+  "include": ["types", "src", "tests", "supabase/functions", "e2e"]
 }

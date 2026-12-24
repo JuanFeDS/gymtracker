@@ -1,0 +1,8 @@
+project_id = "gymtracker"
+
+[db]
+major_version = 17
+
+# El cron y el monitor llaman sin sesión; la función valida por su cuenta.
+[functions.send-notifications]
+verify_jwt = false
