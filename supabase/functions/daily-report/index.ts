@@ -237,7 +237,8 @@ Deno.serve(async (req: Request) => {
     content = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text);
     if (typeof content.resumen !== "string" || !Array.isArray(content.plan_comida)) throw new Error("Respuesta incompleta");
   } catch (error) {
-    logError("Respuesta de Gemini no interpretable:", (error as Error).message);
+    // El mensaje de un JSON mal formado cita la respuesta, que puede nombrar lo que la persona comió.
+    logError("Respuesta de Gemini no interpretable:", error instanceof SyntaxError ? error.name : (error as Error).message);
     return jsonResponse({ error: "No se pudo generar el resumen" }, 502);
   }
 

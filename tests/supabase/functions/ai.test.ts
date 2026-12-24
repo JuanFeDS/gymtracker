@@ -54,6 +54,14 @@ describe('estimate-meal', () => {
         expect(String(url)).toContain('ingest.us.sentry.io');
         expect(options.body).not.toContain('xxxx');
     });
+
+    it('no copia a Sentry el texto de una respuesta mal formada', async () => {
+        network.mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"name":"arepa" x' }] } }] })));
+        expect((await (await estimate())(post({ description: 'arepa' }, session()))).status).toBe(502);
+        const sent = network.mock.calls.at(-1)![1].body;
+        expect(sent).toContain('SyntaxError');
+        expect(sent).not.toContain('arepa');
+    });
 });
 
 describe('suggest-goals', () => {

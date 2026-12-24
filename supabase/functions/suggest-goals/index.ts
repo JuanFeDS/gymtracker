@@ -149,7 +149,8 @@ Deno.serve(async (req: Request) => {
       peso_actual_kg: currentWeight,
     });
   } catch (error) {
-    logError("Respuesta de Gemini no interpretable:", (error as Error).message);
+    // El mensaje de un JSON mal formado cita la respuesta, que puede nombrar lo que la persona comió.
+    logError("Respuesta de Gemini no interpretable:", error instanceof SyntaxError ? error.name : (error as Error).message);
     return jsonResponse({ error: "No se pudo calcular la meta" }, 502);
   }
 });
