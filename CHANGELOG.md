@@ -10,6 +10,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Added
 - La app abre sin señal con el perfil y el entreno abierto
 - Las series que el servidor rechaza se muestran y se pueden descartar
+- Copia diaria de los datos dentro de la base, guardada máximo 7 días
 
 ### Fixed
 - Contraste de textos pequeños

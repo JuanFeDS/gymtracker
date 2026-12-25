@@ -5,11 +5,24 @@ Responsable: quien mantiene el repositorio. Los avisos de fallo llegan por corre
 | Señal | Qué significa | Primer paso |
 |---|---|---|
 | Falla «La web responde» | GitHub Pages caído o despliegue roto | Revisar la última corrida de «Deploy gymtracker to Pages» y revertir el commit si hace falta |
-| Falla «Los avisos corrieron…» | El cron lleva 45 min sin correr o todos los envíos fallan | Consultar `select * from job_runs;` y `select created, status_code, content from net._http_response order by created desc limit 10;` |
+| Falla «Los avisos y la copia…» | El cron lleva 45 min sin correr, todos los envíos fallan o la copia lleva más de 30 h sin hacerse | Consultar `select * from job_runs;` y `select created, status_code, content from net._http_response order by created desc limit 10;` |
 | Falla «Permisos de la base de datos» | Una migración dejó datos visibles a otra cuenta | El despliegue queda detenido. Si dice «address already in use», es la máquina de GitHub: `gh run rerun <id> --failed`. Si no, revisar la política de la tabla que nombra el error |
 | Falla «Audit» en el despliegue | Una librería publicó una vulnerabilidad alta o crítica | `npm audit fix`, `npm test`, commit |
 | Error nuevo en Sentry | La app falló en el dispositivo de alguien | Reproducir con el mensaje; los informes no traen datos de la persona |
 | Alguien pide borrar su cuenta por correo | Solicitud de la página de borrado | Verificar que escribe desde el correo de la cuenta y borrarla en Supabase → Authentication (máximo 15 días hábiles) |
+
+## Recuperar datos borrados
+
+Cada día a las 3 a. m. (Bogotá) la base copia sus tablas a `backup.rows` y guarda máximo 7 días. En Supabase → SQL Editor:
+
+```sql
+select taken_at, count(*) from backup.rows group by 1 order by 1 desc;
+
+-- Devuelve lo que le falte a una persona según la copia elegida; no sobrescribe nada.
+select backup.restore_user('<user_id>', '<taken_at>');
+```
+
+Para deshacer un cambio (no un borrado), borrar primero la fila dañada y restaurar. Las cuentas de acceso no se copian, y la copia vive en el mismo proyecto: no sirve si el proyecto se pierde.
 
 ## Si dejan de salir los avisos
 

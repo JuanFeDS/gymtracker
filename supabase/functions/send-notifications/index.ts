@@ -17,6 +17,7 @@ const PAGE_SIZE = 1000;
 const STALE_MINUTES = 45;
 // El monitor corre cada hora: un fallo total debe seguir visible hasta su siguiente visita.
 const FAILURE_MEMORY_MINUTES = 75;
+const BACKUP_STALE_MINUTES = 30 * 60;
 
 type Deliver = Awaited<ReturnType<typeof createDelivery>>;
 
@@ -77,11 +78,13 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return preflight();
   const admin = adminClient();
 
-  // Chequeo público de salud para el monitor: solo dice si el cron corrió hace poco y sin fallos totales.
+  // Chequeo público de salud para el monitor: solo dice si el cron corrió hace poco y sin fallos totales, y si la copia diaria está al día.
   if (req.method === "GET") {
-    const { data } = await admin.from("job_runs").select("ran_at, last_failure_at").eq("job", "avisos").maybeSingle();
+    const { data } = await admin.from("job_runs").select("job, ran_at, last_failure_at").in("job", ["avisos", "copia"]);
+    const run = data?.find((row) => row.job === "avisos");
+    const copy = data?.find((row) => row.job === "copia");
     const within = (instant: string | null | undefined, minutes: number) => !!instant && Date.now() - Date.parse(instant) < minutes * 60000;
-    const ok = hasCredentials() && within(data?.ran_at, STALE_MINUTES) && !within(data?.last_failure_at, FAILURE_MEMORY_MINUTES);
+    const ok = hasCredentials() && within(run?.ran_at, STALE_MINUTES) && !within(run?.last_failure_at, FAILURE_MEMORY_MINUTES) && within(copy?.ran_at, BACKUP_STALE_MINUTES);
     return jsonResponse({ ok }, ok ? 200 : 503);
   }
   if (req.method !== "POST") return jsonResponse({ error: "Método no permitido" }, 405);
