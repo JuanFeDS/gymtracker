@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { MealEstimate } from '../types';
-import { estimateMeal } from '../services/mealService';
+import { useMealComparison, type ComparedMeal } from '../hooks/useMealComparison';
 import Modal from './Modal';
 
 interface CompareMealsModalProps {
@@ -9,36 +9,22 @@ interface CompareMealsModalProps {
     onRegister: (description: string, estimate: MealEstimate) => Promise<void>;
 }
 
-type Option = { description: string; estimate: MealEstimate | null; failed: boolean };
-
 const ratio = (estimate: MealEstimate) => (estimate.proteinG > 0 ? estimate.kcal / estimate.proteinG : Infinity);
 const formatRatio = (value: number) => (Number.isFinite(value) ? value.toFixed(1).replace('.', ',') : '–');
 
 const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, onRegister }) => {
     const [texts, setTexts] = useState(['', '']);
-    const [options, setOptions] = useState<Option[] | null>(null);
-    const [loading, setLoading] = useState(false);
+    const { options, loading, compare, clear } = useMealComparison();
 
     const canCompare = texts.every((text) => text.trim().length > 0) && !loading;
 
-    const compare = async () => {
-        setLoading(true);
-        const results = await Promise.all(texts.map((text) => estimateMeal(text.trim())));
-        setOptions(results.map((result, index) => ({
-            description: texts[index].trim(),
-            estimate: result.success ? result.data ?? null : null,
-            failed: !result.success
-        })));
-        setLoading(false);
-    };
-
     const close = () => {
-        setOptions(null);
+        clear();
         setTexts(['', '']);
         onClose();
     };
 
-    const registerOption = async (option: Option) => {
+    const registerOption = async (option: ComparedMeal) => {
         if (!option.estimate) return;
         await onRegister(option.description, option.estimate);
         close();
@@ -72,7 +58,7 @@ const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, on
                                 </label>
                             ))}
                         </div>
-                        <button className="btn-main" disabled={!canCompare} onClick={compare}>
+                        <button className="btn-main" disabled={!canCompare} onClick={() => compare(texts)}>
                             {loading ? 'Calculando...' : 'Comparar'}
                         </button>
                     </>
@@ -101,7 +87,7 @@ const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, on
                                 </section>
                             ))}
                         </div>
-                        <button className="btn-text" onClick={() => setOptions(null)}>Cambiar opciones</button>
+                        <button className="btn-text" onClick={clear}>Cambiar opciones</button>
                     </>
                 )}
             </div>

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { disablePush, enablePush, getPushState, sendTestPush, type PushState } from '../services/pushService';
+import { usePushSettings } from '../hooks/usePushSettings';
+import type { PushState } from '../services/pushService';
 
 const HINTS: Record<PushState, string> = {
     on: 'Activos en este dispositivo: 3 preguntas del pulso al día, a horas variables, y un aviso a las 9:30 p. m. si falta registrar.',
@@ -10,36 +10,19 @@ const HINTS: Record<PushState, string> = {
 };
 
 const PushSettings: React.FC<{ userId: string }> = ({ userId }) => {
-    const [state, setState] = useState<PushState>('off');
-    const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState('');
-
-    useEffect(() => {
-        void getPushState().then(setState);
-    }, []);
-
-    const run = async (action: () => Promise<void>) => {
-        setBusy(true);
-        setMessage('');
-        try {
-            await action();
-        } catch (error) {
-            setMessage((error as Error).message);
-        }
-        setBusy(false);
-    };
+    const { state, busy, message, enable, test, disable } = usePushSettings(userId);
 
     return (
         <div className="pfield push">
             <span>Avisos</span>
             <small>{HINTS[state]}</small>
             {state === 'off' && (
-                <button type="button" className="btn-main" disabled={busy} onClick={() => run(async () => setState(await enablePush(userId)))}>Activar avisos</button>
+                <button type="button" className="btn-main" disabled={busy} onClick={enable}>Activar avisos</button>
             )}
             {state === 'on' && (
                 <div className="push__row">
-                    <button type="button" className="btn-main btn-main--soft" disabled={busy} onClick={() => run(async () => setMessage((await sendTestPush()) ? 'Aviso enviado.' : 'No se pudo enviar el aviso.'))}>Probar aviso</button>
-                    <button type="button" className="btn-text btn-text--muted" disabled={busy} onClick={() => run(async () => setState(await disablePush()))}>Desactivar</button>
+                    <button type="button" className="btn-main btn-main--soft" disabled={busy} onClick={test}>Probar aviso</button>
+                    <button type="button" className="btn-text btn-text--muted" disabled={busy} onClick={disable}>Desactivar</button>
                 </div>
             )}
             {message && <small role="status"><strong>{message}</strong></small>}
