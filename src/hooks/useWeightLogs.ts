@@ -40,6 +40,13 @@ export const useWeightLogs = (userId?: string) => {
         return { success: true };
     }, [userId]);
 
+    const addFromInput = useCallback(async (value: string) => {
+        if (!value) return { success: false, error: 'Ingresa un valor de peso' };
+        const weight = Number(value.replace(',', '.'));
+        if (isNaN(weight) || weight <= 0 || weight > 500) return { success: false, error: 'Ingresa un peso válido (1-500 kg)' };
+        return addLog(weight);
+    }, [addLog]);
+
     const deleteLog = useCallback(async (weightId: string) => {
         if (!userId) return { success: false, error: 'Debes iniciar sesión.' };
         setBusy(true);
@@ -55,6 +62,7 @@ export const useWeightLogs = (userId?: string) => {
     return {
         logs: current.logs,
         addLog,
+        addFromInput,
         deleteLog,
         reload,
         loading: busy,
