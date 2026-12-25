@@ -13,7 +13,7 @@ Responsable: quien mantiene el repositorio. Los avisos de fallo llegan por corre
 
 ## Recuperar datos borrados
 
-Cada día a las 3 a. m. (Bogotá) la base copia sus tablas a `backup.rows` y guarda máximo 7 días. En Supabase → SQL Editor:
+Cada día a las 3 a. m. (Bogotá) la base copia sus tablas a `backup.rows` y guarda máximo 8 días. En Supabase → SQL Editor:
 
 ```sql
 select taken_at, count(*) from backup.rows group by 1 order by 1 desc;
@@ -22,7 +22,11 @@ select taken_at, count(*) from backup.rows group by 1 order by 1 desc;
 select backup.restore_user('<user_id>', '<taken_at>');
 ```
 
-Para deshacer un cambio (no un borrado), borrar primero la fila dañada y restaurar. Las cuentas de acceso no se copian, y la copia vive en el mismo proyecto: no sirve si el proyecto se pierde.
+`restore_user` devuelve todo lo que falte desde esa copia, también lo que la persona borró a propósito.
+
+Para un dato cambiado por error: tomar antes una copia nueva (`select backup.take_snapshot();`) y corregir la fila con `UPDATE` leyendo de `backup.rows`. No borrar la fila: en entrenos, ejercicios y rutinas se borrarían también las que dependen de ella.
+
+Eliminar una cuenta borra sus copias, y la copia vive en el mismo proyecto: no sirve si el proyecto se pierde.
 
 ## Si dejan de salir los avisos
 
