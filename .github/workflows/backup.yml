@@ -1,0 +1,54 @@
+name: Copia de seguridad
+
+# Una copia diaria de los datos, cifrada con la clave pública del repo: la privada no está en GitHub.
+# El repo es público: nada de lo que se imprima aquí puede llevar datos.
+on:
+  schedule:
+    - cron: '43 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 3.8.0
+      - name: Exportar los datos
+        run: |
+          supabase link --project-ref iivsnzvmfpgfvumelxns
+          supabase db dump --remote --data-only --use-copy -f "$RUNNER_TEMP/datos.sql"
+      - name: Comprobar que la copia se puede restaurar
+        run: |
+          supabase start > /dev/null
+          db=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          # Las migraciones siembran ejercicios: se vacían para que entren los de la copia.
+          psql "$db" -q -v ON_ERROR_STOP=1 <<'SQL'
+          do $$ begin execute (select 'truncate table ' || string_agg(format('public.%I', tablename), ', ') || ' cascade' from pg_tables where schemaname = 'public'); end $$;
+          SQL
+          # Los mensajes de psql pueden citar filas: solo se muestra en qué línea falló.
+          if ! psql "$db" -q -v ON_ERROR_STOP=1 --single-transaction -f "$RUNNER_TEMP/datos.sql" > /dev/null 2> "$RUNNER_TEMP/errores.log"; then
+            grep -o '^psql:[^ ]*: ERROR' "$RUNNER_TEMP/errores.log" || true
+            exit 1
+          fi
+          psql "$db" -v ON_ERROR_STOP=1 -q <<'SQL'
+          do $$ begin
+            if not exists (select 1 from auth.users) or not exists (select 1 from public.profiles) then raise exception 'La copia no trae cuentas'; end if;
+          end $$;
+          SQL
+      - name: Cifrar
+        run: gzip -c "$RUNNER_TEMP/datos.sql" | gpg --batch --trust-model always --encrypt --recipient-file .github/backup-key.asc --output "$RUNNER_TEMP/root-datos.sql.gz.gpg"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: copia-datos
+          path: ${{ runner.temp }}/root-datos.sql.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
