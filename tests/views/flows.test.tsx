@@ -203,6 +203,17 @@ describe('abrir sin señal', () => {
         expect(screen.queryByText('No se pudo cargar tu entreno.')).toBeNull();
     });
 
+    it('con mala señal muestra la copia sin esperar a la red, y luego la actualiza', async () => {
+        localStorage.setItem('offlineWorkout', JSON.stringify({ userId: 'ana', catalog, active: open }));
+        let answer: (value: unknown) => void = () => undefined;
+        workout.fetchActiveWorkout.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        workout.fetchExercises.mockResolvedValue({ success: true, data: catalog });
+        render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
+        expect(await screen.findByText('Sentadilla')).toBeTruthy();
+        await act(async () => answer({ success: true, data: null }));
+        expect(screen.queryByText('Sentadilla')).toBeNull();
+    });
+
     it('deja descartar las series que el servidor rechazó', async () => {
         localStorage.setItem('pendingSets:ana', JSON.stringify([{ ...set, id: 's9', workoutId: 'viejo', rejected: true }]));
         workout.addSet.mockReset().mockResolvedValue({ success: false, rejected: true });

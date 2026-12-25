@@ -130,11 +130,14 @@ export const useUserProfile = () => {
     const logout = useCallback(async () => {
         // Antes de cerrar sesión: así este celular deja de recibir los avisos de la cuenta.
         await disablePush().catch(() => undefined);
-        await signOut();
+        setError(null);
+        if (!(await signOut())) {
+            setError('No se pudo cerrar sesión. Revisa tu conexión.');
+            return;
+        }
         clearOfflineCache();
         setLoadedProfile(null);
         setPendingConfirmation(null);
-        setError(null);
     }, []);
 
     const deleteAccount = useCallback(async () => {

@@ -80,11 +80,11 @@ export async function signIn(email: string, password: string): Promise<ServiceRe
     return { success: true, data: null };
 }
 
-export async function signOut(): Promise<void> {
+// Sin red, Supabase conserva la sesión: quien llama debe saber que sigue abierta.
+export async function signOut(): Promise<boolean> {
     const { error } = await supabase.auth.signOut();
-    if (error) {
-        logError('Error al cerrar sesión:', error.message);
-    }
+    if (error) logError('Error al cerrar sesión:', error.message);
+    return !error;
 }
 
 export async function deleteAccount(): Promise<ServiceResult<null>> {

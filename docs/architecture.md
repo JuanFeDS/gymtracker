@@ -13,7 +13,8 @@ React (views → hooks → services) ──► Supabase (Auth, Postgres con RLS)
 - Las vistas no hablan con Supabase: todo pasa por `src/services`, que devuelve `ServiceResult`.
 - El estado de los datos vive en `src/hooks` y los cálculos sin React en `src/utils`; el resumen diario se arma en `daily-report/payload.ts`.
 - Las llamadas a Gemini y Firebase tienen tiempo límite.
-- Las series de un entreno abierto que no se puedan enviar quedan en el teléfono (`services/pendingSets.ts`) y se reenvían con el mismo identificador; el entreno no se puede terminar mientras queden.
+- Las series de un entreno abierto que no se puedan enviar quedan en el teléfono (`services/pendingSets.ts`) y se reenvían con el mismo identificador; el entreno no se puede terminar mientras queden. Las que el servidor rechace por sus datos se muestran para que la persona las descarte.
+- Sin señal, la app abre con el último perfil y el entreno abierto guardados en el teléfono (`services/offlineCache.ts`), siempre que la sesión siga guardada. Las copias se borran al cerrar sesión.
 - Las sesiones no tienen permiso de `TRUNCATE`, `REFERENCES` ni `TRIGGER` sobre las tablas.
 - Cada tabla tiene RLS por `user_id`; los permisos se conceden de forma explícita.
 - El cupo de IA lo consume solo el servidor (`consume_ai_quota_for`) antes de llamar al modelo.
