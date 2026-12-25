@@ -89,6 +89,11 @@ describe('entreno', () => {
         expect((await workouts.addSet('a', 'w', input)).success).toBe(true);
         db.answer('workout_sets', { error: { message: 'Failed to fetch' }, status: 0 });
         expect((await workouts.addSet('a', 'w', input)).offline).toBe(true);
+        db.answer('workout_sets', { error: { code: '23514', message: 'check' }, status: 400 });
+        expect((await workouts.addSet('a', 'w', input)).rejected).toBe(true);
+        // Sin permiso puede ser la sesión sin refrescar: no es definitivo.
+        db.answer('workout_sets', { error: { code: '42501', message: 'denegado' }, status: 401 });
+        expect((await workouts.addSet('a', 'w', input)).rejected).toBeUndefined();
     });
 
     it('crea, registra y cierra', async () => {

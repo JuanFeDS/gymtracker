@@ -36,6 +36,8 @@ export default defineConfig(({ mode }) => ({
     mode !== 'app' && contentSecurityPolicy(loadEnv(mode, process.cwd())),
     mode !== 'app' && VitePWA({
       registerType: 'autoUpdate',
+      // El registro va en src/services/serviceWorker.ts para capturar su fallo.
+      injectRegister: false,
       includeAssets: ['icons/apple-touch-icon.png', 'icons/logo.png'],
       manifest: {
         name: 'Root',
@@ -55,6 +57,8 @@ export default defineConfig(({ mode }) => ({
         ]
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: 'index.html',

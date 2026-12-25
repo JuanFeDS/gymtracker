@@ -17,7 +17,7 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
-    coverage: { include: ['src/**/*.{ts,tsx}', 'supabase/functions/**/*.ts'], exclude: ['**/*.d.ts'], thresholds: { lines: 85, statements: 80, functions: 78, branches: 68 } },
+    coverage: { include: ['src/**/*.{ts,tsx}', 'supabase/functions/**/*.ts'], exclude: ['**/*.d.ts'], thresholds: { lines: 85, statements: 80, functions: 78, branches: 72 } },
     env: { VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_ANON_KEY: 'clave-de-prueba' }
   }
 });
