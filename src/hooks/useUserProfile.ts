@@ -15,6 +15,7 @@ import {
     type SignUpInput
 } from '../services/authService';
 import { TERMS_VERSION } from '../services/consentService';
+import { cachedProfile, clearOfflineCache, saveProfileCache, storedSessionUserId } from '../services/offlineCache';
 import { disablePush } from '../services/pushService';
 import { fetchRemoteProfile, updateRemoteProfile } from '../services/userService';
 
@@ -24,9 +25,11 @@ const WELCOME_KEY = 'welcomePending';
 export type UpdateProfile = Partial<Pick<UserProfile, 'alias'>>;
 
 export const useUserProfile = () => {
-    const [userId, setUserId] = useState<string | null>(null);
-    const [loadedProfile, setLoadedProfile] = useState<UserProfile | null>(null);
-    const [initializing, setInitializing] = useState(true);
+    // Con una copia guardada se abre de una vez: sin señal, Supabase puede tardar medio minuto en contestar.
+    const [cached] = useState(cachedProfile);
+    const [userId, setUserId] = useState<string | null>(cached?.id ?? null);
+    const [loadedProfile, setLoadedProfile] = useState<UserProfile | null>(cached);
+    const [initializing, setInitializing] = useState(cached === null);
     const [syncing, setSyncing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [recovering, setRecovering] = useState(false);
@@ -38,15 +41,26 @@ export const useUserProfile = () => {
         removeKey(LEGACY_PROFILE_KEY);
 
         return onAuthChange((event, sessionUserId) => {
-            setUserId(sessionUserId);
+            setUserId(sessionUserId ?? storedSessionUserId());
             if (event === 'INITIAL_SESSION') setInitializing(false);
             if (event === 'PASSWORD_RECOVERY') setRecovering(true);
-            if (event === 'SIGNED_OUT') setRecovering(false);
+            if (event === 'SIGNED_OUT') {
+                setRecovering(false);
+                clearOfflineCache();
+            }
         });
     }, []);
 
     useEffect(() => {
+        const reload = () => setAttempt((value) => value + 1);
+        window.addEventListener('online', reload);
+        return () => window.removeEventListener('online', reload);
+    }, []);
+
+    useEffect(() => {
         if (!userId) return;
+        const saved = cachedProfile();
+        if (!navigator.onLine && saved?.id === userId) return;
         let cancelled = false;
 
         (async () => {
@@ -56,7 +70,11 @@ export const useUserProfile = () => {
             if (result.success && result.data) {
                 setLoadedProfile(result.data);
                 setError(null);
-            } else {
+            } else if (result.missing || saved?.id !== userId) {
+                if (result.missing) {
+                    clearOfflineCache();
+                    setLoadedProfile(null);
+                }
                 setError(result.error || 'No se pudo cargar el perfil.');
             }
             setSyncing(false);
@@ -69,6 +87,10 @@ export const useUserProfile = () => {
 
     const profile = userId && loadedProfile?.id === userId ? loadedProfile : null;
     const loadingProfile = userId !== null && profile === null && error === null;
+    useEffect(() => {
+        if (profile) saveProfileCache(profile);
+    }, [profile]);
+
     // Hay sesión pero no llegó el perfil: se reintenta, no se ofrece crear otra cuenta.
     const profileFailed = userId !== null && profile === null && error !== null;
 
@@ -108,10 +130,14 @@ export const useUserProfile = () => {
     const logout = useCallback(async () => {
         // Antes de cerrar sesión: así este celular deja de recibir los avisos de la cuenta.
         await disablePush().catch(() => undefined);
-        await signOut();
+        setError(null);
+        if (!(await signOut())) {
+            setError('No se pudo cerrar sesión. Revisa tu conexión.');
+            return;
+        }
+        clearOfflineCache();
         setLoadedProfile(null);
         setPendingConfirmation(null);
-        setError(null);
     }, []);
 
     const deleteAccount = useCallback(async () => {

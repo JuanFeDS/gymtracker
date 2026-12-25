@@ -34,18 +34,23 @@ afterEach(() => {
 });
 
 describe('salud', () => {
-    const run = (ran: number, failure: number | null) => {
+    const run = (ran: number, failure: number | null, copied = 60) => {
         const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
-        db.answer('job_runs', { data: { ran_at: ago(ran), last_failure_at: failure === null ? null : ago(failure) } });
+        db.answer('job_runs', { data: [
+            { job: 'avisos', ran_at: ago(ran), last_failure_at: failure === null ? null : ago(failure) },
+            { job: 'copia', ran_at: ago(copied), last_failure_at: null },
+        ] });
     };
     const check = async () => (await (await load())(new Request('http://local'))).status;
 
-    it('responde bien solo con un cron reciente, sin fallos y con credenciales', async () => {
+    it('responde bien solo con un cron reciente, sin fallos, con la copia al día y con credenciales', async () => {
         run(5, null);
         expect(await check()).toBe(200);
         run(60, null);
         expect(await check()).toBe(503);
         run(5, 30);
+        expect(await check()).toBe(503);
+        run(5, null, 31 * 60);
         expect(await check()).toBe(503);
         run(5, null);
         environment.FIREBASE_SERVICE_ACCOUNT = 'roto';

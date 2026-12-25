@@ -181,7 +181,7 @@ export async function addSet(
     userId: string,
     workoutId: string,
     input: NewSet
-): Promise<ServiceResult<WorkoutSet> & { offline?: boolean }> {
+): Promise<ServiceResult<WorkoutSet> & { offline?: boolean; rejected?: boolean }> {
     const { data, error, status } = await supabase
         .from('workout_sets')
         .insert({
@@ -202,6 +202,8 @@ export async function addSet(
     if (error?.code === '23505') return { success: true, data: { ...input, workoutId } };
     // Estado 0: la petición no llegó al servidor.
     if (error && status === 0) return { success: false, offline: true, error: 'Sin conexión.' };
+    // Clases 22 y 23: el dato no entra y reenviarlo no lo arregla. Permisos o sesión sí pueden recuperarse.
+    if (error && /^2[23]/.test(error.code ?? '')) return { ...fail<WorkoutSet>('No se pudo guardar la serie.', error.message), rejected: true };
     if (error || !data) return fail('No se pudo guardar la serie.', error?.message);
     return { success: true, data: mapSet(data) };
 }

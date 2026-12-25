@@ -155,7 +155,7 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
                                 <li key={meal.id} className="row row--compact" style={{ listStyle: 'none' }}>
                                     <span className="row__time">{meal.time}</span>
                                     <span className="row__text" style={{ margin: 0 }}>{meal.description}</span>
-                                    <span className="row__kcal" style={{ fontSize: '1rem' }}>{meal.kcal ?? '–'}</span>
+                                    <span className="row__kcal">{meal.kcal ?? '–'}</span>
                                 </li>
                             ))}
                         </ul>

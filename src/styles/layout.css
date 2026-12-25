@@ -1,0 +1,173 @@
+/* Estructura de la app (celular: una columna con scroll) */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.app-main {
+  flex: 1;
+  padding: var(--spacing-lg);
+  padding-bottom: 100px;
+  width: 100%;
+}
+
+.tabbar__brand { display: none; }
+
+/* Escritorio: sin scroll de página, menú lateral y dos columnas */
+@media (min-width: 960px) {
+  body:has(.app-shell) { overflow: hidden; }
+
+  .app-shell {
+    max-width: 1240px;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: row;
+    overflow: hidden;
+  }
+
+  .tabbar {
+    position: static;
+    flex: none;
+    width: 200px;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    padding: 1.5rem 1rem;
+    border-top: none;
+    border-right: 1px solid var(--border);
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    order: -1;
+  }
+
+  .tabbar button { max-width: none; flex: none; flex-direction: row; justify-content: flex-start; gap: 0.6rem; min-height: 3rem; border-radius: var(--radius-full); font-size: 0.9rem; padding: 0 1.1rem; }
+
+  .app-main {
+    flex: 1;
+    min-width: 0;
+    height: 100dvh;
+    padding: var(--spacing-lg);
+    padding-bottom: var(--spacing-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .app-fade { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .app-screen { flex: 1; min-height: 0; }
+  .app-content { flex: 1; min-height: 0; overflow: auto; }
+  .app-content > div { height: 100%; }
+
+  .page-band {
+    height: 112px;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: var(--spacing-lg);
+    border-radius: 0 0 28px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    flex: none;
+  }
+
+  .page-band .brand { display: none; }
+  .page-band__title { font-size: 2.5rem; margin-top: 0.3rem; }
+  .theme-toggle { right: 1.5rem; }
+
+  /* Comida: formulario a la izquierda, lista a la derecha */
+  .meals-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "nav list" "sum list" "comp list";
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--spacing-xl);
+    align-content: start;
+  }
+
+  .meals-grid > .day-nav { grid-area: nav; margin-bottom: var(--spacing-md); }
+  .meals-grid > section:first-of-type { grid-area: sum; }
+  .meals-grid > .composer { grid-area: comp; margin-top: var(--spacing-lg); }
+  .meals-grid > .composer textarea { min-height: 3.25rem; }
+  .meals-grid > .composer { padding: 1rem 1.25rem; gap: 0.7rem; margin-top: 0.75rem; }
+  .meals-grid > .composer h3 { font-size: 1.2rem; }
+  .meals-grid .metric__value { font-size: 2.4rem; }
+  .meals-grid .day-nav { margin-bottom: 0.75rem; }
+  .meals-grid > section:first-of-type .btn-text { margin-top: 0.4rem !important; }
+
+  * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+  .tabbar__brand { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.5rem 1.25rem; }
+  .tabbar__brand span { font: 800 1.35rem/1 var(--font-display); letter-spacing: -0.02em; color: var(--text-main); }
+  .meals-grid > .rows,
+  .meals-grid > .empty { grid-area: list; margin-top: 0; min-height: 0; overflow-y: auto; align-self: stretch; }
+
+  /* Peso: registro a la izquierda, historial a la derecha */
+  .weight-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "hero list" "form list";
+    grid-template-rows: auto 1fr;
+    column-gap: var(--spacing-xl);
+    align-content: start;
+  }
+
+  .weight-grid > section:first-of-type { grid-area: hero; }
+  .weight-grid > .weight-form { grid-area: form; margin-top: var(--spacing-lg); align-self: start; }
+  .weight-grid > .rows { grid-area: list; margin-top: 0; min-height: 0; overflow-y: auto; }
+  .weight-hero__value { font-size: 5rem; }
+
+  /* Hoy: dos columnas de bloques */
+  .bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--spacing-lg);
+    align-items: start;
+  }
+
+  .bento__chart .chart-box { display: flex; align-items: center; }
+  .bento__col > .rows--recent { margin-top: 0; }
+
+  .profile-grid { align-content: start; }
+}
+
+
+/* Iconos del set */
+.set-icon { display: inline-block; vertical-align: middle; flex: none; }
+.dark .set-icon { filter: brightness(1.8) saturate(1.1); }
+.segmented button { display: inline-flex; align-items: center; gap: 0.4rem; }
+.row__moment { display: inline-flex; align-items: center; gap: 0.35rem; }
+.empty > .set-icon { margin-bottom: 0.75rem; }
+.empty--inline { display: flex; align-items: center; gap: 0.75rem; margin-top: 0; padding: 0.5rem 0 0; border-top: none; }
+.empty--inline p { margin: 0; }
+
+/* Carga inicial */
+.splash { min-height: 100dvh; display: grid; place-items: center; background: var(--bg-color); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes splash-pulse { 50% { transform: scale(1.08); opacity: 0.75; } }
+  .splash img { animation: splash-pulse 1.4s ease-in-out infinite; }
+}
+
+/* Gráfica de peso */
+.weight-chart { display: block; width: 100%; height: auto; margin-top: var(--spacing-md); overflow: visible; }
+.weight-chart__grid { stroke: rgba(14, 42, 29, 0.16); stroke-width: 1; stroke-dasharray: 3 5; }
+.weight-chart__axis { fill: rgba(14, 42, 29, 0.55); font: 600 9px var(--font-body); }
+.weight-chart__date { fill: rgba(14, 42, 29, 0.65); font: 700 10px var(--font-body); }
+.weight-chart__line { fill: none; stroke: #0e2a1d; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.weight-chart__dot { fill: #d2f96b; stroke: #0e2a1d; stroke-width: 2.5; }
+.weight-chart__drop { stroke: #0e2a1d; stroke-width: 1.5; stroke-dasharray: 2 4; opacity: 0.5; }
+.weight-chart__last { fill: #0e2a1d; stroke: #fff; stroke-width: 3.5; }
+.weight-chart__bubble { fill: #0e2a1d; }
+.weight-chart__bubble-text { fill: #fff; font: 800 12px var(--font-display); }
+.composer__row--stack { display: flex; flex-direction: column; align-items: stretch; }
+.composer__row--stack .field, .composer__row--stack .btn-main { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .weight-chart__line { stroke-dasharray: 1; animation: chart-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+
