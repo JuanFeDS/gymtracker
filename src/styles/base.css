@@ -1,0 +1,155 @@
+/* Componentes del rediseño de Root. Los tokens viven en index.css. */
+
+body {
+  background-image: radial-gradient(60% 40% at 100% 0%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+
+.btn-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 700 1rem/1 var(--font-body);
+}
+
+.btn-main:disabled {
+  background: var(--border);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.btn-text {
+  font: 600 0.85rem/1 var(--font-body);
+  color: var(--primary-strong);
+  padding: 0.5rem 0;
+}
+
+.btn-text--muted {
+  color: var(--text-muted);
+}
+
+.field {
+  width: 100%;
+  background: var(--surface-color);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 1rem 1.1rem;
+  color: var(--text-main);
+  font: 500 1rem/1.4 var(--font-body);
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-glow);
+}
+
+/* Cabecera: banda a sangre completa */
+.page-band {
+  margin: calc(-1 * var(--spacing-lg)) calc(-1 * var(--spacing-lg)) var(--spacing-xl);
+  padding: calc(var(--spacing-xl) + env(safe-area-inset-top)) var(--spacing-lg) 2.5rem;
+  background:
+    radial-gradient(90% 120% at 100% 0%, var(--band-hot) 0%, transparent 60%),
+    var(--primary);
+  color: var(--band-ink);
+  border-radius: 0 0 36px 36px;
+}
+
+.page-band__eyebrow {
+  font: 700 0.75rem/1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.page-band__title {
+  margin-top: 0.6rem;
+  font: 800 clamp(2.75rem, 13vw, 4rem)/0.92 var(--font-display);
+  letter-spacing: -0.03em;
+  color: inherit;
+}
+
+/* Resumen del día */
+.day-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg);
+}
+
+.metric__label {
+  font: 700 0.75rem/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.metric__value {
+  margin-top: 0.4rem;
+  font: 800 clamp(2.5rem, 12vw, 3.5rem)/1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.metric__value small {
+  font: 600 0.9rem/1 var(--font-body);
+  letter-spacing: 0;
+  color: var(--text-muted);
+  margin-left: 0.3rem;
+}
+
+.metric--kcal .metric__value { color: var(--accent); }
+.metric--protein .metric__value { color: var(--primary-strong); }
+
+.metric__bar {
+  margin-top: 0.75rem;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.metric__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--transition-smooth);
+}
+
+.metric--kcal .metric__bar > span { background: var(--accent); }
+.metric--protein .metric__bar > span { background: var(--primary); }
+
+.metric__goal {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* Selector de día */
+.day-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-lg);
+}
+
+.day-nav button {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--surface-color);
+  color: var(--text-main);
+  font-size: 1.25rem;
+}
+
+.day-nav button:disabled { opacity: 0.3; }
+
+.day-nav__label {
+  font: 700 1.25rem/1 var(--font-display);
+  text-transform: capitalize;
+}
+

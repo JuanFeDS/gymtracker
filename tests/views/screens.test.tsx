@@ -60,6 +60,16 @@ describe('sesión', () => {
         await screen.findByText('Lo último de hoy');
     });
 
+    it('si no se puede cerrar sesión sin señal, sigue dentro y lo dice', async () => {
+        auth.signOut.mockResolvedValue({ error: { message: 'Failed to fetch' } });
+        db.answer('profiles', { data: { ...profile, terms_version: null } });
+        render(<App />);
+        await click('Cerrar sesión');
+        expect(auth.signOut).toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: /autorizo/ })).toBeTruthy();
+        expect(screen.queryByText('Crea tu cuenta')).toBeNull();
+    });
+
     it('pide el consentimiento a las cuentas que no lo tienen', async () => {
         db.answer('profiles', { data: { ...profile, terms_version: null } });
         rpc.mockResolvedValue({ error: null });
