@@ -26,7 +26,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Levantar Supabase desechable
         run: |
-          supabase start
+          # La máquina de GitHub a veces tiene un puerto ocupado; se reintenta.
+          for intento in 1 2 3; do
+            supabase start && break
+            [ "$intento" = 3 ] && exit 1
+            supabase stop --no-backup || true
+            sleep 30
+          done
           supabase status -o env | sed -n 's/^API_URL=/VITE_SUPABASE_URL=/p; s/^ANON_KEY=/VITE_SUPABASE_ANON_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
       - run: npx playwright test
       - name: La cuenta borrada no deja filas

@@ -5,6 +5,13 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # typescript-eslint todavía no admite TypeScript 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # El proyecto corre en Node 24.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       menores:
         update-types: [minor, patch]
