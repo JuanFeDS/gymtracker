@@ -21,7 +21,7 @@ const ExercisePicker: React.FC<ExercisePickerProps> = ({ catalog, sex, onPick, o
     return (
         <div className="wk-picker" role="dialog" aria-label="Elegir ejercicio">
             <div className="wk-picker__bar">
-                <input className="field" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Busca o crea un ejercicio" />
+                <input className="field" autoFocus maxLength={120} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Busca o crea un ejercicio" />
                 <button className="btn-text" onClick={onClose}>Cerrar</button>
             </div>
             <ul className="wk-picker__list">

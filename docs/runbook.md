@@ -11,6 +11,10 @@ Responsable: quien mantiene el repositorio. Los avisos de fallo llegan por corre
 | Error nuevo en Sentry | La app falló en el dispositivo de alguien | Reproducir con el mensaje; los informes no traen datos de la persona |
 | Alguien pide borrar su cuenta por correo | Solicitud de la página de borrado | Verificar que escribe desde el correo de la cuenta y borrarla en Supabase → Authentication (máximo 15 días hábiles) |
 
+## Monitores externos
+
+Sentry revisa cada 5 minutos la web («Web de Root») y el chequeo de salud («Avisos y copia diaria»). Tres fallos seguidos abren una incidencia y la regla de prioridad alta manda correo.
+
 ## Recuperar datos borrados
 
 Cada día a las 3 a. m. (Bogotá) la base copia sus tablas a `backup.rows` y guarda máximo 8 días. En Supabase → SQL Editor:

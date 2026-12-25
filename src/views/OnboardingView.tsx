@@ -143,6 +143,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                                     <input
                                         type="text"
                                         value={alias}
+                                        maxLength={80}
                                         onChange={(e) => setAlias(e.target.value)}
                                         placeholder="Cómo quieres que te llame"
                                     />

@@ -98,6 +98,23 @@ begin
   end loop;
 end $$;
 
+-- Los textos tienen tope: justo en el límite entra, uno más no.
+do $$
+declare
+  carla uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email, created_at) values (carla, 'carla@example.test', now());
+  perform set_config('request.jwt.claims', json_build_object('sub', carla, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  insert into public.meals (user_id, moment, description) values (carla, 'cena', repeat('a', 1000));
+  begin
+    insert into public.meals (user_id, moment, description) values (carla, 'cena', repeat('a', 1001));
+    raise exception 'Se acepta un texto sin tope';
+  exception when check_violation then null;
+  end;
+  reset role;
+end $$;
+
 -- Toda tabla pública, también las que aún no usa la app: con RLS, sin acceso anónimo y con políticas atadas a quien pide.
 do $$
 declare

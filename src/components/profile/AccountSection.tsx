@@ -32,7 +32,7 @@ const AccountSection: React.FC<AccountProps> = ({ profile, onUpdate, onChangePas
                     <label className="pfield">
                         <span>Nombre</span>
                         <div className="profile-inline__row">
-                            <input className="field" value={alias} onChange={(e) => setAlias(e.target.value)} />
+                            <input className="field" value={alias} maxLength={80} onChange={(e) => setAlias(e.target.value)} />
                             <button className="btn-main btn-main--soft" disabled={!aliasDirty}>Guardar</button>
                         </div>
                     </label>

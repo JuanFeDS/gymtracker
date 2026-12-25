@@ -41,7 +41,7 @@ export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<
     }
 
     if (!data.display_name && signupAlias) {
-        await supabase.from('profiles').update({ display_name: signupAlias }).eq('user_id', userId);
+        await supabase.from('profiles').update({ display_name: signupAlias.slice(0, 80) }).eq('user_id', userId);
     }
 
     return { success: true, data: mapRowToProfile(data, email, fallbackAlias) };
