@@ -3,6 +3,9 @@ name: Deploy gymtracker to Pages
 on:
   push:
     branches: ["main"]
+  # En un pull request solo corren las comprobaciones: nada se publica.
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +14,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: "pages-${{ github.ref }}"
   # Cortar a la mitad una migración o la publicación de funciones dejaría el servidor incompleto.
   cancel-in-progress: false
 
@@ -76,7 +79,7 @@ jobs:
 
   build:
     needs: [checks, server]
-    if: ${{ !failure() && !cancelled() && needs.checks.result == 'success' }}
+    if: ${{ !failure() && !cancelled() && needs.checks.result == 'success' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
