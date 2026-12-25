@@ -103,6 +103,8 @@ do $$
 declare
   carla uuid := gen_random_uuid();
 begin
+  -- El bloque anterior termina sin sesión.
+  reset role;
   insert into auth.users (id, email, created_at) values (carla, 'carla@example.test', now());
   perform set_config('request.jwt.claims', json_build_object('sub', carla, 'role', 'authenticated')::text, true);
   set local role authenticated;
