@@ -32,8 +32,10 @@ begin
   select jsonb_agg(to_jsonb(s)) into despues from public.workout_sets s where user_id = ana;
   if antes is distinct from despues then raise exception 'La serie restaurada no es igual a la original'; end if;
 
+  -- Solo tablas: las vistas también tienen user_id y no se restauran.
   select string_agg(c.table_name, ', ') into falta from information_schema.columns c
-  where c.table_schema = 'public' and c.column_name = 'user_id'
+  join information_schema.tables t using (table_schema, table_name)
+  where c.table_schema = 'public' and c.column_name = 'user_id' and t.table_type = 'BASE TABLE'
     and position(quote_literal(c.table_name) in pg_get_functiondef('backup.restore_user(uuid, timestamptz)'::regprocedure)) = 0;
   if falta is not null then raise exception 'La restauración no incluye: %', falta; end if;
 
