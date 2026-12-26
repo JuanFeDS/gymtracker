@@ -12,6 +12,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Las series que el servidor rechaza se muestran y se pueden descartar
 - Tamaño máximo para los textos que se guardan
 - Copia diaria de los datos dentro de la base, guardada máximo 8 días
+- El día de comidas ya no termina a medianoche: sigue abierto hasta «Cerrar el día» o las 4 a. m.
 
 ### Fixed
 - Contraste de textos pequeños

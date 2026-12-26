@@ -9,8 +9,8 @@ const base = {
     note: '',
     sleepHours: null,
     meals: [
-        { eaten_at: '2026-03-12T17:30:00Z', moment: 'almuerzo', description: 'Arroz con pollo', kcal: 700, protein_g: 40.25 },
-        { eaten_at: '2026-03-12T03:00:00Z', moment: 'cena', description: 'Arepa', kcal: 300, protein_g: 8 }
+        { day: '2026-03-12', eaten_at: '2026-03-12T17:30:00Z', moment: 'almuerzo', description: 'Arroz con pollo', kcal: 700, protein_g: 40.25 },
+        { day: '2026-03-11', eaten_at: '2026-03-12T03:00:00Z', moment: 'cena', description: 'Arepa', kcal: 300, protein_g: 8 }
     ],
     weights: [{ value: 70.4, measured_at: '2026-03-12T12:00:00Z' }],
     workouts: [{ started_at: '2026-03-10T22:00:00Z', notes: null, workout_sets: [{ reps: 8, weight_kg: 40, exercises: { name: 'Sentadilla' } }] }],

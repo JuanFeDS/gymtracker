@@ -6,6 +6,7 @@ import Rings from '../components/Rings';
 import SleepCard from '../components/SleepCard';
 import SetIcon from '../components/SetIcon';
 import LoadError from '../components/LoadError';
+import { useActiveDay } from '../hooks/useActiveDay';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { useHomeData } from '../hooks/useHomeData';
 import { dayLetter, shiftLocalDate, toLocalDateString } from '../utils/date';
@@ -73,7 +74,8 @@ const WeekChart: React.FC<{ values: Array<{ date: string; value: number }>; goal
 };
 
 const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pulseRequest, onPulseHandled }) => {
-    const today = toLocalDateString();
+    const calendarToday = toLocalDateString();
+    const { day: today, refresh } = useActiveDay(userId);
     const [chartMetric, setChartMetric] = useState<MealMetric>('kcal');
     const [reportModal, setReportModal] = useState<'close' | 'plan' | null>(null);
     const { goals, isProvisional } = useMealGoals(userId);
@@ -128,7 +130,7 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
                     </div>
                 </div>
 
-                <PulseCard userId={userId} today={today} request={pulseRequest} onRequestHandled={onPulseHandled} />
+                <PulseCard userId={userId} today={calendarToday} request={pulseRequest} onRequestHandled={onPulseHandled} />
             </div>
 
             <div className="bento__col">
@@ -145,7 +147,7 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
                     </div>
                 </section>
 
-                <SleepCard userId={userId} today={today} />
+                <SleepCard userId={userId} today={calendarToday} />
 
                 <section className="rows rows--recent">
                     <h2 className="rows__title">Lo último de hoy</h2>
@@ -169,7 +171,10 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
             </div>
             <DailyReportModal
                 open={reportModal !== null}
-                onClose={() => setReportModal(null)}
+                onClose={() => {
+                    setReportModal(null);
+                    refresh();
+                }}
                 mode={reportModal ?? 'close'}
                 day={today}
                 report={modalReport}

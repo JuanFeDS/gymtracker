@@ -60,8 +60,8 @@ async function notifyUser(admin: SupabaseClient, deliver: Deliver, userId: strin
     const [already, meals, sleep] = await Promise.all([
       admin.from("prompts").select("prompt_id", { count: "exact", head: true })
         .eq("user_id", userId).eq("kind", "cierre_dia").gte("sent_at", dayStart),
-      admin.from("meals").select("eaten_at", { count: "exact", head: true })
-        .eq("user_id", userId).is("deleted_at", null).gte("eaten_at", dayStart),
+      admin.from("meals").select("day", { count: "exact", head: true })
+        .eq("user_id", userId).is("deleted_at", null).eq("day", day),
       admin.from("sleep_logs").select("day", { count: "exact", head: true }).eq("user_id", userId).eq("day", day),
     ]);
     if (already.count !== 0 || (meals.count !== 0 && sleep.count !== 0)) return 0;

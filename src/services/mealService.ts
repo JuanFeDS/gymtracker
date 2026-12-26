@@ -1,27 +1,25 @@
 import type { Meal, MealEstimate, MealInput, MealMoment } from '../types';
 import type { ServiceResult } from '../types/service';
-import { shiftLocalDate, toLocalDateString } from '../utils/date';
+import { instantForMeal } from '../utils/date';
 import { supabase } from './supabaseClient';
 import type { Tables } from '../types/database';
 import { functionErrorMessage, statusOf } from './functionError';
 import { logError } from './errorReporting';
 import { fetchAllRows } from './pagination';
 
-const COLUMNS = 'meal_id, eaten_at, moment, description, kcal, protein_g, is_estimated';
+const COLUMNS = 'meal_id, day, eaten_at, moment, description, kcal, protein_g, is_estimated';
 const DEFAULT_TIME = '12:00';
 
 const toLocalTime = (date: Date) =>
     `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 
-const startOfLocalDay = (dateString: string) => new Date(`${dateString}T00:00:00`).toISOString();
-
-type MealRow = Pick<Tables<'meals'>, 'meal_id' | 'eaten_at' | 'moment' | 'description' | 'kcal' | 'protein_g' | 'is_estimated'>;
+type MealRow = Pick<Tables<'meals'>, 'meal_id' | 'day' | 'eaten_at' | 'moment' | 'description' | 'kcal' | 'protein_g' | 'is_estimated'>;
 
 const mapRowToMeal = (row: MealRow): Meal => {
     const eatenAt = new Date(row.eaten_at);
     return {
         id: row.meal_id,
-        date: toLocalDateString(eatenAt),
+        date: row.day,
         time: toLocalTime(eatenAt),
         moment: row.moment as MealMoment,
         description: row.description,
@@ -37,8 +35,8 @@ export async function fetchMeals(userId: string, fromDate: string, toDate: strin
         .select(COLUMNS)
         .eq('user_id', userId)
         .is('deleted_at', null)
-        .gte('eaten_at', startOfLocalDay(fromDate))
-        .lt('eaten_at', startOfLocalDay(shiftLocalDate(toDate, 1)))
+        .gte('day', fromDate)
+        .lte('day', toDate)
         .order('eaten_at', { ascending: true })
         .order('meal_id', { ascending: true })
         .range(from, to));
@@ -56,12 +54,13 @@ export async function addRemoteMeal(
     input: MealInput,
     estimate: MealEstimate | null
 ): Promise<ServiceResult<Meal>> {
-    const eatenAt = new Date(`${input.date}T${input.time || DEFAULT_TIME}:00`);
+    const eatenAt = instantForMeal(input.date, input.time || DEFAULT_TIME);
 
     const { data, error } = await supabase
         .from('meals')
         .insert({
             user_id: userId,
+            day: input.date,
             eaten_at: eatenAt.toISOString(),
             moment: input.moment,
             description: input.description.trim(),

@@ -91,10 +91,10 @@ Deno.serve(async (req: Request) => {
   const [mealsResult, weightsResult, workoutsResult, profileResult, sleepResult] = await Promise.all([
     supabase
       .from("meals")
-      .select("eaten_at, moment, description, kcal, protein_g")
+      .select("day, eaten_at, moment, description, kcal, protein_g")
       .is("deleted_at", null)
-      .gte("eaten_at", startOf(weekStart))
-      .lt("eaten_at", startOf(tomorrow))
+      .gte("day", weekStart)
+      .lte("day", day)
       .order("eaten_at"),
     supabase
       .from("measurements")

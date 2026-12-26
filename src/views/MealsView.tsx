@@ -7,11 +7,12 @@ import Metric from '../components/Metric';
 import SetIcon from '../components/SetIcon';
 import LoadError from '../components/LoadError';
 import { MOMENT_ICON } from '../components/momentIcons';
+import { useActiveDay } from '../hooks/useActiveDay';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { useMealPatterns } from '../hooks/useMealPatterns';
 import { useMeals } from '../hooks/useMeals';
 import { rankPatterns, type MealPattern } from '../utils/mealPatterns';
-import { formatDayLabel, shiftLocalDate, toLocalDateString } from '../utils/date';
+import { DAY_CUTOFF_HOUR, formatDayLabel, shiftLocalDate } from '../utils/date';
 
 interface MealsViewProps {
     userId: string;
@@ -26,6 +27,7 @@ const MOMENTS: Array<{ id: MealMoment; label: string }> = [
 ];
 
 const momentForHour = (hour: number): MealMoment => {
+    if (hour < DAY_CUTOFF_HOUR) return 'cena';
     if (hour < 10) return 'desayuno';
     if (hour < 15) return 'almuerzo';
     if (hour < 19) return 'merienda';
@@ -38,8 +40,9 @@ const currentTime = () => {
 };
 
 const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
-    const today = toLocalDateString();
-    const [date, setDate] = useState(today);
+    const { day: today } = useActiveDay(userId);
+    const [pickedDate, setPickedDate] = useState<string | null>(null);
+    const date = pickedDate ?? today;
     const [description, setDescription] = useState('');
     const [moment, setMoment] = useState<MealMoment>(() => momentForHour(new Date().getHours()));
     const [time, setTime] = useState(currentTime);
@@ -81,7 +84,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     };
 
     const changeDate = (nextDate: string) => {
-        setDate(nextDate);
+        setPickedDate(nextDate === today ? null : nextDate);
         setTime(nextDate === today ? currentTime() : '');
     };
 
@@ -108,7 +111,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
         <div className="meals-grid">
             <div className="day-nav">
                 <button onClick={() => changeDate(shiftLocalDate(date, -1))} aria-label="Día anterior">‹</button>
-                <span className="day-nav__label">{formatDayLabel(date)}</span>
+                <span className="day-nav__label">{formatDayLabel(date, today)}</span>
                 <button onClick={() => changeDate(shiftLocalDate(date, 1))} disabled={isToday} aria-label="Día siguiente">›</button>
             </div>
 
@@ -193,7 +196,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                 <LoadError message={loadError} onRetry={reload} />
             ) : meals.length > 0 ? (
                 <section className="rows">
-                    <h2 className="rows__title">Comidas de {formatDayLabel(date).toLowerCase()}</h2>
+                    <h2 className="rows__title">Comidas de {formatDayLabel(date, today).toLowerCase()}</h2>
                     <ul style={{ padding: 0 }}>
                         {meals.map((meal) => (
                             <MealCard key={meal.id} meal={meal} onCorrect={correctMeal} onDelete={setDeleteConfirm} />

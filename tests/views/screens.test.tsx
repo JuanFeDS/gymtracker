@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeDatabase } from '../helpers/database';
-import { toLocalDateString } from '../../src/utils/date';
+import { activeDay, toLocalDateString } from '../../src/utils/date';
 
 const db = fakeDatabase();
 const session = { user: { id: 'ana' } };
@@ -40,7 +40,7 @@ beforeEach(() => {
     window.scrollTo = vi.fn();
     window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as never;
     db.answer('profiles', { data: profile });
-    db.answer('meals', { data: [{ meal_id: 'm', eaten_at: new Date().toISOString(), moment: 'desayuno', description: 'arepa con huevo', kcal: 300, protein_g: 12, is_estimated: true }] });
+    db.answer('meals', { data: [{ meal_id: 'm', day: activeDay(new Date(), null), eaten_at: new Date().toISOString(), moment: 'desayuno', description: 'arepa con huevo', kcal: 300, protein_g: 12, is_estimated: true }] });
     db.answer('measurements', { data: [70, 69.5].map((value, index) => ({ measurement_id: String(index), value, measured_at: new Date(Date.now() - index * 86400000).toISOString() })) });
     db.answer('sleep_logs', { data: [{ day: toLocalDateString(), bedtime: '23:00', wake_time: '07:00', hours: 8, quality: 4 }] });
     db.answer('exercises', { data: [] });

@@ -1,4 +1,5 @@
 import type { Meal, MealMoment } from '../types';
+import { DAY_CUTOFF_HOUR } from './date';
 
 export const MIN_REPEATS = 3;
 export const MAX_SUGGESTIONS = 4;
@@ -24,7 +25,8 @@ export const normalizeMealText = (text: string) =>
 
 const hourOf = (meal: Meal) => {
     const [hours, minutes] = (meal.time ?? '12:00').split(':').map(Number);
-    return hours + minutes / 60;
+    // La madrugada cuenta como final del día, para que las 23:30 y las 00:30 queden juntas.
+    return (hours < DAY_CUTOFF_HOUR ? hours + 24 : hours) + minutes / 60;
 };
 
 const mostCommon = <T,>(values: T[]) => {
@@ -60,7 +62,12 @@ export const findMealPatterns = (meals: Meal[]): MealPattern[] => {
         });
 };
 
+const clockDistance = (first: number, second: number) => {
+    const gap = Math.abs(first - second) % 24;
+    return Math.min(gap, 24 - gap);
+};
+
 export const rankPatterns = (patterns: MealPattern[], currentHour: number) =>
     [...patterns]
-        .sort((a, b) => Math.abs(a.averageHour - currentHour) - Math.abs(b.averageHour - currentHour) || b.count - a.count)
+        .sort((a, b) => clockDistance(a.averageHour, currentHour) - clockDistance(b.averageHour, currentHour) || b.count - a.count)
         .slice(0, MAX_SUGGESTIONS);

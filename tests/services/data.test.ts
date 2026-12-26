@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 describe('comidas', () => {
-    const row = { meal_id: 'm', eaten_at: '2026-12-24T13:00:00Z', moment: 'desayuno', description: 'arepa', kcal: 300, protein_g: '10', is_estimated: true };
+    const row = { meal_id: 'm', day: '2026-12-24', eaten_at: '2026-12-24T13:00:00Z', moment: 'desayuno', description: 'arepa', kcal: 300, protein_g: '10', is_estimated: true };
 
     it('lee, guarda, corrige y borra con la cuenta de quien pide', async () => {
         db.answer('meals', { data: [row] });

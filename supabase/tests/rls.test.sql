@@ -117,6 +117,28 @@ begin
   reset role;
 end $$;
 
+-- Una comida sin día toma el de su hora, contando que el día termina a las 4 a. m.
+do $$
+declare
+  dora uuid := gen_random_uuid();
+  dias date[];
+begin
+  reset role;
+  insert into auth.users (id, email, created_at) values (dora, 'dora@example.test', now());
+  perform set_config('request.jwt.claims', json_build_object('sub', dora, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  insert into public.meals (user_id, moment, description, eaten_at) values
+    (dora, 'cena', 'antes del corte', '2026-03-10 03:59-05'),
+    (dora, 'desayuno', 'en el corte', '2026-03-10 04:00-05');
+  insert into public.meals (user_id, moment, description, eaten_at, day) values
+    (dora, 'cena', 'con dia elegido', '2026-03-10 00:30-05', '2026-03-10');
+  select array_agg(day order by description) into dias from public.meals where user_id = dora;
+  if dias <> array['2026-03-09', '2026-03-10', '2026-03-10']::date[] then
+    raise exception 'El día de las comidas salió mal: %', dias;
+  end if;
+  reset role;
+end $$;
+
 -- Toda tabla pública, también las que aún no usa la app: con RLS, sin acceso anónimo y con políticas atadas a quien pide.
 do $$
 declare

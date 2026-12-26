@@ -299,6 +299,7 @@ export type Database = {
       meals: {
         Row: {
           created_at: string
+          day: string
           deleted_at: string | null
           description: string
           eaten_at: string
@@ -313,6 +314,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          day?: string
           deleted_at?: string | null
           description: string
           eaten_at?: string
@@ -326,6 +328,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          day?: string
           deleted_at?: string | null
           description?: string
           eaten_at?: string

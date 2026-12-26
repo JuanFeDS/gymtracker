@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Meal } from '../../src/types';
-import { formatDayLabel, shiftLocalDate, toLocalDateString } from '../../src/utils/date';
+import { activeDay, formatDayLabel, instantForMeal, shiftLocalDate, toLocalDateString } from '../../src/utils/date';
 import { findMealPatterns, normalizeMealText, rankPatterns } from '../../src/utils/mealPatterns';
 import { scrub, stripQuery } from '../../src/services/errorReporting';
 import { functionErrorMessage } from '../../src/services/functionError';
@@ -19,6 +19,29 @@ describe('fechas', () => {
     it('nombra hoy y ayer', () => {
         expect(formatDayLabel(toLocalDateString())).toBe('Hoy');
         expect(formatDayLabel(shiftLocalDate(toLocalDateString(), -1))).toBe('Ayer');
+    });
+});
+
+describe('cierre del día', () => {
+    const at = (value: string) => new Date(`${value}:00`);
+
+    it('después de medianoche sigue en el día anterior hasta las 4', () => {
+        expect(activeDay(at('2026-03-09T23:59'), null)).toBe('2026-03-09');
+        expect(activeDay(at('2026-03-10T00:30'), null)).toBe('2026-03-09');
+        expect(activeDay(at('2026-03-10T03:59'), null)).toBe('2026-03-09');
+        expect(activeDay(at('2026-03-10T04:00'), null)).toBe('2026-03-10');
+    });
+
+    it('cerrar el día después de medianoche abre el siguiente; cerrarlo antes, no', () => {
+        expect(activeDay(at('2026-03-10T00:30'), at('2026-03-10T00:10').toISOString())).toBe('2026-03-10');
+        expect(activeDay(at('2026-03-10T00:30'), at('2026-03-09T22:00').toISOString())).toBe('2026-03-09');
+    });
+
+    it('una hora de madrugada cae en el calendario siguiente solo si ya pasó', () => {
+        const now = at('2026-03-10T00:40');
+        expect(instantForMeal('2026-03-09', '00:30', now)).toEqual(at('2026-03-10T00:30'));
+        expect(instantForMeal('2026-03-10', '00:30', now)).toEqual(at('2026-03-10T00:30'));
+        expect(instantForMeal('2026-03-09', '23:30', now)).toEqual(at('2026-03-09T23:30'));
     });
 });
 

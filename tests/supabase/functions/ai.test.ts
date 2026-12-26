@@ -107,7 +107,7 @@ describe('daily-report', () => {
 
     beforeEach(() => {
         db.answer('profiles', { data: { timezone: 'America/Bogota', gym_days_per_week: 3, sleep_goal_hours: 7.5 } });
-        db.answer('meals', { data: [{ eaten_at: '2026-12-24T13:00:00Z', moment: 'desayuno', description: 'arepa', kcal: 300, protein_g: 10 }] });
+        db.answer('meals', { data: [{ day: '2026-12-24', eaten_at: '2026-12-24T13:00:00Z', moment: 'desayuno', description: 'arepa', kcal: 300, protein_g: 10 }] });
         db.answer('measurements', { data: [{ value: 70, measured_at: '2026-12-24T12:00:00Z' }] });
         db.answer('workouts', { data: [{ started_at: '2026-12-23T12:00:00Z', notes: null, workout_sets: [{ reps: 8, weight_kg: 60, exercises: { name: 'Sentadilla' } }] }] });
         db.answer('sleep_logs', { data: [{ day: '2026-12-24', hours: 7, quality: 4 }] });

@@ -13,7 +13,7 @@ export interface ReportData {
   gymAvailable: boolean;
   note: string;
   sleepHours: number | null;
-  meals: Array<{ eaten_at: string; moment: string | null; description: string; kcal: number | null; protein_g: number | null }>;
+  meals: Array<{ day: string; eaten_at: string; moment: string | null; description: string; kcal: number | null; protein_g: number | null }>;
   weights: Array<{ value: number; measured_at: string }>;
   workouts: WorkoutRow[];
   profile: { gym_days_per_week: number | null; sleep_goal_hours: number | null } | null;
@@ -38,12 +38,12 @@ export function buildPayload(data: ReportData) {
   const weekMonday = shiftDay(day, -daysSinceMonday);
 
   const todayMeals = data.meals
-    .filter((meal) => localDay(meal.eaten_at) === day)
+    .filter((meal) => meal.day === day)
     .map((meal) => ({ hora: localTime(meal.eaten_at), momento: meal.moment, descripcion: meal.description, kcal: meal.kcal, proteina_g: meal.protein_g }));
 
   const totalsByDay: Record<string, { kcal: number; proteina_g: number }> = {};
   data.meals.forEach((meal) => {
-    const key = localDay(meal.eaten_at);
+    const key = meal.day;
     totalsByDay[key] ??= { kcal: 0, proteina_g: 0 };
     totalsByDay[key].kcal += meal.kcal ?? 0;
     totalsByDay[key].proteina_g = round1(totalsByDay[key].proteina_g + Number(meal.protein_g ?? 0));
