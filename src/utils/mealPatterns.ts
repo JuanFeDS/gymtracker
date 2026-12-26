@@ -35,7 +35,7 @@ const mostCommon = <T>(values: T[]) => {
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
 };
 
-export const findMealPatterns = (meals: Meal[]): MealPattern[] => {
+export const findMealPatterns = (meals: Meal[], minRepeats: number = MIN_REPEATS): MealPattern[] => {
     const groups = new Map<string, Meal[]>();
     meals
         .filter((meal) => meal.kcal !== null && meal.proteinG !== null)
@@ -45,7 +45,7 @@ export const findMealPatterns = (meals: Meal[]): MealPattern[] => {
         });
 
     return [...groups.entries()]
-        .filter(([, group]) => group.length >= MIN_REPEATS)
+        .filter(([, group]) => group.length >= minRepeats)
         .map(([key, group]) => {
             const ordered = [...group].sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
             const corrected = ordered.filter((meal) => !meal.isEstimated);

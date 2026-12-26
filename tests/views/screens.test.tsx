@@ -246,3 +246,34 @@ describe('ventanas de comida', () => {
         await waitFor(() => expect(db.used('meals', 'insert')).toHaveLength(1));
     });
 });
+
+describe('ver todas las comidas', () => {
+    const row = (id: string, description: string, kcal: number) => ({
+        meal_id: id,
+        day: activeDay(new Date(), null),
+        eaten_at: new Date().toISOString(),
+        moment: 'cena',
+        description,
+        kcal,
+        protein_g: 10,
+        is_estimated: true
+    });
+    const prepare = async () => {
+        db.answer('meals', { data: [row('a', 'sándwich de jamón', 345), row('b', 'chocolate en leche', 213), row('c', 'arepa', 200)] });
+        render(<App />);
+        await open('Comida');
+        await click('Ver todas');
+        await user().click(await screen.findByRole('checkbox', { name: /sándwich/ }));
+        await user().type(screen.getByLabelText('Buscar en tus comidas'), 'choco');
+        expect(screen.queryByRole('checkbox', { name: /arepa/ })).toBeNull();
+        await user().click(screen.getByRole('checkbox', { name: /chocolate/ }));
+    };
+
+    it('agrega varias de una sola vez y cierra la ventana', async () => {
+        await prepare();
+        await click(/Agregar 2 comidas · 558 kcal/);
+        await waitFor(() => expect(db.used('meals', 'insert')).toHaveLength(1));
+        expect((db.used('meals', 'insert')[0] as unknown[]).flat()).toHaveLength(2);
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+});

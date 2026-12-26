@@ -13,9 +13,13 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Tamaño máximo para los textos que se guardan
 - Copia diaria de los datos dentro de la base, guardada máximo 8 días
 - El día de comidas ya no termina a medianoche: sigue abierto hasta «Cerrar el día» o las 4 a. m.
+- «Ver todas»: elegir varias comidas ya registradas y agregarlas juntas
+- Los atajos de comidas piden confirmación
 
 ### Fixed
 - Contraste de textos pequeños
+- Las ventanas ya no quedan fuera de la pantalla
+- «Cerrar sesión» y «Política de privacidad» ya no se enciman
 
 ## [1.0.0] - 2026-12-24
 

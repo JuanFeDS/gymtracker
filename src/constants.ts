@@ -1,3 +1,5 @@
+import type { MealMoment } from './types';
+
 export const DIMENSIONS = [
     { id: 'animo', label: 'Ánimo', icon: 'animo', question: '¿Cómo está tu ánimo?', low: 'muy bajo', high: 'muy bueno' },
     { id: 'energia', label: 'Energía', icon: 'energia', question: '¿Cuánta energía tienes?', low: 'nada', high: 'a tope' },
@@ -13,6 +15,14 @@ export const DIMENSIONS = [
     },
     { id: 'motivacion', label: 'Motivación', icon: 'motivacion', question: '¿Cuánta motivación tienes?', low: 'ninguna', high: 'mucha' }
 ] as const;
+
+export const MOMENTS: Array<{ id: MealMoment; label: string }> = [
+    { id: 'desayuno', label: 'Desayuno' },
+    { id: 'almuerzo', label: 'Almuerzo' },
+    { id: 'merienda', label: 'Merienda' },
+    { id: 'cena', label: 'Cena' },
+    { id: 'otro', label: 'Otro' }
+];
 
 export const TERMS_VERSION = '2026-12-24';
 

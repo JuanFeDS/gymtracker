@@ -13,9 +13,9 @@
 .confirm__title { margin-bottom: 12px; font-size: 24px; font-weight: 700; color: var(--text-primary); }
 .confirm__message { margin-bottom: 32px; font-size: 16px; line-height: 1.6; color: var(--text-secondary); }
 .confirm__actions { display: flex; justify-content: center; gap: 12px; }
-.confirm__button { padding: 12px 32px; border: 2px solid var(--border); border-radius: var(--radius-md); background: var(--surface-color); color: var(--text-primary); font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+.confirm__button { flex: 1; min-width: 0; padding: 12px 8px; border: 2px solid var(--border); border-radius: var(--radius-md); background: var(--surface-color); color: var(--text-primary); font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
 .confirm__button:hover { background: var(--border); }
-.confirm__button--accept, .confirm__button--accept:hover { border: none; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; box-shadow: 0 4px 12px rgba(64, 224, 208, 0.3); }
+.confirm__button--accept, .confirm__button--accept:hover { border: none; background: var(--ink); color: var(--on-ink); }
 .confirm__button--danger, .confirm__button--danger:hover { border: none; background: #ef4444; color: #fff; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); }
 .confirm__button--accept:hover, .confirm__button--danger:hover { transform: translateY(-2px); }
 

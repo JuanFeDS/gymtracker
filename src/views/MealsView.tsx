@@ -3,6 +3,8 @@ import type { MealEstimate, MealMoment } from '../types';
 import CompareMealsModal from '../components/CompareMealsModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MealCard from '../components/MealCard';
+import MealLibraryModal from '../components/MealLibraryModal';
+import { MOMENTS } from '../constants';
 import Metric from '../components/Metric';
 import SetIcon from '../components/SetIcon';
 import LoadError from '../components/LoadError';
@@ -11,20 +13,12 @@ import { useActiveDay } from '../hooks/useActiveDay';
 import { useMealGoals } from '../hooks/useMealGoals';
 import { useMealPatterns } from '../hooks/useMealPatterns';
 import { useMeals } from '../hooks/useMeals';
-import { rankPatterns, type MealPattern } from '../utils/mealPatterns';
+import { MIN_REPEATS, rankPatterns, type MealPattern } from '../utils/mealPatterns';
 import { DAY_CUTOFF_HOUR, formatDayLabel, shiftLocalDate } from '../utils/date';
 
 interface MealsViewProps {
     userId: string;
 }
-
-const MOMENTS: Array<{ id: MealMoment; label: string }> = [
-    { id: 'desayuno', label: 'Desayuno' },
-    { id: 'almuerzo', label: 'Almuerzo' },
-    { id: 'merienda', label: 'Merienda' },
-    { id: 'cena', label: 'Cena' },
-    { id: 'otro', label: 'Otro' }
-];
 
 const momentForHour = (hour: number): MealMoment => {
     if (hour < DAY_CUTOFF_HOUR) return 'cena';
@@ -49,18 +43,20 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
     const [patternConfirm, setPatternConfirm] = useState<MealPattern | null>(null);
     const [comparing, setComparing] = useState(false);
+    const [browsing, setBrowsing] = useState(false);
     const [editingGoals, setEditingGoals] = useState(false);
     const [kcalGoalInput, setKcalGoalInput] = useState('');
     const [proteinGoalInput, setProteinGoalInput] = useState('');
 
-    const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateError, error, loadError, reload } = useMeals(
-        userId,
-        date
-    );
+    const { meals, totals, addMeal, addKnownMeals, correctMeal, deleteMeal, loading, saving, estimateError, error, loadError, reload } =
+        useMeals(userId, date);
     const [goalError, setGoalError] = useState('');
     const { goals, saveGoals, isProvisional } = useMealGoals(userId);
     const patterns = useMealPatterns(userId, meals.length);
-    const suggestions = rankPatterns(patterns, new Date().getHours() + new Date().getMinutes() / 60);
+    const suggestions = rankPatterns(
+        patterns.filter((pattern) => pattern.count >= MIN_REPEATS),
+        new Date().getHours() + new Date().getMinutes() / 60
+    );
 
     const isToday = date === today;
 
@@ -81,6 +77,14 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
         );
         setTime(isToday ? currentTime() : '');
     };
+
+    const registerSelected = async (selected: MealPattern[], selectedMoment: MealMoment, selectedTime: string) =>
+        addKnownMeals(
+            selected.map((pattern) => ({
+                input: { date, time: selectedTime || null, moment: selectedMoment, description: pattern.description },
+                estimate: { kcal: pattern.kcal, proteinG: pattern.proteinG, items: [] }
+            }))
+        );
 
     const registerCompared = async (comparedDescription: string, estimate: MealEstimate) => {
         await addMeal({ date, time: time || null, moment, description: comparedDescription }, estimate);
@@ -181,9 +185,14 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
 
             <form onSubmit={handleSubmit} className="composer">
                 <h3>¿Qué comiste?</h3>
-                {suggestions.length > 0 && (
+                {patterns.length > 0 && (
                     <div className="patterns">
-                        <span className="patterns__label">Tus comidas de siempre</span>
+                        <div className="patterns__head">
+                            <span className="patterns__label">Tus comidas de siempre</span>
+                            <button type="button" className="btn-text" onClick={() => setBrowsing(true)}>
+                                Ver todas
+                            </button>
+                        </div>
                         <div className="patterns__list">
                             {suggestions.map((pattern) => (
                                 <button key={pattern.key} type="button" disabled={saving} onClick={() => setPatternConfirm(pattern)}>
@@ -253,6 +262,18 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                         </>
                     )}
                 </section>
+            )}
+
+            {browsing && (
+                <MealLibraryModal
+                    patterns={patterns}
+                    initialMoment={moment}
+                    initialTime={time}
+                    saving={saving}
+                    error={error}
+                    onRegister={registerSelected}
+                    onClose={() => setBrowsing(false)}
+                />
             )}
 
             <CompareMealsModal open={comparing} onClose={() => setComparing(false)} onRegister={registerCompared} />

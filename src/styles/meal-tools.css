@@ -1,6 +1,17 @@
 /* Comidas de siempre */
 .patterns { display: flex; flex-direction: column; gap: 0.5rem; }
 .patterns__label { font: 700 0.7rem/1 var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary-strong); }
+.patterns__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.patterns__head .btn-text { min-height: 2.75rem; margin: 0 !important; }
+.library { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.library .field { border-color: var(--border); }
+.library__list { display: flex; flex-direction: column; max-height: 30vh; overflow-y: auto; list-style: none; padding: 0; }
+.library__list li + li { border-top: 1px solid var(--border); }
+.library__list label { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.5rem 0; cursor: pointer; }
+.library__list input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--primary-strong); }
+.library__list span { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.95rem; }
+.library__list small { color: var(--text-muted); }
+.library__empty { color: var(--text-muted); }
 .patterns__list { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.25rem; scrollbar-width: none; }
 .patterns__list::-webkit-scrollbar { display: none; }
 .patterns__list button {

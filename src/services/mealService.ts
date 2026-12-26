@@ -50,21 +50,21 @@ export async function fetchMeals(userId: string, fromDate: string, toDate: strin
     return { success: true, data: (data ?? []).map(mapRowToMeal) };
 }
 
-export async function addRemoteMeal(userId: string, input: MealInput, estimate: MealEstimate | null): Promise<ServiceResult<Meal>> {
-    const eatenAt = instantForMeal(input.date, input.time || DEFAULT_TIME);
+const toNewRow = (userId: string, input: MealInput, estimate: MealEstimate | null) => ({
+    user_id: userId,
+    day: input.date,
+    eaten_at: instantForMeal(input.date, input.time || DEFAULT_TIME).toISOString(),
+    moment: input.moment,
+    description: input.description.trim(),
+    kcal: estimate ? Math.round(estimate.kcal) : null,
+    protein_g: estimate ? estimate.proteinG : null,
+    is_estimated: true
+});
 
+export async function addRemoteMeal(userId: string, input: MealInput, estimate: MealEstimate | null): Promise<ServiceResult<Meal>> {
     const { data, error } = await supabase
         .from('meals')
-        .insert({
-            user_id: userId,
-            day: input.date,
-            eaten_at: eatenAt.toISOString(),
-            moment: input.moment,
-            description: input.description.trim(),
-            kcal: estimate ? Math.round(estimate.kcal) : null,
-            protein_g: estimate ? estimate.proteinG : null,
-            is_estimated: true
-        })
+        .insert(toNewRow(userId, input, estimate))
         .select(COLUMNS)
         .single();
 
@@ -74,6 +74,24 @@ export async function addRemoteMeal(userId: string, input: MealInput, estimate: 
     }
 
     return { success: true, data: mapRowToMeal(data) };
+}
+
+// Una sola inserción: entran todas o ninguna.
+export async function addRemoteMeals(
+    userId: string,
+    entries: Array<{ input: MealInput; estimate: MealEstimate }>
+): Promise<ServiceResult<Meal[]>> {
+    const { data, error } = await supabase
+        .from('meals')
+        .insert(entries.map(({ input, estimate }) => toNewRow(userId, input, estimate)))
+        .select(COLUMNS);
+
+    if (error) {
+        logError('Error al registrar varias comidas en Supabase:', error.message);
+        return { success: false, error: 'No se pudieron guardar las comidas. Intenta nuevamente.' };
+    }
+
+    return { success: true, data: (data ?? []).map(mapRowToMeal) };
 }
 
 export async function correctRemoteMeal(

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Meal, MealEstimate, MealInput } from '../types';
-import { addRemoteMeal, correctRemoteMeal, deleteRemoteMeal, estimateMeal, fetchMeals } from '../services/mealService';
+import { addRemoteMeal, addRemoteMeals, correctRemoteMeal, deleteRemoteMeal, estimateMeal, fetchMeals } from '../services/mealService';
 
 export const useMeals = (userId: string | undefined, date: string) => {
     const key = `${userId}|${date}`;
@@ -76,6 +76,24 @@ export const useMeals = (userId: string | undefined, date: string) => {
         [userId, date, setMeals]
     );
 
+    const addKnownMeals = useCallback(
+        async (entries: Array<{ input: MealInput; estimate: MealEstimate }>) => {
+            if (!userId) return false;
+            setSaving(true);
+            setError(null);
+            const result = await addRemoteMeals(userId, entries);
+            setSaving(false);
+            if (!result.success || !result.data) {
+                setError(result.error || 'No se pudieron guardar las comidas.');
+                return false;
+            }
+            const saved = result.data.filter((meal) => meal.date === date);
+            setMeals((prev) => [...prev, ...saved]);
+            return true;
+        },
+        [userId, date, setMeals]
+    );
+
     const correctMeal = useCallback(
         async (mealId: string, correction: { kcal: number; proteinG: number }) => {
             if (!userId) {
@@ -123,6 +141,7 @@ export const useMeals = (userId: string | undefined, date: string) => {
         meals,
         totals,
         addMeal,
+        addKnownMeals,
         correctMeal,
         deleteMeal,
         loading,
