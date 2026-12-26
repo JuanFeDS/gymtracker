@@ -42,8 +42,10 @@ const AccountSection: React.FC<AccountProps> = ({ profile, onUpdate, onChangePas
 
                 <PushSettings userId={profile.id} />
 
-                <button type="button" className="btn-text btn-text--danger" onClick={() => setShowLogoutConfirm(true)}>Cerrar sesión</button>
-                <a className="btn-text" href="https://juanfeds.com/gymtracker/privacidad.html" target="_blank" rel="noreferrer">Política de privacidad</a>
+                <div className="profile-links">
+                    <button type="button" className="btn-text btn-text--danger" onClick={() => setShowLogoutConfirm(true)}>Cerrar sesión</button>
+                    <a className="btn-text" href="https://juanfeds.com/gymtracker/privacidad.html" target="_blank" rel="noreferrer">Política de privacidad</a>
+                </div>
 
                 <DeleteAccount onDeleteAccount={onDeleteAccount} />
             </section>
