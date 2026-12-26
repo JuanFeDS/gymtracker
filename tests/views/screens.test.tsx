@@ -277,3 +277,19 @@ describe('ver todas las comidas', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 });
+
+describe('comparar opciones', () => {
+    it('conserva lo escrito si no se puede guardar', async () => {
+        render(<App />);
+        await open('Comida');
+        await click(/comparar/i);
+        const [first, second] = screen.getByRole('dialog').querySelectorAll('textarea');
+        await user().type(first, 'arroz con pollo');
+        await user().type(second, 'arepa con queso');
+        db.answer('meals', { error: { message: 'sin red' } });
+        await click('Comparar');
+        await user().click((await screen.findAllByRole('button', { name: 'Registrar esta' }))[0]);
+        expect(await screen.findAllByText(/No se pudo guardar la comida/)).not.toHaveLength(0);
+        expect(screen.getByRole('dialog').textContent).toContain('arroz con pollo');
+    });
+});

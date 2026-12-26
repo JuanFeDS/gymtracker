@@ -10,13 +10,15 @@ const EXPECTED_CODES = [
     'invalid_credentials',
     'email_not_confirmed',
     'weak_password',
+    'email_address_invalid',
     'same_password',
     'over_email_send_rate_limit',
     'over_request_rate_limit'
 ];
 
+// Solo el código: el mensaje de Supabase puede repetir el correo que escribió la persona.
 const reportAuthError = (message: string, error: { code?: string; message: string }) => {
-    if (!EXPECTED_CODES.includes(error.code ?? '')) logError(message, error.message);
+    if (!EXPECTED_CODES.includes(error.code ?? '')) logError(message, error.code ?? 'sin_codigo');
 };
 
 // Desde la app Android los enlaces del correo deben abrir la web, no el origen interno de la app.
@@ -34,6 +36,10 @@ const translateAuthError = (error: { code?: string; message: string }): string =
         case 'over_email_send_rate_limit':
         case 'over_request_rate_limit':
             return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+        case 'email_address_invalid':
+            return 'Ese correo no es válido. Revisa que esté bien escrito.';
+        case 'email_address_not_authorized':
+            return 'No pudimos enviar el correo a esa dirección. Escríbenos a rootgymtracker@gmail.com.';
         case 'same_password':
             return 'La nueva contraseña debe ser distinta de la actual.';
         default:

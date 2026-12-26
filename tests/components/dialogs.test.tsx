@@ -27,8 +27,8 @@ describe('comparar comidas', () => {
     it('señala la de mejor proteína por caloría y la registra', async () => {
         estimateMeal.mockResolvedValueOnce({ success: true, data: { kcal: 400, proteinG: 40, items: [] } });
         estimateMeal.mockResolvedValueOnce({ success: true, data: { kcal: 400, proteinG: 10, items: [] } });
-        const onRegister = vi.fn().mockResolvedValue(undefined);
-        render(<CompareMealsModal open onClose={vi.fn()} onRegister={onRegister} />);
+        const onRegister = vi.fn().mockResolvedValue(true);
+        render(<CompareMealsModal open onClose={vi.fn()} onRegister={onRegister} saving={false} error={null} />);
         const user = userEvent.setup();
         const [first, second] = screen.getAllByRole('textbox');
         await user.type(first, 'pollo');

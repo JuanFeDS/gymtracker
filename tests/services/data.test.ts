@@ -306,3 +306,16 @@ describe('cuenta', () => {
         expect(unsubscribe).toHaveBeenCalled();
     });
 });
+
+describe('errores de registro', () => {
+    it('avisa a Sentry solo con el código, nunca con el correo', async () => {
+        logError.mockClear();
+        auth.signUp.mockResolvedValue({
+            data: { session: null },
+            error: { code: 'email_address_not_authorized', message: 'Email address "persona@ejemplo.com" cannot be used' }
+        });
+        const result = await accounts.signUp({ email: 'persona@ejemplo.com', password: 'b', alias: 'c' });
+        expect(result.error).toContain('No pudimos enviar el correo');
+        expect(logError).toHaveBeenCalledWith('Error al registrar usuario:', 'email_address_not_authorized');
+    });
+});

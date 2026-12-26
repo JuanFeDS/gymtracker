@@ -6,13 +6,15 @@ import Modal from './Modal';
 interface CompareMealsModalProps {
     open: boolean;
     onClose: () => void;
-    onRegister: (description: string, estimate: MealEstimate) => Promise<void>;
+    onRegister: (description: string, estimate: MealEstimate) => Promise<boolean>;
+    saving: boolean;
+    error: string | null;
 }
 
 const ratio = (estimate: MealEstimate) => (estimate.proteinG > 0 ? estimate.kcal / estimate.proteinG : Infinity);
 const formatRatio = (value: number) => (Number.isFinite(value) ? value.toFixed(1).replace('.', ',') : '–');
 
-const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, onRegister }) => {
+const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, onRegister, saving, error }) => {
     const [texts, setTexts] = useState(['', '']);
     const { options, loading, compare, clear } = useMealComparison();
 
@@ -26,8 +28,7 @@ const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, on
 
     const registerOption = async (option: ComparedMeal) => {
         if (!option.estimate) return;
-        await onRegister(option.description, option.estimate);
-        close();
+        if (await onRegister(option.description, option.estimate)) close();
     };
 
     const ready = options && options.every((option) => option.estimate);
@@ -89,7 +90,11 @@ const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, on
                                             <div className="compare__ratio">
                                                 {formatRatio(ratio(option.estimate))} kcal por g de proteína
                                             </div>
-                                            <button className="btn-main btn-main--soft" onClick={() => registerOption(option)}>
+                                            <button
+                                                className="btn-main btn-main--soft"
+                                                disabled={saving}
+                                                onClick={() => registerOption(option)}
+                                            >
                                                 Registrar esta
                                             </button>
                                         </>
@@ -99,6 +104,7 @@ const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, on
                                 </section>
                             ))}
                         </div>
+                        {error && <p className="notice notice--error">{error}</p>}
                         <button className="btn-text" onClick={clear}>
                             Cambiar opciones
                         </button>

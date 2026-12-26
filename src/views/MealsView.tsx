@@ -87,8 +87,9 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
         );
 
     const registerCompared = async (comparedDescription: string, estimate: MealEstimate) => {
-        await addMeal({ date, time: time || null, moment, description: comparedDescription }, estimate);
-        setTime(isToday ? currentTime() : '');
+        const saved = await addMeal({ date, time: time || null, moment, description: comparedDescription }, estimate);
+        if (saved) setTime(isToday ? currentTime() : '');
+        return saved;
     };
 
     const changeDate = (nextDate: string) => {
@@ -188,7 +189,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                 {patterns.length > 0 && (
                     <div className="patterns">
                         <div className="patterns__head">
-                            <span className="patterns__label">Tus comidas de siempre</span>
+                            {suggestions.length > 0 && <span className="patterns__label">Tus comidas de siempre</span>}
                             <button type="button" className="btn-text" onClick={() => setBrowsing(true)}>
                                 Ver todas
                             </button>
@@ -276,7 +277,13 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                 />
             )}
 
-            <CompareMealsModal open={comparing} onClose={() => setComparing(false)} onRegister={registerCompared} />
+            <CompareMealsModal
+                open={comparing}
+                onClose={() => setComparing(false)}
+                onRegister={registerCompared}
+                saving={saving}
+                error={error}
+            />
 
             <ConfirmDialog
                 open={patternConfirm !== null}
