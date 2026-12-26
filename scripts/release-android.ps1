@@ -12,10 +12,17 @@ $versionCode = git -C $repo rev-list --count HEAD
 # Nombra la versión en Sentry para saber de cuál viene cada error.
 $env:VITE_SENTRY_RELEASE = git -C $repo rev-parse HEAD
 
+# Proyecto de producción. Ambos valores son públicos (van en la web) y mandan sobre el .env, que puede estar desactualizado.
+$supabaseHost = 'iivsnzvmfpgfvumelxns.supabase.co'
+$env:VITE_SUPABASE_URL = "https://$supabaseHost"
+$env:VITE_SUPABASE_ANON_KEY = 'sb_publishable_ccWcMoNb04nQjBwnR5mHZw_3VsIIiFk'
+
 Push-Location $repo
 try {
     npm run build:app
     if ($LASTEXITCODE) { throw 'Falló la compilación web.' }
+    $hosts = Select-String -Path 'dist\assets\*.js' -Pattern '[a-z]{20}\.supabase\.co' -AllMatches | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique
+    if ("$hosts" -ne $supabaseHost) { throw "El paquete apunta a '$hosts' en vez de '$supabaseHost'." }
     Set-Location android
     .\gradlew.bat bundleRelease "-PversionCode=$versionCode" --console=plain -q
     if ($LASTEXITCODE) { throw 'Falló la compilación Android.' }
