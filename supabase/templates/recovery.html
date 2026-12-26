@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cambia tu contraseña de Root</title></head>
+<body style="margin:0;padding:0;background:#f4f9f1;font-family:Arial,Helvetica,sans-serif;color:#0e2a1d;">
+<div style="display:none;max-height:0;overflow:hidden;">Elige una contraseña nueva.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f9f1;">
+<tr><td align="center" style="padding:24px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:24px;overflow:hidden;">
+<tr><td bgcolor="#cdf56a" style="background:#cdf56a;padding:28px 32px;">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td><img src="https://juanfeds.com/gymtracker/icons/pwa-192.png" width="44" height="44" alt="" style="display:block;border-radius:12px;"></td>
+<td style="padding-left:12px;font-size:26px;font-weight:bold;color:#0e2a1d;">Root</td>
+</tr></table>
+<h1 style="margin:24px 0 0;font-size:30px;line-height:1.15;color:#0e2a1d;">Contraseña nueva</h1>
+</td></tr>
+<tr><td style="padding:28px 32px 32px;">
+<p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#4a6355;">Pediste cambiar tu contraseña. Toca el botón y elige una nueva; tus registros no cambian.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td align="center" bgcolor="#0e2a1d" style="background:#0e2a1d;border-radius:999px;">
+<a href="{{ .ConfirmationURL }}" style="display:block;padding:16px 24px;font-size:16px;font-weight:bold;color:#f4f9f1;text-decoration:none;">Elegir contraseña</a>
+</td></tr></table>
+<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#4a6355;">Si no lo pediste, ignora este correo: tu contraseña sigue igual.</p>
+<p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#4a6355;">Si el botón no funciona, copia este enlace en tu navegador:<br><a href="{{ .ConfirmationURL }}" style="color:#126c33;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
