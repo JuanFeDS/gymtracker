@@ -148,27 +148,33 @@ export const useUserProfile = () => {
         return result;
     }, [logout]);
 
-    const updateProfile = useCallback(async (changes: UpdateProfile) => {
-        if (!profile) return;
-        const previous = profile;
-        setLoadedProfile({ ...profile, ...changes });
-        setError(null);
-        setSyncing(true);
+    const updateProfile = useCallback(
+        async (changes: UpdateProfile) => {
+            if (!profile) return;
+            const previous = profile;
+            setLoadedProfile({ ...profile, ...changes });
+            setError(null);
+            setSyncing(true);
 
-        const result = await updateRemoteProfile(profile.id, changes);
-        if (result.success && result.data) {
-            setLoadedProfile(result.data);
-        } else {
-            setLoadedProfile(previous);
-            setError(result.error ?? 'No se pudo actualizar el perfil.');
-        }
-        setSyncing(false);
-    }, [profile]);
+            const result = await updateRemoteProfile(profile.id, changes);
+            if (result.success && result.data) {
+                setLoadedProfile(result.data);
+            } else {
+                setLoadedProfile(previous);
+                setError(result.error ?? 'No se pudo actualizar el perfil.');
+            }
+            setSyncing(false);
+        },
+        [profile]
+    );
 
-    const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
-        if (!profile) return { success: false, error: 'Debes iniciar sesión.' } as ServiceResult<null>;
-        return changeRemotePassword(profile.email, currentPassword, newPassword);
-    }, [profile]);
+    const changePassword = useCallback(
+        async (currentPassword: string, newPassword: string) => {
+            if (!profile) return { success: false, error: 'Debes iniciar sesión.' } as ServiceResult<null>;
+            return changeRemotePassword(profile.email, currentPassword, newPassword);
+        },
+        [profile]
+    );
 
     const completeRecovery = useCallback(async (newPassword: string) => {
         const result = await setNewPassword(newPassword);

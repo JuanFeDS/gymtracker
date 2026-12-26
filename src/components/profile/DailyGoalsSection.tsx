@@ -6,11 +6,23 @@ const DailyGoalsSection: React.FC<{ goals: ReturnType<typeof useObjective> }> = 
         <div className="goals-tile__fields">
             <label className="pfield">
                 <span>Calorías</span>
-                <input className="field" inputMode="numeric" value={goals.fields.kcal} onChange={(e) => goals.type({ kcal: e.target.value })} placeholder="2700" />
+                <input
+                    className="field"
+                    inputMode="numeric"
+                    value={goals.fields.kcal}
+                    onChange={(e) => goals.type({ kcal: e.target.value })}
+                    placeholder="2700"
+                />
             </label>
             <label className="pfield">
                 <span>Proteína (g)</span>
-                <input className="field" inputMode="numeric" value={goals.fields.protein} onChange={(e) => goals.type({ protein: e.target.value })} placeholder="120" />
+                <input
+                    className="field"
+                    inputMode="numeric"
+                    value={goals.fields.protein}
+                    onChange={(e) => goals.type({ protein: e.target.value })}
+                    placeholder="120"
+                />
             </label>
         </div>
         {goals.objective.rationale && <p className="goals-tile__why">{goals.objective.rationale}</p>}

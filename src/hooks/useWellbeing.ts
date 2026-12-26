@@ -11,7 +11,9 @@ export function useWellbeing(userId: string, today: string, days: number) {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            const [year, month, day] = shiftLocalDate(today, -(days - 1)).split('-').map(Number);
+            const [year, month, day] = shiftLocalDate(today, -(days - 1))
+                .split('-')
+                .map(Number);
             const result = await fetchChecks(userId, new Date(year, month - 1, day).toISOString());
             if (cancelled) return;
             setLoadFailed(!result.success);

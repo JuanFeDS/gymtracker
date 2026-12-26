@@ -5,10 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const weights = { fetch: vi.fn(), add: vi.fn(), remove: vi.fn() };
 const goals = { fetch: vi.fn(), save: vi.fn() };
 const meals = { fetch: vi.fn(), add: vi.fn(), estimate: vi.fn(), correct: vi.fn(), remove: vi.fn() };
-vi.mock('../../src/services/weightService', () => ({ fetchWeightLogs: weights.fetch, addRemoteWeightLog: weights.add, deleteRemoteWeightLog: weights.remove }));
+vi.mock('../../src/services/weightService', () => ({
+    fetchWeightLogs: weights.fetch,
+    addRemoteWeightLog: weights.add,
+    deleteRemoteWeightLog: weights.remove
+}));
 vi.mock('../../src/services/goalService', () => ({ fetchDailyGoals: goals.fetch, saveDailyGoals: goals.save }));
 vi.mock('../../src/services/mealService', () => ({
-    fetchMeals: meals.fetch, addRemoteMeal: meals.add, estimateMeal: meals.estimate, correctRemoteMeal: meals.correct, deleteRemoteMeal: meals.remove
+    fetchMeals: meals.fetch,
+    addRemoteMeal: meals.add,
+    estimateMeal: meals.estimate,
+    correctRemoteMeal: meals.correct,
+    deleteRemoteMeal: meals.remove
 }));
 
 const { useWeightLogs } = await import('../../src/hooks/useWeightLogs');
@@ -54,7 +62,8 @@ describe('peso escrito a mano', () => {
         weights.fetch.mockResolvedValue({ success: true, data: [] });
         weights.add.mockResolvedValue({ success: true, data: { id: '2', date: '2026-12-24', weight: 70.4 } });
         const { result } = renderHook(() => useWeightLogs('ana'));
-        for (const value of ['', '0', 'abc', '900']) await act(async () => expect((await result.current.addFromInput(value)).success).toBe(false));
+        for (const value of ['', '0', 'abc', '900'])
+            await act(async () => expect((await result.current.addFromInput(value)).success).toBe(false));
         expect(weights.add).not.toHaveBeenCalled();
         await act(async () => expect((await result.current.addFromInput('70,4')).success).toBe(true));
         expect(weights.add).toHaveBeenCalledWith('ana', 70.4);
@@ -83,7 +92,16 @@ describe('metas', () => {
 });
 
 describe('comidas', () => {
-    const meal = { id: 'm1', date: '2026-12-24', time: '08:00', moment: 'desayuno', description: 'arepa', kcal: 300, proteinG: 10, isEstimated: true };
+    const meal = {
+        id: 'm1',
+        date: '2026-12-24',
+        time: '08:00',
+        moment: 'desayuno',
+        description: 'arepa',
+        kcal: 300,
+        proteinG: 10,
+        isEstimated: true
+    };
 
     it('no deja las comidas de un día bajo la fecha de otro que no cargó', async () => {
         meals.fetch.mockResolvedValueOnce({ success: true, data: [meal] });
@@ -102,7 +120,9 @@ describe('comidas', () => {
         meals.add.mockResolvedValue({ success: true, data: meal });
         const { result } = renderHook(() => useMeals('ana', '2026-12-24'));
         await waitFor(() => expect(result.current.loading).toBe(false));
-        await act(async () => expect(await result.current.addMeal({ date: '2026-12-24', time: '08:00', moment: 'desayuno', description: 'arepa' })).toBe(true));
+        await act(async () =>
+            expect(await result.current.addMeal({ date: '2026-12-24', time: '08:00', moment: 'desayuno', description: 'arepa' })).toBe(true)
+        );
         expect(result.current.totals).toEqual({ kcal: 300, proteinG: 10 });
     });
 
@@ -125,7 +145,11 @@ describe('comidas', () => {
 
     it('avisa sin sesión o sin descripción', async () => {
         const { result } = renderHook(() => useMeals(undefined, '2026-12-24'));
-        await act(async () => expect(await result.current.addMeal({ date: '2026-12-24', time: '08:00', moment: 'desayuno', description: 'arepa' })).toBe(false));
+        await act(async () =>
+            expect(await result.current.addMeal({ date: '2026-12-24', time: '08:00', moment: 'desayuno', description: 'arepa' })).toBe(
+                false
+            )
+        );
         expect(result.current.error).toContain('iniciar sesión');
         await act(async () => expect(await result.current.correctMeal('m1', { kcal: 1, proteinG: 1 })).toBe(false));
         await act(async () => expect(await result.current.deleteMeal('m1')).toBe(false));

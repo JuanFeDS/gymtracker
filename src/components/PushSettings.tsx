@@ -17,15 +17,25 @@ const PushSettings: React.FC<{ userId: string }> = ({ userId }) => {
             <span>Avisos</span>
             <small>{HINTS[state]}</small>
             {state === 'off' && (
-                <button type="button" className="btn-main" disabled={busy} onClick={enable}>Activar avisos</button>
+                <button type="button" className="btn-main" disabled={busy} onClick={enable}>
+                    Activar avisos
+                </button>
             )}
             {state === 'on' && (
                 <div className="push__row">
-                    <button type="button" className="btn-main btn-main--soft" disabled={busy} onClick={test}>Probar aviso</button>
-                    <button type="button" className="btn-text btn-text--muted" disabled={busy} onClick={disable}>Desactivar</button>
+                    <button type="button" className="btn-main btn-main--soft" disabled={busy} onClick={test}>
+                        Probar aviso
+                    </button>
+                    <button type="button" className="btn-text btn-text--muted" disabled={busy} onClick={disable}>
+                        Desactivar
+                    </button>
                 </div>
             )}
-            {message && <small role="status"><strong>{message}</strong></small>}
+            {message && (
+                <small role="status">
+                    <strong>{message}</strong>
+                </small>
+            )}
         </div>
     );
 };

@@ -3,7 +3,6 @@ import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 import { logError } from './errorReporting';
 
-
 const mapRowToProfile = (row: Record<string, unknown>, email: string, fallbackAlias: string): UserProfile => ({
     id: row.user_id as string,
     alias: (row.display_name as string | null) ?? fallbackAlias,
@@ -41,21 +40,18 @@ export async function fetchRemoteProfile(userId: string): Promise<ServiceResult<
     }
 
     if (!data.display_name && signupAlias) {
-        await supabase.from('profiles').update({ display_name: signupAlias.slice(0, 80) }).eq('user_id', userId);
+        await supabase
+            .from('profiles')
+            .update({ display_name: signupAlias.slice(0, 80) })
+            .eq('user_id', userId);
     }
 
     return { success: true, data: mapRowToProfile(data, email, fallbackAlias) };
 }
 
-export async function updateRemoteProfile(
-    userId: string,
-    changes: Partial<{ alias: string }>
-): Promise<ServiceResult<UserProfile>> {
+export async function updateRemoteProfile(userId: string, changes: Partial<{ alias: string }>): Promise<ServiceResult<UserProfile>> {
     if (changes.alias !== undefined) {
-        const { error } = await supabase
-            .from('profiles')
-            .update({ display_name: changes.alias })
-            .eq('user_id', userId);
+        const { error } = await supabase.from('profiles').update({ display_name: changes.alias }).eq('user_id', userId);
 
         if (error) {
             logError('Error al actualizar el perfil en Supabase:', error.message);

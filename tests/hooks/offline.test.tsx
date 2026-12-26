@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { cachedProfile, cachedWorkout, clearOfflineCache, saveProfileCache, saveWorkoutCache, storedSessionUserId } from '../../src/services/offlineCache';
+import {
+    cachedProfile,
+    cachedWorkout,
+    clearOfflineCache,
+    saveProfileCache,
+    saveWorkoutCache,
+    storedSessionUserId
+} from '../../src/services/offlineCache';
 
 const profile = { id: 'ana', alias: 'Ana', email: 'ana@example.test', termsVersion: null };
 const workout = { id: 'w1', startedAt: '2026-12-24T10:00:00Z', endedAt: null, sets: [] };

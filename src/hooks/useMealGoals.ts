@@ -34,14 +34,17 @@ export const useMealGoals = (userId?: string) => {
         };
     }, [userId]);
 
-    const saveGoals = useCallback(async (next: MealGoals) => {
-        if (!userId) return false;
-        const result = await saveDailyGoals(userId, next.kcal, next.proteinG);
-        if (!result.success) return false;
-        setState({ owner: userId, value: next });
-        saveJSON(storageKey(userId), next);
-        return true;
-    }, [userId]);
+    const saveGoals = useCallback(
+        async (next: MealGoals) => {
+            if (!userId) return false;
+            const result = await saveDailyGoals(userId, next.kcal, next.proteinG);
+            if (!result.success) return false;
+            setState({ owner: userId, value: next });
+            saveJSON(storageKey(userId), next);
+            return true;
+        },
+        [userId]
+    );
 
     return { goals, saveGoals, isProvisional };
 };

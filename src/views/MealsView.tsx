@@ -52,7 +52,10 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const [kcalGoalInput, setKcalGoalInput] = useState('');
     const [proteinGoalInput, setProteinGoalInput] = useState('');
 
-    const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateError, error, loadError, reload } = useMeals(userId, date);
+    const { meals, totals, addMeal, correctMeal, deleteMeal, loading, saving, estimateError, error, loadError, reload } = useMeals(
+        userId,
+        date
+    );
     const [goalError, setGoalError] = useState('');
     const { goals, saveGoals, isProvisional } = useMealGoals(userId);
     const patterns = useMealPatterns(userId, meals.length);
@@ -110,9 +113,13 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     return (
         <div className="meals-grid">
             <div className="day-nav">
-                <button onClick={() => changeDate(shiftLocalDate(date, -1))} aria-label="Día anterior">‹</button>
+                <button onClick={() => changeDate(shiftLocalDate(date, -1))} aria-label="Día anterior">
+                    ‹
+                </button>
                 <span className="day-nav__label">{formatDayLabel(date, today)}</span>
-                <button onClick={() => changeDate(shiftLocalDate(date, 1))} disabled={isToday} aria-label="Día siguiente">›</button>
+                <button onClick={() => changeDate(shiftLocalDate(date, 1))} disabled={isToday} aria-label="Día siguiente">
+                    ›
+                </button>
             </div>
 
             <section>
@@ -121,28 +128,52 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                     <Metric kind="protein" label="Proteína" value={totals.proteinG} unit="g" goal={goals.proteinG} />
                 </div>
 
-                {goalError && <p className="notice notice--error" role="alert">{goalError}</p>}
+                {goalError && (
+                    <p className="notice notice--error" role="alert">
+                        {goalError}
+                    </p>
+                )}
                 {editingGoals ? (
                     <div className="goals-form">
                         <label>
                             <span>Calorías al día</span>
-                            <input className="field" type="number" inputMode="numeric" value={kcalGoalInput} onChange={(e) => setKcalGoalInput(e.target.value)} placeholder="2700" aria-label="Meta de calorías" />
+                            <input
+                                className="field"
+                                type="number"
+                                inputMode="numeric"
+                                value={kcalGoalInput}
+                                onChange={(e) => setKcalGoalInput(e.target.value)}
+                                placeholder="2700"
+                                aria-label="Meta de calorías"
+                            />
                         </label>
                         <label>
                             <span>Proteína al día (g)</span>
-                            <input className="field" type="number" inputMode="numeric" value={proteinGoalInput} onChange={(e) => setProteinGoalInput(e.target.value)} placeholder="120" aria-label="Meta de proteína en gramos" />
+                            <input
+                                className="field"
+                                type="number"
+                                inputMode="numeric"
+                                value={proteinGoalInput}
+                                onChange={(e) => setProteinGoalInput(e.target.value)}
+                                placeholder="120"
+                                aria-label="Meta de proteína en gramos"
+                            />
                         </label>
                         <div className="goals-form__actions">
-                            <button className="btn-main" onClick={submitGoals}>Guardar meta</button>
-                            <button className="btn-text btn-text--muted" onClick={() => setEditingGoals(false)}>Cancelar</button>
+                            <button className="btn-main" onClick={submitGoals}>
+                                Guardar meta
+                            </button>
+                            <button className="btn-text btn-text--muted" onClick={() => setEditingGoals(false)}>
+                                Cancelar
+                            </button>
                         </div>
                     </div>
                 ) : (
                     <>
-                    {isProvisional && <p className="tile__hint">Estas metas son de ejemplo: define las tuyas.</p>}
-                    <button className="btn-text" style={{ marginTop: 'var(--spacing-md)' }} onClick={startEditingGoals}>
-                        {isProvisional ? 'Definir meta' : 'Cambiar meta'}
-                    </button>
+                        {isProvisional && <p className="tile__hint">Estas metas son de ejemplo: define las tuyas.</p>}
+                        <button className="btn-text" style={{ marginTop: 'var(--spacing-md)' }} onClick={startEditingGoals}>
+                            {isProvisional ? 'Definir meta' : 'Cambiar meta'}
+                        </button>
                     </>
                 )}
             </section>
@@ -156,7 +187,9 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                             {suggestions.map((pattern) => (
                                 <button key={pattern.key} type="button" disabled={saving} onClick={() => addFromPattern(pattern)}>
                                     <span className="patterns__text">{pattern.description}</span>
-                                    <small>{pattern.kcal} kcal · {Math.round(pattern.proteinG)} g</small>
+                                    <small>
+                                        {pattern.kcal} kcal · {Math.round(pattern.proteinG)} g
+                                    </small>
                                 </button>
                             ))}
                         </div>
@@ -184,7 +217,9 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                     <button type="submit" disabled={!canSubmit} className="btn-main">
                         {saving ? 'Estimando...' : 'Registrar'}
                     </button>
-                    <button type="button" className="btn-text" onClick={() => setComparing(true)}>Comparar dos opciones</button>
+                    <button type="button" className="btn-text" onClick={() => setComparing(true)}>
+                        Comparar dos opciones
+                    </button>
                 </div>
                 {estimateError && !error && (
                     <p className="notice notice--warn">{estimateError} La comida quedó guardada sin calorías: corrígelas a mano.</p>
@@ -211,7 +246,9 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                         <>
                             <SetIcon name="sin-comidas" size={72} />
                             <h3>Aún no hay comidas {isToday ? 'hoy' : 'ese día'}.</h3>
-                            <p>Escribe lo que comiste, aunque sea aproximado. Las que repitas tres veces quedarán como atajos de un toque.</p>
+                            <p>
+                                Escribe lo que comiste, aunque sea aproximado. Las que repitas tres veces quedarán como atajos de un toque.
+                            </p>
                         </>
                     )}
                 </section>

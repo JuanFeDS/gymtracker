@@ -18,7 +18,9 @@ const Toast: React.FC<ToastProps> = ({ message, type, onClose }) => {
 
     return (
         <div className={`toast toast--${type}`} role={type === 'error' ? 'alert' : 'status'} onClick={onClose}>
-            <div className="toast__icon" aria-hidden="true">{ICON[type]}</div>
+            <div className="toast__icon" aria-hidden="true">
+                {ICON[type]}
+            </div>
             <div className="toast__message">{message}</div>
             <button
                 className="toast__close"

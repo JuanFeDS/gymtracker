@@ -29,7 +29,7 @@ const hourOf = (meal: Meal) => {
     return (hours < DAY_CUTOFF_HOUR ? hours + 24 : hours) + minutes / 60;
 };
 
-const mostCommon = <T,>(values: T[]) => {
+const mostCommon = <T>(values: T[]) => {
     const counts = new Map<T, number>();
     values.forEach((value) => counts.set(value, (counts.get(value) ?? 0) + 1));
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];

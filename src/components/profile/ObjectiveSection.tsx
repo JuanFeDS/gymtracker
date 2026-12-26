@@ -34,21 +34,37 @@ const ObjectiveSection: React.FC<ObjectiveSectionProps> = ({ userId, weightKg, g
         <section className="tile tile--lime profile-objective">
             <h2 className="tile__title">Mi objetivo</h2>
             {goals.loadFailed && <LoadError message="No se pudo cargar tu objetivo." onRetry={goals.reload} />}
-            <Segmented label="Objetivo de peso" options={GOAL_TYPES} value={objective.goalType} format={(type) => GOAL_LABEL[type]}
-                onChange={(goalType) => goals.change({ goalType })} />
+            <Segmented
+                label="Objetivo de peso"
+                options={GOAL_TYPES}
+                value={objective.goalType}
+                format={(type) => GOAL_LABEL[type]}
+                onChange={(goalType) => goals.change({ goalType })}
+            />
 
             {objective.goalType && (
                 <>
                     <label className="pfield">
                         <span>Peso al que quieres llegar (kg){weightKg !== null ? ` · hoy ${toInput(weightKg)}` : ''}</span>
-                        <input className="field" inputMode="decimal" value={fields.target} onChange={(e) => goals.type({ target: e.target.value })} placeholder="72" />
+                        <input
+                            className="field"
+                            inputMode="decimal"
+                            value={fields.target}
+                            onChange={(e) => goals.type({ target: e.target.value })}
+                            placeholder="72"
+                        />
                     </label>
 
                     {objective.goalType !== 'mantener' && (
                         <div className="pfield">
                             <span>Ritmo por semana</span>
-                            <Segmented label="Ritmo semanal" options={PACES} value={objective.weeklyPaceKg} format={(pace) => `${comma(pace)} kg`}
-                                onChange={(weeklyPaceKg) => goals.change({ weeklyPaceKg })} />
+                            <Segmented
+                                label="Ritmo semanal"
+                                options={PACES}
+                                value={objective.weeklyPaceKg}
+                                format={(pace) => `${comma(pace)} kg`}
+                                onChange={(weeklyPaceKg) => goals.change({ weeklyPaceKg })}
+                            />
                         </div>
                     )}
 
@@ -57,21 +73,47 @@ const ObjectiveSection: React.FC<ObjectiveSectionProps> = ({ userId, weightKg, g
                         <div className="profile-details__body">
                             <label className="pfield">
                                 <span>Estatura (cm)</span>
-                                <input className="field" inputMode="numeric" value={fields.height} onChange={(e) => goals.type({ height: e.target.value })} placeholder="175" />
+                                <input
+                                    className="field"
+                                    inputMode="numeric"
+                                    value={fields.height}
+                                    onChange={(e) => goals.type({ height: e.target.value })}
+                                    placeholder="175"
+                                />
                             </label>
                             <label className="pfield">
                                 <span>Año de nacimiento</span>
-                                <input className="field" inputMode="numeric" value={fields.birth} onChange={(e) => goals.type({ birth: e.target.value })} placeholder="2002" />
+                                <input
+                                    className="field"
+                                    inputMode="numeric"
+                                    value={fields.birth}
+                                    onChange={(e) => goals.type({ birth: e.target.value })}
+                                    placeholder="2002"
+                                />
                             </label>
                             <div className="pfield">
                                 <span>Sexo</span>
-                                <Segmented label="Sexo" options={SEXES} value={objective.sex} format={(sex) => SEX_LABEL[sex]} onChange={(sex) => goals.change({ sex })} />
+                                <Segmented
+                                    label="Sexo"
+                                    options={SEXES}
+                                    value={objective.sex}
+                                    format={(sex) => SEX_LABEL[sex]}
+                                    onChange={(sex) => goals.change({ sex })}
+                                />
                             </div>
                             <label className="pfield">
                                 <span>Actividad física</span>
-                                <select className="field" value={objective.activityLevel ?? ''} onChange={(e) => goals.change({ activityLevel: (e.target.value || null) as ActivityLevel | null })}>
+                                <select
+                                    className="field"
+                                    value={objective.activityLevel ?? ''}
+                                    onChange={(e) => goals.change({ activityLevel: (e.target.value || null) as ActivityLevel | null })}
+                                >
                                     <option value="">Sin indicar</option>
-                                    {ACTIVITY.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                                    {ACTIVITY.map((option) => (
+                                        <option key={option.id} value={option.id}>
+                                            {option.label}
+                                        </option>
+                                    ))}
                                 </select>
                             </label>
                         </div>
@@ -92,7 +134,13 @@ const ObjectiveSection: React.FC<ObjectiveSectionProps> = ({ userId, weightKg, g
 
             <div className="pfield profile-gym">
                 <span>Meta de sueño: horas por noche</span>
-                <Segmented label="Horas de sueño por noche" options={SLEEP_HOURS} value={habits.sleepHours} format={comma} onChange={habits.chooseSleepHours} />
+                <Segmented
+                    label="Horas de sueño por noche"
+                    options={SLEEP_HOURS}
+                    value={habits.sleepHours}
+                    format={comma}
+                    onChange={habits.chooseSleepHours}
+                />
                 <small>Se usa en la tarjeta de sueño del Hoy y en el plan de descanso.</small>
             </div>
         </section>

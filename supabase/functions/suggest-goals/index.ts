@@ -1,15 +1,15 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { askGemini } from "../_shared/gemini.ts";
-import { sessionUserId, userClient } from "../_shared/clients.ts";
-import { jsonResponse, preflight } from "../_shared/http.ts";
-import { takeQuota } from "../_shared/quota.ts";
-import { errorReporter } from "../_shared/report.ts";
+import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
+import { askGemini } from '../_shared/gemini.ts';
+import { sessionUserId, userClient } from '../_shared/clients.ts';
+import { jsonResponse, preflight } from '../_shared/http.ts';
+import { takeQuota } from '../_shared/quota.ts';
+import { errorReporter } from '../_shared/report.ts';
 
-const logError = errorReporter("suggest-goals");
+const logError = errorReporter('suggest-goals');
 
-const GOAL_TYPES = ["subir", "mantener", "bajar"];
-const SEXES = ["hombre", "mujer"];
-const ACTIVITY_LEVELS = ["sedentario", "ligero", "moderado", "alto"];
+const GOAL_TYPES = ['subir', 'mantener', 'bajar'];
+const SEXES = ['hombre', 'mujer'];
+const ACTIVITY_LEVELS = ['sedentario', 'ligero', 'moderado', 'alto'];
 const MIN_KCAL = 1200;
 const MAX_KCAL = 6000;
 const MIN_PROTEIN_G = 40;
@@ -29,88 +29,101 @@ Reglas:
 - Esto no es consejo médico; no lo repitas en cada frase.`;
 
 const RESPONSE_SCHEMA = {
-  type: "OBJECT",
-  properties: {
-    kcal: { type: "NUMBER" },
-    protein_g: { type: "NUMBER" },
-    explicacion: { type: "STRING" },
-    advertencia: { type: "STRING" },
-  },
-  required: ["kcal", "protein_g", "explicacion", "advertencia"],
+    type: 'OBJECT',
+    properties: {
+        kcal: { type: 'NUMBER' },
+        protein_g: { type: 'NUMBER' },
+        explicacion: { type: 'STRING' },
+        advertencia: { type: 'STRING' }
+    },
+    required: ['kcal', 'protein_g', 'explicacion', 'advertencia']
 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const optionalNumber = (value: unknown) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null);
-const optionalChoice = (value: unknown, options: string[]) => (typeof value === "string" && options.includes(value) ? value : null);
+const optionalChoice = (value: unknown, options: string[]) => (typeof value === 'string' && options.includes(value) ? value : null);
 
 const readSuggestion = (suggestion: Record<string, unknown>) => {
-  const kcal = Number(suggestion.kcal);
-  const proteinG = Number(suggestion.protein_g);
-  if (!Number.isFinite(kcal) || !Number.isFinite(proteinG) || typeof suggestion.explicacion !== "string") throw new Error("Sugerencia inválida");
-  return { kcal, proteinG, explicacion: suggestion.explicacion, advertencia: typeof suggestion.advertencia === "string" ? suggestion.advertencia : "" };
+    const kcal = Number(suggestion.kcal);
+    const proteinG = Number(suggestion.protein_g);
+    if (!Number.isFinite(kcal) || !Number.isFinite(proteinG) || typeof suggestion.explicacion !== 'string')
+        throw new Error('Sugerencia inválida');
+    return {
+        kcal,
+        proteinG,
+        explicacion: suggestion.explicacion,
+        advertencia: typeof suggestion.advertencia === 'string' ? suggestion.advertencia : ''
+    };
 };
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return preflight();
-  if (req.method !== "POST") return jsonResponse({ error: "Método no permitido" }, 405);
+    if (req.method === 'OPTIONS') return preflight();
+    if (req.method !== 'POST') return jsonResponse({ error: 'Método no permitido' }, 405);
 
-  const supabase = userClient(req);
-  const userId = await sessionUserId(req, supabase);
-  if (!userId) return jsonResponse({ error: "Debes iniciar sesión" }, 401);
+    const supabase = userClient(req);
+    const userId = await sessionUserId(req, supabase);
+    if (!userId) return jsonResponse({ error: 'Debes iniciar sesión' }, 401);
 
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) {
-    logError("GEMINI_API_KEY no está configurada");
-    return jsonResponse({ error: "Servicio no configurado" }, 500);
-  }
+    const apiKey = Deno.env.get('GEMINI_API_KEY');
+    if (!apiKey) {
+        logError('GEMINI_API_KEY no está configurada');
+        return jsonResponse({ error: 'Servicio no configurado' }, 500);
+    }
 
-  let input: Record<string, unknown>;
-  try {
-    input = await req.json();
-  } catch {
-    return jsonResponse({ error: "Cuerpo inválido" }, 400);
-  }
+    let input: Record<string, unknown>;
+    try {
+        input = await req.json();
+    } catch {
+        return jsonResponse({ error: 'Cuerpo inválido' }, 400);
+    }
 
-  const goalType = optionalChoice(input.goal_type, GOAL_TYPES);
-  if (!goalType) return jsonResponse({ error: "Falta el objetivo" }, 400);
+    const goalType = optionalChoice(input.goal_type, GOAL_TYPES);
+    if (!goalType) return jsonResponse({ error: 'Falta el objetivo' }, 400);
 
-  const { data: weights, error: weightError } = await supabase
-    .from("measurements")
-    .select("value")
-    .eq("kind", "weight")
-    .is("deleted_at", null)
-    .order("measured_at", { ascending: false })
-    .limit(1);
-  if (weightError) {
-    logError("No se pudo leer el peso:", weightError.message);
-    return jsonResponse({ error: "No se pudo leer tu peso" }, 500);
-  }
-  const currentWeight = weights && weights.length > 0 ? Number(weights[0].value) : null;
-  if (currentWeight === null) return jsonResponse({ error: "Registra tu peso primero" }, 422);
+    const { data: weights, error: weightError } = await supabase
+        .from('measurements')
+        .select('value')
+        .eq('kind', 'weight')
+        .is('deleted_at', null)
+        .order('measured_at', { ascending: false })
+        .limit(1);
+    if (weightError) {
+        logError('No se pudo leer el peso:', weightError.message);
+        return jsonResponse({ error: 'No se pudo leer tu peso' }, 500);
+    }
+    const currentWeight = weights && weights.length > 0 ? Number(weights[0].value) : null;
+    if (currentWeight === null) return jsonResponse({ error: 'Registra tu peso primero' }, 422);
 
-  const birthYear = optionalNumber(input.birth_year);
-  const payload = {
-    objetivo: goalType,
-    peso_actual_kg: currentWeight,
-    peso_objetivo_kg: optionalNumber(input.target_weight_kg),
-    ritmo_kg_por_semana: goalType === "mantener" ? 0 : optionalNumber(input.weekly_pace_kg),
-    estatura_cm: optionalNumber(input.height_cm),
-    edad: birthYear ? new Date().getFullYear() - birthYear : null,
-    sexo: optionalChoice(input.sex, SEXES),
-    actividad: optionalChoice(input.activity_level, ACTIVITY_LEVELS),
-  };
+    const birthYear = optionalNumber(input.birth_year);
+    const payload = {
+        objetivo: goalType,
+        peso_actual_kg: currentWeight,
+        peso_objetivo_kg: optionalNumber(input.target_weight_kg),
+        ritmo_kg_por_semana: goalType === 'mantener' ? 0 : optionalNumber(input.weekly_pace_kg),
+        estatura_cm: optionalNumber(input.height_cm),
+        edad: birthYear ? new Date().getFullYear() - birthYear : null,
+        sexo: optionalChoice(input.sex, SEXES),
+        actividad: optionalChoice(input.activity_level, ACTIVITY_LEVELS)
+    };
 
-  const denied = await takeQuota(userId, "meta", logError);
-  if (denied) return denied;
+    const denied = await takeQuota(userId, 'meta', logError);
+    if (denied) return denied;
 
-  const suggestion = await askGemini({ apiKey, system: SYSTEM_PROMPT, user: JSON.stringify(payload), schema: RESPONSE_SCHEMA, read: readSuggestion, logError });
-  if (!suggestion) return jsonResponse({ error: "No se pudo calcular la meta" }, 502);
+    const suggestion = await askGemini({
+        apiKey,
+        system: SYSTEM_PROMPT,
+        user: JSON.stringify(payload),
+        schema: RESPONSE_SCHEMA,
+        read: readSuggestion,
+        logError
+    });
+    if (!suggestion) return jsonResponse({ error: 'No se pudo calcular la meta' }, 502);
 
-  return jsonResponse({
-    kcal: Math.round(clamp(suggestion.kcal, MIN_KCAL, MAX_KCAL)),
-    protein_g: Math.round(clamp(suggestion.proteinG, MIN_PROTEIN_G, MAX_PROTEIN_G)),
-    explicacion: suggestion.explicacion,
-    advertencia: suggestion.advertencia,
-    peso_actual_kg: currentWeight,
-  });
+    return jsonResponse({
+        kcal: Math.round(clamp(suggestion.kcal, MIN_KCAL, MAX_KCAL)),
+        protein_g: Math.round(clamp(suggestion.proteinG, MIN_PROTEIN_G, MAX_PROTEIN_G)),
+        explicacion: suggestion.explicacion,
+        advertencia: suggestion.advertencia,
+        peso_actual_kg: currentWeight
+    });
 });

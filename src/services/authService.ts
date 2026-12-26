@@ -14,7 +14,14 @@ export type SignUpInput = {
 
 const MIN_PASSWORD_LENGTH = 8;
 // Las provoca la persona al usar la app: no se reportan como fallos.
-const EXPECTED_CODES = ['invalid_credentials', 'email_not_confirmed', 'weak_password', 'same_password', 'over_email_send_rate_limit', 'over_request_rate_limit'];
+const EXPECTED_CODES = [
+    'invalid_credentials',
+    'email_not_confirmed',
+    'weak_password',
+    'same_password',
+    'over_email_send_rate_limit',
+    'over_request_rate_limit'
+];
 
 const reportAuthError = (message: string, error: { code?: string; message: string }) => {
     if (!EXPECTED_CODES.includes(error.code ?? '')) logError(message, error.message);
@@ -24,9 +31,8 @@ export const isStrongPassword = (password: string) =>
     password.length >= MIN_PASSWORD_LENGTH && /[A-Za-z]/.test(password) && /\d/.test(password);
 
 // Desde la app Android los enlaces del correo deben abrir la web, no el origen interno de la app.
-const redirectUrl = () => Capacitor.isNativePlatform()
-    ? 'https://juanfeds.com/gymtracker/'
-    : `${window.location.origin}${import.meta.env.BASE_URL}`;
+const redirectUrl = () =>
+    Capacitor.isNativePlatform() ? 'https://juanfeds.com/gymtracker/' : `${window.location.origin}${import.meta.env.BASE_URL}`;
 
 const translateAuthError = (error: { code?: string; message: string }): string => {
     switch (error.code) {
@@ -133,11 +139,7 @@ export async function setNewPassword(newPassword: string): Promise<ServiceResult
     return { success: true, data: null };
 }
 
-export async function changePassword(
-    email: string,
-    currentPassword: string,
-    newPassword: string
-): Promise<ServiceResult<null>> {
+export async function changePassword(email: string, currentPassword: string, newPassword: string): Promise<ServiceResult<null>> {
     const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
     if (verifyError) {
         return { success: false, error: 'La contraseña actual no es correcta.' };

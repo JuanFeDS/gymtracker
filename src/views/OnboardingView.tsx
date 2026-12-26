@@ -66,15 +66,17 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
         event.preventDefault();
         if (!isEmailValid) return;
         const result = await onRequestReset(email.trim());
-        setNotice(result.success
-            ? 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.'
-            : result.error ?? 'No se pudo enviar el correo.');
+        setNotice(
+            result.success
+                ? 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.'
+                : (result.error ?? 'No se pudo enviar el correo.')
+        );
     };
 
     const handleResend = async () => {
         if (!pendingConfirmation) return;
         const result = await onResendConfirmation(pendingConfirmation);
-        setNotice(result.success ? 'Te reenviamos el correo de confirmación.' : result.error ?? 'No se pudo reenviar el correo.');
+        setNotice(result.success ? 'Te reenviamos el correo de confirmación.' : (result.error ?? 'No se pudo reenviar el correo.'));
     };
 
     const handleUseOtherEmail = () => {
@@ -91,7 +93,10 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                         <span className="brand__name">Root</span>
                     </div>
                     <h1>Tu cuerpo, medido con calma</h1>
-                    <p>Anota lo que comes y lo que pesas, y mira cómo cambia con el tiempo. Tus datos son solo tuyos y viajan contigo entre dispositivos.</p>
+                    <p>
+                        Anota lo que comes y lo que pesas, y mira cómo cambia con el tiempo. Tus datos son solo tuyos y viajan contigo entre
+                        dispositivos.
+                    </p>
                 </div>
                 <ul>
                     <li>Calorías y proteína estimadas desde lo que escribes.</li>
@@ -106,11 +111,15 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                         <header>
                             <h2>Revisa tu correo</h2>
                             <p>
-                                Enviamos un enlace de confirmación a <strong>{pendingConfirmation}</strong>.
-                                Ábrelo para activar tu cuenta y luego inicia sesión.
+                                Enviamos un enlace de confirmación a <strong>{pendingConfirmation}</strong>. Ábrelo para activar tu cuenta y
+                                luego inicia sesión.
                             </p>
                         </header>
-                        {notice && <p className="form-error" style={{ color: 'var(--text-muted)' }}>{notice}</p>}
+                        {notice && (
+                            <p className="form-error" style={{ color: 'var(--text-muted)' }}>
+                                {notice}
+                            </p>
+                        )}
                         <button type="button" className="cta-primary" onClick={handleResend}>
                             Reenviar correo
                         </button>
@@ -178,15 +187,21 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                                     {!password || isStrongPassword(password) ? (
                                         <small>Mínimo 8 caracteres, con letras y números.</small>
                                     ) : (
-                                        <small style={{ color: 'var(--accent-danger)' }}>Usa al menos 8 caracteres con letras y números.</small>
+                                        <small style={{ color: 'var(--accent-danger)' }}>
+                                            Usa al menos 8 caracteres con letras y números.
+                                        </small>
                                     )}
                                 </label>
 
                                 <label className="consent">
                                     <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
                                     <span>
-                                        Soy mayor de 18 años y autorizo el tratamiento de mis datos, incluidos los de salud y estado de ánimo,
-                                        según la <a href="https://juanfeds.com/gymtracker/privacidad.html" target="_blank" rel="noreferrer">política de privacidad</a>.
+                                        Soy mayor de 18 años y autorizo el tratamiento de mis datos, incluidos los de salud y estado de
+                                        ánimo, según la{' '}
+                                        <a href="https://juanfeds.com/gymtracker/privacidad.html" target="_blank" rel="noreferrer">
+                                            política de privacidad
+                                        </a>
+                                        .
                                     </span>
                                 </label>
 
@@ -241,7 +256,11 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({
                                         autoComplete="email"
                                     />
                                 </label>
-                                {notice && <p className="form-error" style={{ color: 'var(--text-muted)' }}>{notice}</p>}
+                                {notice && (
+                                    <p className="form-error" style={{ color: 'var(--text-muted)' }}>
+                                        {notice}
+                                    </p>
+                                )}
                                 <button type="submit" className="cta-primary" disabled={!isEmailValid}>
                                     Enviar enlace
                                 </button>

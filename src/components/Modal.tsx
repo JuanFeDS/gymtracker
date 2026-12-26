@@ -62,9 +62,21 @@ const Modal: React.FC<ModalProps> = ({ open, onClose, children, title, label = '
 
     return (
         <div className="modal" onClick={onClose}>
-            <div ref={dialog} className="modal__panel" role="dialog" aria-modal="true" aria-label={title ?? label} tabIndex={-1}
-                style={{ maxWidth }} onClick={(e) => e.stopPropagation()}>
-                {showCloseButton && <button className="modal__close" aria-label="Cerrar" onClick={onClose}>×</button>}
+            <div
+                ref={dialog}
+                className="modal__panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label={title ?? label}
+                tabIndex={-1}
+                style={{ maxWidth }}
+                onClick={(e) => e.stopPropagation()}
+            >
+                {showCloseButton && (
+                    <button className="modal__close" aria-label="Cerrar" onClick={onClose}>
+                        ×
+                    </button>
+                )}
                 {title && (
                     <div className="modal__header">
                         <h2>{title}</h2>

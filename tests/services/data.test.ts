@@ -4,7 +4,13 @@ import { fakeDatabase } from '../helpers/database';
 
 const db = fakeDatabase();
 const auth = {
-    getUser: vi.fn(), signUp: vi.fn(), signInWithPassword: vi.fn(), signOut: vi.fn(), resend: vi.fn(), resetPasswordForEmail: vi.fn(), updateUser: vi.fn(),
+    getUser: vi.fn(),
+    signUp: vi.fn(),
+    signInWithPassword: vi.fn(),
+    signOut: vi.fn(),
+    resend: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
+    updateUser: vi.fn(),
     onAuthStateChange: vi.fn()
 };
 const invoke = vi.fn();
@@ -31,7 +37,16 @@ beforeEach(() => {
 });
 
 describe('comidas', () => {
-    const row = { meal_id: 'm', day: '2026-12-24', eaten_at: '2026-12-24T13:00:00Z', moment: 'desayuno', description: 'arepa', kcal: 300, protein_g: '10', is_estimated: true };
+    const row = {
+        meal_id: 'm',
+        day: '2026-12-24',
+        eaten_at: '2026-12-24T13:00:00Z',
+        moment: 'desayuno',
+        description: 'arepa',
+        kcal: 300,
+        protein_g: '10',
+        is_estimated: true
+    };
 
     it('lee, guarda, corrige y borra con la cuenta de quien pide', async () => {
         db.answer('meals', { data: [row] });
@@ -48,7 +63,12 @@ describe('comidas', () => {
     it('devuelve un mensaje claro cuando la base falla', async () => {
         db.answer('meals', broken);
         const input = { date: '2026-12-24', time: '08:00', moment: 'desayuno' as const, description: 'a' };
-        for (const result of [await meals.fetchMeals('a', '2026-12-23', '2026-12-24'), await meals.addRemoteMeal('a', input, null), await meals.correctRemoteMeal('a', 'm', { kcal: 1, proteinG: 1 }), await meals.deleteRemoteMeal('a', 'm')]) {
+        for (const result of [
+            await meals.fetchMeals('a', '2026-12-23', '2026-12-24'),
+            await meals.addRemoteMeal('a', input, null),
+            await meals.correctRemoteMeal('a', 'm', { kcal: 1, proteinG: 1 }),
+            await meals.deleteRemoteMeal('a', 'm')
+        ]) {
             expect(result).toMatchObject({ success: false });
         }
         expect(logError).toHaveBeenCalledTimes(4);
@@ -71,7 +91,11 @@ describe('entreno', () => {
     it('no da un entreno por vacío si fallan sus series', async () => {
         db.answer('workouts', { data: [workout] });
         db.answer('workout_sets', broken);
-        for (const result of [await workouts.fetchHistory('a'), await workouts.fetchWorkoutsSince('a', 'x'), await workouts.fetchActiveWorkout('a')]) {
+        for (const result of [
+            await workouts.fetchHistory('a'),
+            await workouts.fetchWorkoutsSince('a', 'x'),
+            await workouts.fetchActiveWorkout('a')
+        ]) {
             expect(result.success).toBe(false);
         }
     });
@@ -80,7 +104,10 @@ describe('entreno', () => {
         db.answer('workouts', { data: [workout] });
         db.answer('workout_sets', { data: Array(1000).fill(set) }, { data: Array(5).fill(set) });
         expect((await workouts.fetchHistory('ana')).data?.[0].sets).toHaveLength(1005);
-        expect(db.used('workout_sets', 'range')).toEqual([[0, 999], [1000, 1999]]);
+        expect(db.used('workout_sets', 'range')).toEqual([
+            [0, 999],
+            [1000, 1999]
+        ]);
     });
 
     it('distingue una serie repetida de una sin conexión', async () => {
@@ -102,7 +129,19 @@ describe('entreno', () => {
         db.answer('workouts', { data: workout });
         expect((await workouts.startWorkout('a')).success).toBe(true);
         db.answer('workout_sets', { data: set });
-        expect((await workouts.addSet('a', 'w', { id: 's9', exerciseId: 'e', setNumber: 1, reps: 8, weightKg: 60, rir: null, loggedAt: '2026-01-01T00:00:00Z' })).success).toBe(true);
+        expect(
+            (
+                await workouts.addSet('a', 'w', {
+                    id: 's9',
+                    exerciseId: 'e',
+                    setNumber: 1,
+                    reps: 8,
+                    weightKg: 60,
+                    rir: null,
+                    loggedAt: '2026-01-01T00:00:00Z'
+                })
+            ).success
+        ).toBe(true);
         expect((await workouts.deleteSet('s')).success).toBe(true);
         expect((await workouts.finishWorkout('w', false)).success).toBe(true);
         expect(db.used('workouts', 'update')[0][0]).toHaveProperty('deleted_at');
@@ -116,7 +155,9 @@ describe('entreno', () => {
 
 describe('metas, sueño, peso y pulso', () => {
     it('convierte los números de la base', async () => {
-        db.answer('profiles', { data: { goal_type: 'subir', target_weight_kg: '75', goal_kcal: null, goal_protein_g: 120, sleep_goal_hours: '8' } });
+        db.answer('profiles', {
+            data: { goal_type: 'subir', target_weight_kg: '75', goal_kcal: null, goal_protein_g: 120, sleep_goal_hours: '8' }
+        });
         expect((await goals.fetchObjective('a')).data?.targetWeightKg).toBe(75);
         expect((await goals.fetchDailyGoals('a')).data).toEqual({ kcal: null, proteinG: 120 });
         expect(await sleep.fetchSleepGoal('a')).toBe(8);
@@ -139,12 +180,31 @@ describe('metas, sueño, peso y pulso', () => {
 
     it('falla con mensaje en cada lectura y escritura', async () => {
         ['profiles', 'sleep_logs', 'measurements', 'wellbeing_checks'].forEach((table) => db.answer(table, broken));
-        const objective = { goalType: null, targetWeightKg: null, weeklyPaceKg: null, heightCm: null, birthYear: null, sex: null, activityLevel: null, goalKcal: null, goalProteinG: null, rationale: null };
+        const objective = {
+            goalType: null,
+            targetWeightKg: null,
+            weeklyPaceKg: null,
+            heightCm: null,
+            birthYear: null,
+            sex: null,
+            activityLevel: null,
+            goalKcal: null,
+            goalProteinG: null,
+            rationale: null
+        };
         const results = [
-            await goals.fetchObjective('a'), await goals.saveObjective('a', objective), await goals.saveDailyGoals('a', 1, 1), await goals.fetchDailyGoals('a'),
-            await sleep.fetchSleepLogs('a', 'b', 'c'), await sleep.saveSleepGoal('a', 8), await sleep.saveSleepLog('a', { day: 'd', bedtime: null, wakeTime: null, hours: 7, quality: null }),
-            await weights.fetchWeightLogs('a'), await weights.addRemoteWeightLog('a', 70), await weights.deleteRemoteWeightLog('a', '1'),
-            await checks.fetchChecks('a', 'x'), await checks.saveCheck('a', { dimension: 'animo', value: 1, note: 'n', promptId: null })
+            await goals.fetchObjective('a'),
+            await goals.saveObjective('a', objective),
+            await goals.saveDailyGoals('a', 1, 1),
+            await goals.fetchDailyGoals('a'),
+            await sleep.fetchSleepLogs('a', 'b', 'c'),
+            await sleep.saveSleepGoal('a', 8),
+            await sleep.saveSleepLog('a', { day: 'd', bedtime: null, wakeTime: null, hours: 7, quality: null }),
+            await weights.fetchWeightLogs('a'),
+            await weights.addRemoteWeightLog('a', 70),
+            await weights.deleteRemoteWeightLog('a', '1'),
+            await checks.fetchChecks('a', 'x'),
+            await checks.saveCheck('a', { dimension: 'animo', value: 1, note: 'n', promptId: null })
         ];
         results.forEach((result) => expect(result.success).toBe(false));
     });
@@ -177,14 +237,30 @@ describe('resumen y metas con IA', () => {
         expect((await reports.generateDailyReport(input)).data?.gymAvailable).toBe(true);
         invoke.mockResolvedValue({ data: {}, error: null });
         expect((await reports.generateDailyReport(input)).success).toBe(false);
-        db.answer('daily_reports', { data: [{ day: 'd', content }, { day: 'e', content: {} }] });
+        db.answer('daily_reports', {
+            data: [
+                { day: 'd', content },
+                { day: 'e', content: {} }
+            ]
+        });
         expect((await reports.fetchDailyReports('a', ['d'])).data).toHaveLength(1);
         db.answer('daily_reports', broken);
         expect((await reports.fetchDailyReports('a', ['d'])).success).toBe(false);
     });
 
     it('no reporta como fallo el cupo agotado ni la falta de peso', async () => {
-        const objective = { goalType: 'subir' as const, targetWeightKg: null, weeklyPaceKg: null, heightCm: null, birthYear: null, sex: null, activityLevel: null, goalKcal: null, goalProteinG: null, rationale: null };
+        const objective = {
+            goalType: 'subir' as const,
+            targetWeightKg: null,
+            weeklyPaceKg: null,
+            heightCm: null,
+            birthYear: null,
+            sex: null,
+            activityLevel: null,
+            goalKcal: null,
+            goalProteinG: null,
+            rationale: null
+        };
         invoke.mockResolvedValue({ data: null, error: { message: 'x', context: { status: 422 } } });
         expect((await goals.suggestGoals(objective)).error).toContain('peso');
         invoke.mockResolvedValue({ data: null, error: { message: 'x', context: { status: 429 } } });

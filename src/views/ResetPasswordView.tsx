@@ -57,9 +57,7 @@ const ResetPasswordView: React.FC<ResetPasswordViewProps> = ({ onSubmit }) => {
                             placeholder="••••••••"
                             autoComplete="new-password"
                         />
-                        {confirmation && !matches && (
-                            <small style={{ color: 'var(--accent-danger)' }}>Las contraseñas no coinciden.</small>
-                        )}
+                        {confirmation && !matches && <small style={{ color: 'var(--accent-danger)' }}>Las contraseñas no coinciden.</small>}
                     </label>
                     {error && <p className="form-error">{error}</p>}
                     <button type="submit" className="cta-primary" disabled={!isValid || saving}>

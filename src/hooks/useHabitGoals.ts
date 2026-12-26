@@ -15,7 +15,12 @@ export function useHabitGoals(userId: string, onError: (message: string) => void
         })();
     }, [userId]);
 
-    const optimistic = async (previous: number | null, next: number, apply: (value: number | null) => void, save: () => Promise<ServiceResult<null>>) => {
+    const optimistic = async (
+        previous: number | null,
+        next: number,
+        apply: (value: number | null) => void,
+        save: () => Promise<ServiceResult<null>>
+    ) => {
         apply(next);
         const result = await save();
         if (result.success) return;

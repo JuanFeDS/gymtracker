@@ -14,15 +14,17 @@ const mapRowToWeight = (row: Record<string, unknown>): WeightLog => ({
 });
 
 export async function fetchWeightLogs(userId: string): Promise<ServiceResult<WeightLog[]>> {
-    const { data, error } = await fetchAllRows((from, to) => supabase
-        .from('measurements')
-        .select(COLUMNS)
-        .eq('user_id', userId)
-        .eq('kind', 'weight')
-        .is('deleted_at', null)
-        .order('measured_at', { ascending: false })
-        .order('measurement_id', { ascending: true })
-        .range(from, to));
+    const { data, error } = await fetchAllRows((from, to) =>
+        supabase
+            .from('measurements')
+            .select(COLUMNS)
+            .eq('user_id', userId)
+            .eq('kind', 'weight')
+            .is('deleted_at', null)
+            .order('measured_at', { ascending: false })
+            .order('measurement_id', { ascending: true })
+            .range(from, to)
+    );
 
     if (error) {
         logError('Error al obtener pesos desde Supabase:', error.message);

@@ -52,7 +52,9 @@ const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, on
                                         rows={3}
                                         maxLength={600}
                                         value={texts[index]}
-                                        onChange={(event) => setTexts((prev) => prev.map((text, i) => (i === index ? event.target.value : text)))}
+                                        onChange={(event) =>
+                                            setTexts((prev) => prev.map((text, i) => (i === index ? event.target.value : text)))
+                                        }
                                         placeholder="Ej: 150 g de pechuga y 100 g de arroz"
                                     />
                                 </label>
@@ -75,11 +77,21 @@ const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, on
                                     {option.estimate ? (
                                         <>
                                             <div className="compare__nums">
-                                                <div><strong>{option.estimate.kcal}</strong><small>kcal{ready && fewerKcal === index ? ' · menos' : ''}</small></div>
-                                                <div><strong>{Math.round(option.estimate.proteinG)}</strong><small>g prot.{ready && moreProtein === index ? ' · más' : ''}</small></div>
+                                                <div>
+                                                    <strong>{option.estimate.kcal}</strong>
+                                                    <small>kcal{ready && fewerKcal === index ? ' · menos' : ''}</small>
+                                                </div>
+                                                <div>
+                                                    <strong>{Math.round(option.estimate.proteinG)}</strong>
+                                                    <small>g prot.{ready && moreProtein === index ? ' · más' : ''}</small>
+                                                </div>
                                             </div>
-                                            <div className="compare__ratio">{formatRatio(ratio(option.estimate))} kcal por g de proteína</div>
-                                            <button className="btn-main btn-main--soft" onClick={() => registerOption(option)}>Registrar esta</button>
+                                            <div className="compare__ratio">
+                                                {formatRatio(ratio(option.estimate))} kcal por g de proteína
+                                            </div>
+                                            <button className="btn-main btn-main--soft" onClick={() => registerOption(option)}>
+                                                Registrar esta
+                                            </button>
                                         </>
                                     ) : (
                                         <p className="notice notice--warn">No se pudo estimar esta opción.</p>
@@ -87,7 +99,9 @@ const CompareMealsModal: React.FC<CompareMealsModalProps> = ({ open, onClose, on
                                 </section>
                             ))}
                         </div>
-                        <button className="btn-text" onClick={clear}>Cambiar opciones</button>
+                        <button className="btn-text" onClick={clear}>
+                            Cambiar opciones
+                        </button>
                     </>
                 )}
             </div>

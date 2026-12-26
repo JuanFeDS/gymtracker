@@ -10,8 +10,7 @@ import { fetchAllRows } from './pagination';
 const COLUMNS = 'meal_id, day, eaten_at, moment, description, kcal, protein_g, is_estimated';
 const DEFAULT_TIME = '12:00';
 
-const toLocalTime = (date: Date) =>
-    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+const toLocalTime = (date: Date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 
 type MealRow = Pick<Tables<'meals'>, 'meal_id' | 'day' | 'eaten_at' | 'moment' | 'description' | 'kcal' | 'protein_g' | 'is_estimated'>;
 
@@ -30,16 +29,18 @@ const mapRowToMeal = (row: MealRow): Meal => {
 };
 
 export async function fetchMeals(userId: string, fromDate: string, toDate: string): Promise<ServiceResult<Meal[]>> {
-    const { data, error } = await fetchAllRows((from, to) => supabase
-        .from('meals')
-        .select(COLUMNS)
-        .eq('user_id', userId)
-        .is('deleted_at', null)
-        .gte('day', fromDate)
-        .lte('day', toDate)
-        .order('eaten_at', { ascending: true })
-        .order('meal_id', { ascending: true })
-        .range(from, to));
+    const { data, error } = await fetchAllRows((from, to) =>
+        supabase
+            .from('meals')
+            .select(COLUMNS)
+            .eq('user_id', userId)
+            .is('deleted_at', null)
+            .gte('day', fromDate)
+            .lte('day', toDate)
+            .order('eaten_at', { ascending: true })
+            .order('meal_id', { ascending: true })
+            .range(from, to)
+    );
 
     if (error) {
         logError('Error al obtener comidas desde Supabase:', error.message);
@@ -49,11 +50,7 @@ export async function fetchMeals(userId: string, fromDate: string, toDate: strin
     return { success: true, data: (data ?? []).map(mapRowToMeal) };
 }
 
-export async function addRemoteMeal(
-    userId: string,
-    input: MealInput,
-    estimate: MealEstimate | null
-): Promise<ServiceResult<Meal>> {
+export async function addRemoteMeal(userId: string, input: MealInput, estimate: MealEstimate | null): Promise<ServiceResult<Meal>> {
     const eatenAt = instantForMeal(input.date, input.time || DEFAULT_TIME);
 
     const { data, error } = await supabase

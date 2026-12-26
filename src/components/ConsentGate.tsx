@@ -24,13 +24,18 @@ const ConsentGate: React.FC<ConsentGateProps> = ({ onAccepted, onLogout }) => {
             <h1>Antes de seguir</h1>
             <p>
                 Root guarda lo que registras, incluidos datos de salud y estado de ánimo. Lee la{' '}
-                <a href={PRIVACY_URL} target="_blank" rel="noreferrer">política de privacidad</a>.
+                <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+                    política de privacidad
+                </a>
+                .
             </p>
             {error && <p className="notice notice--error">{error}</p>}
             <button type="button" className="btn-main" disabled={saving} onClick={() => void accept()}>
                 Soy mayor de 18 y autorizo
             </button>
-            <button type="button" className="btn-text" onClick={onLogout}>Cerrar sesión</button>
+            <button type="button" className="btn-text" onClick={onLogout}>
+                Cerrar sesión
+            </button>
         </main>
     );
 };

@@ -12,10 +12,17 @@ export const pendingSets = (userId: string) => loadJSON<PendingSet[]>(keyOf(user
 const store = (userId: string, sets: PendingSet[]) => (sets.length > 0 ? saveJSON(keyOf(userId), sets) : removeKey(keyOf(userId)));
 
 export const queueSet = (userId: string, set: PendingSet) => store(userId, [...pendingSets(userId), set]);
-export const dropPendingSet = (userId: string, setId: string) => store(userId, pendingSets(userId).filter((item) => item.id !== setId));
+export const dropPendingSet = (userId: string, setId: string) =>
+    store(
+        userId,
+        pendingSets(userId).filter((item) => item.id !== setId)
+    );
 
 const markRejected = (userId: string, setId: string) =>
-    store(userId, pendingSets(userId).map((item) => (item.id === setId ? { ...item, rejected: true } : item)));
+    store(
+        userId,
+        pendingSets(userId).map((item) => (item.id === setId ? { ...item, rejected: true } : item))
+    );
 export const rejectedSets = (userId: string) => pendingSets(userId).filter((item) => item.rejected);
 
 export const asLocalSet = (set: PendingSet): WorkoutSet => ({ ...set, pending: true });

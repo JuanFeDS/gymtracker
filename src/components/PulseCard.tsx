@@ -54,14 +54,21 @@ const PulseCard: React.FC<PulseCardProps> = ({ userId, today, request, onRequest
         <section className="tile tile--surface pulse" aria-label="Pulso">
             <div className="pulse__head">
                 <h2 className="pulse__title">¿Cómo vas?</h2>
-                <button type="button" className="btn-text pulse__week" onClick={() => setShowWeek(true)}>Ver semana</button>
+                <button type="button" className="btn-text pulse__week" onClick={() => setShowWeek(true)}>
+                    Ver semana
+                </button>
             </div>
             {loadFailed && <LoadError message="No se pudieron cargar tus respuestas." onRetry={reload} />}
             <div className="pulse__grid">
                 {DIMENSIONS.map((item) => {
                     const value = lastToday(item.id);
                     return (
-                        <button key={item.id} type="button" className={value ? 'pulse__chip is-done' : 'pulse__chip'} onClick={() => setAsking({ dimension: item.id, promptId: null })}>
+                        <button
+                            key={item.id}
+                            type="button"
+                            className={value ? 'pulse__chip is-done' : 'pulse__chip'}
+                            onClick={() => setAsking({ dimension: item.id, promptId: null })}
+                        >
                             <SetIcon name={item.icon} size={30} />
                             <span>{item.label}</span>
                             {value !== null && <b>{value}</b>}
@@ -73,47 +80,65 @@ const PulseCard: React.FC<PulseCardProps> = ({ userId, today, request, onRequest
             {/* Portal: el transform de la tarjeta atraparía el position: fixed del modal */}
             {createPortal(
                 <>
-                <Modal open={dimension !== null} onClose={close} maxWidth="420px">
-                    {dimension && (
-                        <div className="pulse-ask">
-                            <SetIcon name={dimension.icon} size={64} />
-                            <h2>{dimension.question}</h2>
-                            <div className="pulse-ask__scale" role="group" aria-label={dimension.question}>
-                                {[1, 2, 3, 4, 5].map((value) => (
-                                    <button key={value} type="button" disabled={saving} onClick={() => answer(value)}>{value}</button>
-                                ))}
+                    <Modal open={dimension !== null} onClose={close} maxWidth="420px">
+                        {dimension && (
+                            <div className="pulse-ask">
+                                <SetIcon name={dimension.icon} size={64} />
+                                <h2>{dimension.question}</h2>
+                                <div className="pulse-ask__scale" role="group" aria-label={dimension.question}>
+                                    {[1, 2, 3, 4, 5].map((value) => (
+                                        <button key={value} type="button" disabled={saving} onClick={() => answer(value)}>
+                                            {value}
+                                        </button>
+                                    ))}
+                                </div>
+                                <p className="pulse-ask__ends">
+                                    <span>1 {dimension.low}</span>
+                                    <span>5 {dimension.high}</span>
+                                </p>
+                                <input
+                                    className="field"
+                                    value={note}
+                                    maxLength={300}
+                                    onChange={(e) => setNote(e.target.value)}
+                                    placeholder="Nota antes de tocar (opcional)"
+                                    aria-label="Nota opcional"
+                                />
+                                {error && <p className="notice notice--error">{error}</p>}
                             </div>
-                            <p className="pulse-ask__ends"><span>1 {dimension.low}</span><span>5 {dimension.high}</span></p>
-                            <input className="field" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Nota antes de tocar (opcional)" aria-label="Nota opcional" />
-                            {error && <p className="notice notice--error">{error}</p>}
-                        </div>
-                    )}
-                </Modal>
+                        )}
+                    </Modal>
 
-                <Modal open={showWeek} onClose={() => setShowWeek(false)} maxWidth="460px">
-                    <div className="pulse-week">
-                        <h2>Tu semana</h2>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th />
-                                    {days.map((day) => <th key={day}>{dayLetter(day)}</th>)}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {DIMENSIONS.map((item) => (
-                                    <tr key={item.id}>
-                                        <th scope="row">{item.label}</th>
-                                        {days.map((day) => {
-                                            const value = average(item.id, day);
-                                            return <td key={day}><span data-level={value ?? 0}>{value ?? ''}</span></td>;
-                                        })}
+                    <Modal open={showWeek} onClose={() => setShowWeek(false)} maxWidth="460px">
+                        <div className="pulse-week">
+                            <h2>Tu semana</h2>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th />
+                                        {days.map((day) => (
+                                            <th key={day}>{dayLetter(day)}</th>
+                                        ))}
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </Modal>
+                                </thead>
+                                <tbody>
+                                    {DIMENSIONS.map((item) => (
+                                        <tr key={item.id}>
+                                            <th scope="row">{item.label}</th>
+                                            {days.map((day) => {
+                                                const value = average(item.id, day);
+                                                return (
+                                                    <td key={day}>
+                                                        <span data-level={value ?? 0}>{value ?? ''}</span>
+                                                    </td>
+                                                );
+                                            })}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Modal>
                 </>,
                 document.body
             )}

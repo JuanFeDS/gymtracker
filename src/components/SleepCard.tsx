@@ -74,13 +74,21 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                     ) : shown ? (
                         <p className="sleep-card__big">
                             {formatHours(shown.hours)}
-                            <small>{todayLog ? 'anoche' : 'última noche registrada'} · meta {formatHours(target)}</small>
+                            <small>
+                                {todayLog ? 'anoche' : 'última noche registrada'} · meta {formatHours(target)}
+                            </small>
                         </p>
                     ) : (
-                        <p className="sleep-card__big sleep-card__big--empty">Sin registros<small>meta {formatHours(target)}</small></p>
+                        <p className="sleep-card__big sleep-card__big--empty">
+                            Sin registros<small>meta {formatHours(target)}</small>
+                        </p>
                     )}
                 </div>
-                {!editing && loaded && !loadFailed && <button className="btn-main btn-main--accent sleep-card__cta" onClick={startEditing}>{todayLog ? 'Editar' : 'Registrar'}</button>}
+                {!editing && loaded && !loadFailed && (
+                    <button className="btn-main btn-main--accent sleep-card__cta" onClick={startEditing}>
+                        {todayLog ? 'Editar' : 'Registrar'}
+                    </button>
+                )}
             </div>
 
             {editing ? (
@@ -95,23 +103,41 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                             <input className="field" type="time" value={wakeTime} onChange={(e) => setWakeTime(e.target.value)} />
                         </label>
                     </div>
-                    <p className="sleep-form__sum">Dormiste <strong>{formatHours(preview)}</strong></p>
+                    <p className="sleep-form__sum">
+                        Dormiste <strong>{formatHours(preview)}</strong>
+                    </p>
                     <div className="pfield">
                         <span>¿Cómo te sentiste? (1 mal · 5 genial)</span>
                         <div className="segmented" role="group" aria-label="Calidad del sueño">
                             {[1, 2, 3, 4, 5].map((value) => (
-                                <button key={value} type="button" aria-pressed={quality === value} onClick={() => setQuality(quality === value ? null : value)}>{value}</button>
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={quality === value}
+                                    onClick={() => setQuality(quality === value ? null : value)}
+                                >
+                                    {value}
+                                </button>
                             ))}
                         </div>
                     </div>
                     {error && <p className="notice notice--error">{error}</p>}
                     <div className="sleep-form__actions">
-                        <button className="btn-main btn-main--accent" disabled={saving || preview <= 0} onClick={submit}>{saving ? 'Guardando...' : 'Guardar'}</button>
-                        <button className="btn-text" onClick={() => setEditing(false)}>Cancelar</button>
+                        <button className="btn-main btn-main--accent" disabled={saving || preview <= 0} onClick={submit}>
+                            {saving ? 'Guardando...' : 'Guardar'}
+                        </button>
+                        <button className="btn-text" onClick={() => setEditing(false)}>
+                            Cancelar
+                        </button>
                     </div>
                 </div>
             ) : (
-                <svg className="sleep-bars" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Horas de sueño de las últimas 7 noches">
+                <svg
+                    className="sleep-bars"
+                    viewBox={`0 0 ${width} ${height}`}
+                    role="img"
+                    aria-label="Horas de sueño de las últimas 7 noches"
+                >
                     <line x1="0" x2={width} y1={yFor(target)} y2={yFor(target)} className="sleep-bars__goal" />
                     {nights.map((night, index) => {
                         const x = index * slot + (slot - barWidth) / 2;
@@ -119,9 +145,28 @@ const SleepCard: React.FC<SleepCardProps> = ({ userId, today }) => {
                         const reached = night.hours >= target;
                         return (
                             <g key={night.day}>
-                                <rect x={x} y={baseline - barHeight} width={barWidth} height={barHeight} rx={5} className={night.hours === 0 ? 'sleep-bars__bar sleep-bars__bar--none' : reached ? 'sleep-bars__bar sleep-bars__bar--ok' : 'sleep-bars__bar'} />
-                                {night.hours > 0 && <text x={x + barWidth / 2} y={baseline - barHeight - 4} textAnchor="middle" className="sleep-bars__val">{String(Math.round(night.hours * 10) / 10).replace('.', ',')}</text>}
-                                <text x={x + barWidth / 2} y={height - 4} textAnchor="middle" className="sleep-bars__day">{dayLetter(night.day)}</text>
+                                <rect
+                                    x={x}
+                                    y={baseline - barHeight}
+                                    width={barWidth}
+                                    height={barHeight}
+                                    rx={5}
+                                    className={
+                                        night.hours === 0
+                                            ? 'sleep-bars__bar sleep-bars__bar--none'
+                                            : reached
+                                              ? 'sleep-bars__bar sleep-bars__bar--ok'
+                                              : 'sleep-bars__bar'
+                                    }
+                                />
+                                {night.hours > 0 && (
+                                    <text x={x + barWidth / 2} y={baseline - barHeight - 4} textAnchor="middle" className="sleep-bars__val">
+                                        {String(Math.round(night.hours * 10) / 10).replace('.', ',')}
+                                    </text>
+                                )}
+                                <text x={x + barWidth / 2} y={height - 4} textAnchor="middle" className="sleep-bars__day">
+                                    {dayLetter(night.day)}
+                                </text>
                             </g>
                         );
                     })}

@@ -13,7 +13,11 @@ declare module 'npm:@supabase/supabase-js@2' {
 declare module 'npm:web-push@3.6.7' {
     const webpush: {
         setVapidDetails(subject: string, publicKey: string, privateKey: string): void;
-        sendNotification(subscription: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string, options: { TTL: number; urgency: string }): Promise<unknown>;
+        sendNotification(
+            subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
+            payload: string,
+            options: { TTL: number; urgency: string }
+        ): Promise<unknown>;
     };
     export default webpush;
 }

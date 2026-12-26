@@ -23,7 +23,15 @@ export type WorkoutSet = {
     pending?: boolean;
 };
 
-export type NewSet = { id: string; exerciseId: string; setNumber: number; reps: number; weightKg: number; rir: number | null; loggedAt: string };
+export type NewSet = {
+    id: string;
+    exerciseId: string;
+    setNumber: number;
+    reps: number;
+    weightKg: number;
+    rir: number | null;
+    loggedAt: string;
+};
 
 export type Workout = {
     id: string;
@@ -36,7 +44,10 @@ const SET_COLUMNS = 'set_id, workout_id, exercise_id, set_number, reps, weight_k
 const WORKOUT_COLUMNS = 'workout_id, started_at, ended_at';
 const HISTORY_LIMIT = 15;
 
-type SetRow = Pick<Tables<'workout_sets'>, 'set_id' | 'workout_id' | 'exercise_id' | 'set_number' | 'reps' | 'weight_kg' | 'rir' | 'logged_at'>;
+type SetRow = Pick<
+    Tables<'workout_sets'>,
+    'set_id' | 'workout_id' | 'exercise_id' | 'set_number' | 'reps' | 'weight_kg' | 'rir' | 'logged_at'
+>;
 
 const mapSet = (row: SetRow): WorkoutSet => ({
     id: row.set_id,
@@ -63,7 +74,11 @@ export async function fetchExercises(): Promise<ServiceResult<ExerciseOption[]>>
     if (error) return fail('No se pudieron cargar los ejercicios.', error.message);
     return {
         success: true,
-        data: (data ?? []).map((row) => ({ id: row.exercise_id as string, name: row.name as string, muscleGroup: row.muscle_group as string | null }))
+        data: (data ?? []).map((row) => ({
+            id: row.exercise_id as string,
+            name: row.name as string,
+            muscleGroup: row.muscle_group as string | null
+        }))
     };
 }
 
@@ -74,19 +89,28 @@ export async function createExercise(userId: string, name: string, muscleGroup: 
         .select('exercise_id, name, muscle_group')
         .single();
     if (error || !data) return fail('No se pudo crear el ejercicio. ¿Ya existe uno con ese nombre?', error?.message);
-    return { success: true, data: { id: data.exercise_id as string, name: data.name as string, muscleGroup: (data.muscle_group as string | null) ?? muscleGroup } };
+    return {
+        success: true,
+        data: {
+            id: data.exercise_id as string,
+            name: data.name as string,
+            muscleGroup: (data.muscle_group as string | null) ?? muscleGroup
+        }
+    };
 }
 
 async function fetchSets(workoutIds: string[]): Promise<WorkoutSet[] | null> {
     if (workoutIds.length === 0) return [];
-    const { data, error } = await fetchAllRows((from, to) => supabase
-        .from('workout_sets')
-        .select(SET_COLUMNS)
-        .in('workout_id', workoutIds)
-        .is('deleted_at', null)
-        .order('logged_at', { ascending: true })
-        .order('set_id', { ascending: true })
-        .range(from, to));
+    const { data, error } = await fetchAllRows((from, to) =>
+        supabase
+            .from('workout_sets')
+            .select(SET_COLUMNS)
+            .in('workout_id', workoutIds)
+            .is('deleted_at', null)
+            .order('logged_at', { ascending: true })
+            .order('set_id', { ascending: true })
+            .range(from, to)
+    );
     if (error) {
         logError('Error al cargar las series:', error.message);
         return null;
@@ -111,13 +135,14 @@ export async function fetchActiveWorkout(userId: string): Promise<ServiceResult<
     return { success: true, data: { id: row.workout_id as string, startedAt: row.started_at as string, endedAt: null, sets } };
 }
 
-const finishedWorkouts = (userId: string) => supabase
-    .from('workouts')
-    .select(WORKOUT_COLUMNS)
-    .eq('user_id', userId)
-    .not('ended_at', 'is', null)
-    .is('deleted_at', null)
-    .order('started_at', { ascending: false });
+const finishedWorkouts = (userId: string) =>
+    supabase
+        .from('workouts')
+        .select(WORKOUT_COLUMNS)
+        .eq('user_id', userId)
+        .not('ended_at', 'is', null)
+        .is('deleted_at', null)
+        .order('started_at', { ascending: false });
 
 async function withSets(query: ReturnType<typeof finishedWorkouts>, message: string): Promise<ServiceResult<Workout[]>> {
     const { data, error } = await query;
@@ -138,7 +163,8 @@ async function withSets(query: ReturnType<typeof finishedWorkouts>, message: str
 
 export const fetchHistory = (userId: string) => withSets(finishedWorkouts(userId).limit(HISTORY_LIMIT), 'No se pudo cargar el historial.');
 
-export const fetchWorkoutsSince = (userId: string, sinceISO: string) => withSets(finishedWorkouts(userId).gte('started_at', sinceISO), 'No se pudo cargar tu resumen.');
+export const fetchWorkoutsSince = (userId: string, sinceISO: string) =>
+    withSets(finishedWorkouts(userId).gte('started_at', sinceISO), 'No se pudo cargar tu resumen.');
 
 export async function fetchGymGoal(userId: string): Promise<number | null> {
     const { data } = await supabase.from('profiles').select('gym_days_per_week').eq('user_id', userId).maybeSingle();
@@ -171,7 +197,9 @@ export async function startWorkout(userId: string): Promise<ServiceResult<Workou
 }
 
 export async function finishWorkout(workoutId: string, hasSets: boolean): Promise<ServiceResult<null>> {
-    const changes = hasSets ? { ended_at: new Date().toISOString() } : { deleted_at: new Date().toISOString(), ended_at: new Date().toISOString() };
+    const changes = hasSets
+        ? { ended_at: new Date().toISOString() }
+        : { deleted_at: new Date().toISOString(), ended_at: new Date().toISOString() };
     const { error } = await supabase.from('workouts').update(changes).eq('workout_id', workoutId);
     if (error) return fail('No se pudo cerrar el entreno.', error.message);
     return { success: true, data: null };
@@ -203,7 +231,8 @@ export async function addSet(
     // Estado 0: la petición no llegó al servidor.
     if (error && status === 0) return { success: false, offline: true, error: 'Sin conexión.' };
     // Clases 22 y 23: el dato no entra y reenviarlo no lo arregla. Permisos o sesión sí pueden recuperarse.
-    if (error && /^2[23]/.test(error.code ?? '')) return { ...fail<WorkoutSet>('No se pudo guardar la serie.', error.message), rejected: true };
+    if (error && /^2[23]/.test(error.code ?? ''))
+        return { ...fail<WorkoutSet>('No se pudo guardar la serie.', error.message), rejected: true };
     if (error || !data) return fail('No se pudo guardar la serie.', error?.message);
     return { success: true, data: mapSet(data) };
 }

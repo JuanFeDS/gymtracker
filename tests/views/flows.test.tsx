@@ -4,8 +4,18 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const workout = {
-    addSet: vi.fn(), createExercise: vi.fn(), deleteSet: vi.fn(), fetchActiveWorkout: vi.fn(), fetchExercises: vi.fn(), fetchHistory: vi.fn(),
-    fetchGymGoal: vi.fn(), fetchLastSet: vi.fn(), fetchWorkoutsSince: vi.fn(), saveGymGoal: vi.fn(), finishWorkout: vi.fn(), startWorkout: vi.fn()
+    addSet: vi.fn(),
+    createExercise: vi.fn(),
+    deleteSet: vi.fn(),
+    fetchActiveWorkout: vi.fn(),
+    fetchExercises: vi.fn(),
+    fetchHistory: vi.fn(),
+    fetchGymGoal: vi.fn(),
+    fetchLastSet: vi.fn(),
+    fetchWorkoutsSince: vi.fn(),
+    saveGymGoal: vi.fn(),
+    finishWorkout: vi.fn(),
+    startWorkout: vi.fn()
 };
 const sleep = { fetchSleepGoal: vi.fn(), fetchSleepLogs: vi.fn(), saveSleepLog: vi.fn() };
 const pulse = { fetchChecks: vi.fn(), saveCheck: vi.fn() };
@@ -45,15 +55,31 @@ describe('entreno', () => {
     it('registra una serie', async () => {
         workout.fetchActiveWorkout.mockResolvedValue({
             success: true,
-            data: { id: 'w1', startedAt: new Date().toISOString(), endedAt: null, sets: [{ id: 's1', workoutId: 'w1', exerciseId: 'e1', setNumber: 1, reps: 8, weightKg: 60, rir: null, loggedAt: '' }] }
+            data: {
+                id: 'w1',
+                startedAt: new Date().toISOString(),
+                endedAt: null,
+                sets: [{ id: 's1', workoutId: 'w1', exerciseId: 'e1', setNumber: 1, reps: 8, weightKg: 60, rir: null, loggedAt: '' }]
+            }
         });
-        workout.addSet.mockResolvedValue({ success: true, data: { id: 's2', workoutId: 'w1', exerciseId: 'e1', setNumber: 2, reps: 10, weightKg: 62.5, rir: null, loggedAt: '' } });
+        workout.addSet.mockResolvedValue({
+            success: true,
+            data: { id: 's2', workoutId: 'w1', exerciseId: 'e1', setNumber: 2, reps: 10, weightKg: 62.5, rir: null, loggedAt: '' }
+        });
         const user = userEvent.setup();
         render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
         await user.type(await screen.findByLabelText('Peso (kg)'), '62,5');
         await user.type(screen.getByLabelText('Repeticiones'), '10');
         await user.click(screen.getByRole('button', { name: 'Guardar serie 2' }));
-        expect(workout.addSet).toHaveBeenCalledWith('ana', 'w1', { id: expect.any(String), exerciseId: 'e1', setNumber: 2, reps: 10, weightKg: 62.5, rir: null, loggedAt: expect.any(String) });
+        expect(workout.addSet).toHaveBeenCalledWith('ana', 'w1', {
+            id: expect.any(String),
+            exerciseId: 'e1',
+            setNumber: 2,
+            reps: 10,
+            weightKg: 62.5,
+            rir: null,
+            loggedAt: expect.any(String)
+        });
         await screen.findByRole('button', { name: 'Guardar serie 3' });
     });
 });
@@ -117,7 +143,7 @@ describe('entreno en curso', () => {
         render(<WorkoutView userId="ana" onNotify={vi.fn()} />);
         await user.click(await screen.findByRole('button', { name: '+ Añadir ejercicio' }));
         await user.click(screen.getByRole('button', { name: /Sentadilla/ }));
-        expect((await screen.findByLabelText('Peso (kg)') as HTMLInputElement).value).toBe('40');
+        expect(((await screen.findByLabelText('Peso (kg)')) as HTMLInputElement).value).toBe('40');
         await user.click(screen.getByRole('button', { name: '+ Añadir ejercicio' }));
         await user.type(screen.getByPlaceholderText('Busca o crea un ejercicio'), 'Remo');
         await user.selectOptions(screen.getByRole('combobox'), 'Dorsales');
@@ -127,7 +153,10 @@ describe('entreno en curso', () => {
     });
 
     it('lista los entrenos anteriores y guarda la meta semanal', async () => {
-        workout.fetchHistory.mockResolvedValue({ success: true, data: [{ ...open, endedAt: new Date(Date.now() + 3600000).toISOString() }] });
+        workout.fetchHistory.mockResolvedValue({
+            success: true,
+            data: [{ ...open, endedAt: new Date(Date.now() + 3600000).toISOString() }]
+        });
         workout.saveGymGoal.mockResolvedValue({ success: false, error: 'sin red' });
         workout.fetchGymGoal.mockResolvedValue(3);
         workout.fetchWorkoutsSince.mockResolvedValue({ success: true, data: [open] });
@@ -148,7 +177,10 @@ describe('entreno sin internet', () => {
     const offline = { success: false, offline: true, error: 'Sin conexión.' };
 
     it('guarda la serie en el teléfono, no deja terminar y la envía al volver la conexión', async () => {
-        workout.fetchActiveWorkout.mockResolvedValue({ success: true, data: { id: 'w1', startedAt: new Date().toISOString(), endedAt: null, sets: [] } });
+        workout.fetchActiveWorkout.mockResolvedValue({
+            success: true,
+            data: { id: 'w1', startedAt: new Date().toISOString(), endedAt: null, sets: [] }
+        });
         workout.fetchExercises.mockResolvedValue({ success: true, data: [{ id: 'e1', name: 'Sentadilla', muscleGroup: 'Cuádriceps' }] });
         workout.fetchLastSet.mockResolvedValue(null);
         workout.addSet.mockReset().mockResolvedValue(offline);
@@ -253,7 +285,11 @@ describe('ventanas', () => {
     it('toman el foco, cierran con Escape y no roban el foco al escribir', async () => {
         const onClose = vi.fn();
         const user = userEvent.setup();
-        const view = () => <Modal open onClose={() => onClose()} label="Prueba"><input aria-label="nota" /></Modal>;
+        const view = () => (
+            <Modal open onClose={() => onClose()} label="Prueba">
+                <input aria-label="nota" />
+            </Modal>
+        );
         const { rerender } = render(view());
         expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Prueba' }));
         await user.click(screen.getByLabelText('nota'));

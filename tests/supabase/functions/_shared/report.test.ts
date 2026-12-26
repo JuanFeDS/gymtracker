@@ -4,7 +4,10 @@ import { checkIn, describe as summarize, errorReporter } from '../../../../supab
 const capture = () => {
     const fetcher = vi.fn().mockResolvedValue(new Response());
     vi.stubGlobal('fetch', fetcher);
-    return () => String(fetcher.mock.calls[0][1].body).split('\n').map((line) => JSON.parse(line));
+    return () =>
+        String(fetcher.mock.calls[0][1].body)
+            .split('\n')
+            .map((line) => JSON.parse(line));
 };
 
 afterEach(() => {

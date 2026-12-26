@@ -27,7 +27,8 @@ export type GoalSuggestion = {
     warning: string;
 };
 
-const COLUMNS = 'goal_type, target_weight_kg, weekly_pace_kg, height_cm, birth_year, sex, activity_level, goal_kcal, goal_protein_g, goals_rationale';
+const COLUMNS =
+    'goal_type, target_weight_kg, weekly_pace_kg, height_cm, birth_year, sex, activity_level, goal_kcal, goal_protein_g, goals_rationale';
 
 const toNumber = (value: unknown) => (value === null || value === undefined ? null : Number(value));
 

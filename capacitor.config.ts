@@ -6,8 +6,8 @@ const config: CapacitorConfig = {
     webDir: 'dist',
     plugins: {
         // Sin esto Android no muestra el aviso cuando la app está abierta.
-        PushNotifications: { presentationOptions: ['alert', 'sound'] },
-    },
+        PushNotifications: { presentationOptions: ['alert', 'sound'] }
+    }
 };
 
 export default config;

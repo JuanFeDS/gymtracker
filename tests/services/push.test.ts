@@ -36,7 +36,10 @@ beforeEach(() => {
     database.reset();
     vi.clearAllMocks();
     localStorage.clear();
-    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { getRegistration: vi.fn().mockResolvedValue({ pushManager }) } });
+    Object.defineProperty(navigator, 'serviceWorker', {
+        configurable: true,
+        value: { getRegistration: vi.fn().mockResolvedValue({ pushManager }) }
+    });
     vi.stubGlobal('PushManager', class {});
     vi.stubGlobal('Notification', { permission: 'granted', requestPermission: vi.fn().mockResolvedValue('granted') });
     vi.stubGlobal('matchMedia', () => ({ matches: false }));

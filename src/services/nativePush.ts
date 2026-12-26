@@ -24,8 +24,14 @@ async function requestToken() {
         const fail = () => reject(new Error('No se pudo registrar el celular. Intenta de nuevo.'));
         const timer = window.setTimeout(fail, REGISTER_TIMEOUT_MS);
         void Promise.all([
-            PushNotifications.addListener('registration', ({ value }) => { window.clearTimeout(timer); resolve(value); }),
-            PushNotifications.addListener('registrationError', () => { window.clearTimeout(timer); fail(); })
+            PushNotifications.addListener('registration', ({ value }) => {
+                window.clearTimeout(timer);
+                resolve(value);
+            }),
+            PushNotifications.addListener('registrationError', () => {
+                window.clearTimeout(timer);
+                fail();
+            })
         ]).then(() => PushNotifications.register());
     });
 }
@@ -42,12 +48,12 @@ async function saveToken(userId: string) {
 export async function getNativePushState() {
     const { receive } = await PushNotifications.checkPermissions();
     if (receive === 'denied') return 'denied' as const;
-    return receive === 'granted' && localStorage.getItem(TOKEN_KEY) ? 'on' as const : 'off' as const;
+    return receive === 'granted' && localStorage.getItem(TOKEN_KEY) ? ('on' as const) : ('off' as const);
 }
 
 export async function enableNativePush(userId: string) {
     const { receive } = await PushNotifications.requestPermissions();
-    if (receive !== 'granted') return receive === 'denied' ? 'denied' as const : 'off' as const;
+    if (receive !== 'granted') return receive === 'denied' ? ('denied' as const) : ('off' as const);
     await saveToken(userId);
     return 'on' as const;
 }

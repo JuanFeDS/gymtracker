@@ -37,11 +37,17 @@ const Rings: React.FC<RingsProps> = ({ kcal, kcalGoal, proteinG, proteinGoal }) 
             </svg>
             <div className="rings__center">
                 <div className="rings__pct rings__pct--kcal">
-                    <strong>{rawPercent(kcal, kcalGoal) ?? '–'}<small>%</small></strong>
+                    <strong>
+                        {rawPercent(kcal, kcalGoal) ?? '–'}
+                        <small>%</small>
+                    </strong>
                     <span>kcal</span>
                 </div>
                 <div className="rings__pct rings__pct--protein">
-                    <strong>{rawPercent(proteinG, proteinGoal) ?? '–'}<small>%</small></strong>
+                    <strong>
+                        {rawPercent(proteinG, proteinGoal) ?? '–'}
+                        <small>%</small>
+                    </strong>
                     <span>prot.</span>
                 </div>
             </div>
@@ -62,8 +68,7 @@ const Rings: React.FC<RingsProps> = ({ kcal, kcalGoal, proteinG, proteinGoal }) 
                 <div>
                     <div className="rings__label">Proteína</div>
                     <div className="rings__value">
-                        {formatNumber(proteinG)} g
-                        {proteinGoal ? <small> / {formatNumber(proteinGoal)}</small> : null}
+                        {formatNumber(proteinG)} g{proteinGoal ? <small> / {formatNumber(proteinGoal)}</small> : null}
                     </div>
                 </div>
             </li>

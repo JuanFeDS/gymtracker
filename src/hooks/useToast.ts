@@ -2,21 +2,21 @@ import { useState, useCallback } from 'react';
 import type { ToastType } from '../components/Toast';
 
 interface ToastState {
-  message: string;
-  type: ToastType;
-  id: number;
+    message: string;
+    type: ToastType;
+    id: number;
 }
 
 export function useToast() {
-  const [toast, setToast] = useState<ToastState | null>(null);
+    const [toast, setToast] = useState<ToastState | null>(null);
 
-  const showToast = useCallback((message: string, type: ToastType = 'info') => {
-    setToast({ message, type, id: Date.now() });
-  }, []);
+    const showToast = useCallback((message: string, type: ToastType = 'info') => {
+        setToast({ message, type, id: Date.now() });
+    }, []);
 
-  const hideToast = useCallback(() => {
-    setToast(null);
-  }, []);
+    const hideToast = useCallback(() => {
+        setToast(null);
+    }, []);
 
-  return { toast, showToast, hideToast };
+    return { toast, showToast, hideToast };
 }

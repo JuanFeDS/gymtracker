@@ -1,0 +1,11 @@
+dist
+coverage
+android
+src/types/database.ts
+package-lock.json
+*.md
+*.html
+*.css
+*.yml
+*.json
+public

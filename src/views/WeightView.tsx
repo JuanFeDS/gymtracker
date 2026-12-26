@@ -66,7 +66,9 @@ const WeightChart: React.FC<{ points: Array<{ date: string; weight: number }> }>
             {gridValues.map((value) => (
                 <g key={value}>
                     <line x1={padX} x2={width - padX} y1={yFor(value)} y2={yFor(value)} className="weight-chart__grid" />
-                    <text x={width - padX} y={yFor(value) - 4} textAnchor="end" className="weight-chart__axis">{formatWeight(value)}</text>
+                    <text x={width - padX} y={yFor(value) - 4} textAnchor="end" className="weight-chart__axis">
+                        {formatWeight(value)}
+                    </text>
                 </g>
             ))}
             <path d={area} fill="url(#weight-area)" />
@@ -78,22 +80,41 @@ const WeightChart: React.FC<{ points: Array<{ date: string; weight: number }> }>
             <circle cx={lastX} cy={lastY} r="7.5" className="weight-chart__last" />
             <g transform={`translate(${labelX} ${lastY - 14})`}>
                 <rect x="-27" y="-17" width="54" height="22" rx="11" className="weight-chart__bubble" />
-                <text y="-2" textAnchor="middle" className="weight-chart__bubble-text">{formatWeight(points[points.length - 1].weight)}</text>
+                <text y="-2" textAnchor="middle" className="weight-chart__bubble-text">
+                    {formatWeight(points[points.length - 1].weight)}
+                </text>
             </g>
-            <text x={padX} y={height - 8} className="weight-chart__date">{shortDate(points[0].date)}</text>
-            <text x={width - padX} y={height - 8} textAnchor="end" className="weight-chart__date">{shortDate(points[points.length - 1].date)}</text>
+            <text x={padX} y={height - 8} className="weight-chart__date">
+                {shortDate(points[0].date)}
+            </text>
+            <text x={width - padX} y={height - 8} textAnchor="end" className="weight-chart__date">
+                {shortDate(points[points.length - 1].date)}
+            </text>
         </svg>
     );
 };
 
-const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSubmit, onDelete, loading = false, fetching = false, loadError = null, onRetry }) => {
+const WeightView: React.FC<WeightViewProps> = ({
+    logs,
+    newValue,
+    onChange,
+    onSubmit,
+    onDelete,
+    loading = false,
+    fetching = false,
+    loadError = null,
+    onRetry
+}) => {
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
     const latest = logs[0];
     const previous = logs[1];
     const delta = latest && previous ? Number((latest.weight - previous.weight).toFixed(1)) : null;
     const trend = delta === null || delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down';
-    const series = logs.slice(0, CHART_POINTS).map((log) => ({ date: log.date, weight: log.weight })).reverse();
+    const series = logs
+        .slice(0, CHART_POINTS)
+        .map((log) => ({ date: log.date, weight: log.weight }))
+        .reverse();
 
     return (
         <div className="weight-grid">
@@ -105,10 +126,15 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
                     <p className="tile__hint">Cargando...</p>
                 ) : latest ? (
                     <>
-                        <div className="weight-hero__value">{formatWeight(latest.weight)}<small>kg</small></div>
+                        <div className="weight-hero__value">
+                            {formatWeight(latest.weight)}
+                            <small>kg</small>
+                        </div>
                         {delta !== null && (
                             <div className={`weight-hero__delta weight-hero__delta--${trend}`}>
-                                {delta === 0 ? 'Igual que el registro anterior' : `${delta > 0 ? '+' : '−'}${formatWeight(Math.abs(delta))} kg frente al anterior`}
+                                {delta === 0
+                                    ? 'Igual que el registro anterior'
+                                    : `${delta > 0 ? '+' : '−'}${formatWeight(Math.abs(delta))} kg frente al anterior`}
                             </div>
                         )}
                         <WeightChart points={series} />
@@ -152,9 +178,13 @@ const WeightView: React.FC<WeightViewProps> = ({ logs, newValue, onChange, onSub
                     <ul style={{ padding: 0 }}>
                         {logs.map((log) => (
                             <li key={log.id} className="row row--weight" style={{ listStyle: 'none' }}>
-                                <span className="row__time" style={{ textTransform: 'capitalize' }}>{formatDayLabel(log.date)}</span>
+                                <span className="row__time" style={{ textTransform: 'capitalize' }}>
+                                    {formatDayLabel(log.date)}
+                                </span>
                                 <span className="row__kcal">{formatWeight(log.weight)} kg</span>
-                                <button className="btn-text btn-text--muted" onClick={() => setDeleteConfirm(log.id)} disabled={loading}>Eliminar</button>
+                                <button className="btn-text btn-text--muted" onClick={() => setDeleteConfirm(log.id)} disabled={loading}>
+                                    Eliminar
+                                </button>
                             </li>
                         ))}
                     </ul>

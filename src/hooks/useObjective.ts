@@ -3,8 +3,16 @@ import { fetchObjective, saveObjective, suggestGoals, type Objective } from '../
 import { fromInput, toInput } from '../utils/number';
 
 const EMPTY_OBJECTIVE: Objective = {
-    goalType: null, targetWeightKg: null, weeklyPaceKg: null, heightCm: null, birthYear: null,
-    sex: null, activityLevel: null, goalKcal: null, goalProteinG: null, rationale: null
+    goalType: null,
+    targetWeightKg: null,
+    weeklyPaceKg: null,
+    heightCm: null,
+    birthYear: null,
+    sex: null,
+    activityLevel: null,
+    goalKcal: null,
+    goalProteinG: null,
+    rationale: null
 };
 const EMPTY_FIELDS = { target: '', height: '', birth: '', kcal: '', protein: '' };
 
@@ -75,9 +83,15 @@ export function useObjective(userId: string) {
         // Sin haber leído el objetivo, guardar lo reemplazaría con campos vacíos.
         if (!loaded) return;
         setSaving(true);
-        const result = await saveObjective(userId, { ...draft(), goalKcal: fromInput(fields.kcal), goalProteinG: fromInput(fields.protein) });
+        const result = await saveObjective(userId, {
+            ...draft(),
+            goalKcal: fromInput(fields.kcal),
+            goalProteinG: fromInput(fields.protein)
+        });
         setSaving(false);
-        setMessage(result.success ? { text: 'Metas guardadas.', isError: false } : { text: result.error ?? 'No se pudo guardar.', isError: true });
+        setMessage(
+            result.success ? { text: 'Metas guardadas.', isError: false } : { text: result.error ?? 'No se pudo guardar.', isError: true }
+        );
     };
 
     return {

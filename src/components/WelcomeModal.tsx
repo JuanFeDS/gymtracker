@@ -23,12 +23,16 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose, username }) 
             <ul className="welcome__steps">
                 {STEPS.map((step) => (
                     <li key={step.text}>
-                        <span className="welcome__icon" aria-hidden="true">{step.icon}</span>
+                        <span className="welcome__icon" aria-hidden="true">
+                            {step.icon}
+                        </span>
                         <span>{step.text}</span>
                     </li>
                 ))}
             </ul>
-            <button className="btn-main welcome__cta" onClick={onClose}>Empezar</button>
+            <button className="btn-main welcome__cta" onClick={onClose}>
+                Empezar
+            </button>
         </div>
     </Modal>
 );

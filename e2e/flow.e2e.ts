@@ -10,7 +10,12 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `test-results
 const accessible = async (page: Page, name: string) => {
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     const serious = violations.filter((item) => item.impact === 'serious' || item.impact === 'critical');
-    expect.soft(serious.map((item) => `${item.id}: ${item.nodes.map((node) => node.target.join(' ')).join(', ')}`), name).toEqual([]);
+    expect
+        .soft(
+            serious.map((item) => `${item.id}: ${item.nodes.map((node) => node.target.join(' ')).join(', ')}`),
+            name
+        )
+        .toEqual([]);
 };
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name }).click();
 
@@ -41,10 +46,12 @@ test('una persona crea su cuenta, registra y la borra', async ({ page }) => {
     await accessible(page, 'hoy');
 
     // La estimación va con el modelo simulado: la prueba no llama a Gemini.
-    await page.route('**/functions/v1/estimate-meal', (route) => route.fulfill({
-        json: { kcal: 250, protein_g: 6, items: ['arepa (~250 kcal, 6 g proteína)'] },
-        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
-    }));
+    await page.route('**/functions/v1/estimate-meal', (route) =>
+        route.fulfill({
+            json: { kcal: 250, protein_g: 6, items: ['arepa (~250 kcal, 6 g proteína)'] },
+            headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+        })
+    );
 
     await tab(page, 'Peso');
     await page.getByLabel('Peso en kilogramos').fill('70,4');

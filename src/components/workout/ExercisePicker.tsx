@@ -21,8 +21,17 @@ const ExercisePicker: React.FC<ExercisePickerProps> = ({ catalog, sex, onPick, o
     return (
         <div className="wk-picker" role="dialog" aria-label="Elegir ejercicio">
             <div className="wk-picker__bar">
-                <input className="field" autoFocus maxLength={120} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Busca o crea un ejercicio" />
-                <button className="btn-text" onClick={onClose}>Cerrar</button>
+                <input
+                    className="field"
+                    autoFocus
+                    maxLength={120}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Busca o crea un ejercicio"
+                />
+                <button className="btn-text" onClick={onClose}>
+                    Cerrar
+                </button>
             </div>
             <ul className="wk-picker__list">
                 {canCreate && (
@@ -33,11 +42,17 @@ const ExercisePicker: React.FC<ExercisePickerProps> = ({ catalog, sex, onPick, o
                                 <SetIcon name={muscleIconName(newGroup, sex)} size={40} />
                                 <select className="field" value={newGroup} onChange={(e) => setNewGroup(e.target.value)}>
                                     <option value="">Elige el grupo</option>
-                                    {MUSCLE_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
+                                    {MUSCLE_GROUPS.map((group) => (
+                                        <option key={group} value={group}>
+                                            {group}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
                         </label>
-                        <button className="btn-main" disabled={!newGroup} onClick={() => onCreate(query, newGroup)}>+ Crear y añadir</button>
+                        <button className="btn-main" disabled={!newGroup} onClick={() => onCreate(query, newGroup)}>
+                            + Crear y añadir
+                        </button>
                     </li>
                 )}
                 {filtered.map((exercise) => (

@@ -55,12 +55,7 @@ export async function generateDailyReport(input: DailyReportInput): Promise<Serv
 }
 
 export async function fetchReportTime(userId: string, day: string): Promise<string | null> {
-    const { data, error } = await supabase
-        .from('daily_reports')
-        .select('updated_at')
-        .eq('user_id', userId)
-        .eq('day', day)
-        .maybeSingle();
+    const { data, error } = await supabase.from('daily_reports').select('updated_at').eq('user_id', userId).eq('day', day).maybeSingle();
 
     if (error) logError('Error al consultar el cierre del día:', error.message);
     return data?.updated_at ?? null;

@@ -35,7 +35,14 @@ describe('estimate-meal', () => {
     });
 
     it('suma los alimentos', async () => {
-        network.mockResolvedValue(gemini({ items: [{ name: 'arepa', kcal: 200, protein_g: 4 }, { name: 'huevo', kcal: 90, protein_g: 6 }] }));
+        network.mockResolvedValue(
+            gemini({
+                items: [
+                    { name: 'arepa', kcal: 200, protein_g: 4 },
+                    { name: 'huevo', kcal: 90, protein_g: 6 }
+                ]
+            })
+        );
         const response = await (await estimate())(post({ description: 'arepa y huevo' }, session()));
         expect(await response.json()).toMatchObject({ kcal: 290, protein_g: 10 });
     });
@@ -71,7 +78,9 @@ describe('estimate-meal', () => {
     });
 
     it('no copia a Sentry el texto de una respuesta mal formada', async () => {
-        network.mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"name":"arepa" x' }] } }] })));
+        network.mockResolvedValueOnce(
+            new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"name":"arepa" x' }] } }] }))
+        );
         expect((await (await estimate())(post({ description: 'arepa' }, session()))).status).toBe(502);
         const sent = network.mock.calls.at(-1)![1].body;
         expect(sent).toContain('SyntaxError');
@@ -107,9 +116,21 @@ describe('daily-report', () => {
 
     beforeEach(() => {
         db.answer('profiles', { data: { timezone: 'America/Bogota', gym_days_per_week: 3, sleep_goal_hours: 7.5 } });
-        db.answer('meals', { data: [{ day: '2026-12-24', eaten_at: '2026-12-24T13:00:00Z', moment: 'desayuno', description: 'arepa', kcal: 300, protein_g: 10 }] });
+        db.answer('meals', {
+            data: [
+                { day: '2026-12-24', eaten_at: '2026-12-24T13:00:00Z', moment: 'desayuno', description: 'arepa', kcal: 300, protein_g: 10 }
+            ]
+        });
         db.answer('measurements', { data: [{ value: 70, measured_at: '2026-12-24T12:00:00Z' }] });
-        db.answer('workouts', { data: [{ started_at: '2026-12-23T12:00:00Z', notes: null, workout_sets: [{ reps: 8, weight_kg: 60, exercises: { name: 'Sentadilla' } }] }] });
+        db.answer('workouts', {
+            data: [
+                {
+                    started_at: '2026-12-23T12:00:00Z',
+                    notes: null,
+                    workout_sets: [{ reps: 8, weight_kg: 60, exercises: { name: 'Sentadilla' } }]
+                }
+            ]
+        });
         db.answer('sleep_logs', { data: [{ day: '2026-12-24', hours: 7, quality: 4 }] });
         db.answer('daily_reports', { error: null });
     });

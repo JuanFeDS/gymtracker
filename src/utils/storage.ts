@@ -1,7 +1,7 @@
 export const loadJSON = <T>(key: string, fallback: T): T => {
     try {
         const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) as T : fallback;
+        return raw ? (JSON.parse(raw) as T) : fallback;
     } catch (error) {
         console.warn(`Error loading key ${key}`, error);
         return fallback;

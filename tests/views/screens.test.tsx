@@ -9,7 +9,13 @@ const db = fakeDatabase();
 const session = { user: { id: 'ana' } };
 let listener: (event: string, current: unknown) => void;
 const auth = {
-    getUser: vi.fn(), signOut: vi.fn(), signInWithPassword: vi.fn(), updateUser: vi.fn(), resetPasswordForEmail: vi.fn(), resend: vi.fn(), signUp: vi.fn(),
+    getUser: vi.fn(),
+    signOut: vi.fn(),
+    signInWithPassword: vi.fn(),
+    updateUser: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
+    resend: vi.fn(),
+    signUp: vi.fn(),
     onAuthStateChange: vi.fn((next) => {
         listener = next;
         queueMicrotask(() => listener('INITIAL_SESSION', session));
@@ -22,7 +28,16 @@ vi.mock('../../src/services/supabaseClient', () => ({ supabase: { from: db.from,
 
 const { default: App } = await import('../../src/App');
 
-const profile = { user_id: 'ana', display_name: 'Ana', terms_version: '2026-12-24', goal_type: 'subir', goal_kcal: 2500, goal_protein_g: 120, gym_days_per_week: 3, sleep_goal_hours: 8 };
+const profile = {
+    user_id: 'ana',
+    display_name: 'Ana',
+    terms_version: '2026-12-24',
+    goal_type: 'subir',
+    goal_kcal: 2500,
+    goal_protein_g: 120,
+    gym_days_per_week: 3,
+    sleep_goal_hours: 8
+};
 const user = () => userEvent.setup();
 const click = async (name: string | RegExp) => user().click(await screen.findByRole('button', { name }));
 const open = async (tab: string) => click(new RegExp(`^${tab}$`));
@@ -40,8 +55,27 @@ beforeEach(() => {
     window.scrollTo = vi.fn();
     window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as never;
     db.answer('profiles', { data: profile });
-    db.answer('meals', { data: [{ meal_id: 'm', day: activeDay(new Date(), null), eaten_at: new Date().toISOString(), moment: 'desayuno', description: 'arepa con huevo', kcal: 300, protein_g: 12, is_estimated: true }] });
-    db.answer('measurements', { data: [70, 69.5].map((value, index) => ({ measurement_id: String(index), value, measured_at: new Date(Date.now() - index * 86400000).toISOString() })) });
+    db.answer('meals', {
+        data: [
+            {
+                meal_id: 'm',
+                day: activeDay(new Date(), null),
+                eaten_at: new Date().toISOString(),
+                moment: 'desayuno',
+                description: 'arepa con huevo',
+                kcal: 300,
+                protein_g: 12,
+                is_estimated: true
+            }
+        ]
+    });
+    db.answer('measurements', {
+        data: [70, 69.5].map((value, index) => ({
+            measurement_id: String(index),
+            value,
+            measured_at: new Date(Date.now() - index * 86400000).toISOString()
+        }))
+    });
     db.answer('sleep_logs', { data: [{ day: toLocalDateString(), bedtime: '23:00', wake_time: '07:00', hours: 8, quality: 4 }] });
     db.answer('exercises', { data: [] });
     db.answer('workouts', { data: [] });

@@ -37,10 +37,12 @@ export async function fetchSleepLogs(userId: string, fromDay: string, toDay: str
 }
 
 export async function saveSleepLog(userId: string, log: SleepLog): Promise<ServiceResult<null>> {
-    const { error } = await supabase.from('sleep_logs').upsert(
-        { user_id: userId, day: log.day, bedtime: log.bedtime, wake_time: log.wakeTime, hours: log.hours, quality: log.quality },
-        { onConflict: 'user_id,day' }
-    );
+    const { error } = await supabase
+        .from('sleep_logs')
+        .upsert(
+            { user_id: userId, day: log.day, bedtime: log.bedtime, wake_time: log.wakeTime, hours: log.hours, quality: log.quality },
+            { onConflict: 'user_id,day' }
+        );
     if (error) {
         logError('Error al guardar el sueño:', error.message);
         return { success: false, error: 'No se pudo guardar. Intenta de nuevo.' };

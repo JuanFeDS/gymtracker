@@ -17,8 +17,12 @@ const Metric: React.FC<MetricProps> = ({ kind, label, value, unit, goal }) => (
         </div>
         {goal !== null && goal > 0 ? (
             <>
-                <div className="metric__bar"><span style={{ width: `${Math.min((value / goal) * 100, 100)}%` }} /></div>
-                <div className="metric__goal">de {formatNumber(goal)} {unit}</div>
+                <div className="metric__bar">
+                    <span style={{ width: `${Math.min((value / goal) * 100, 100)}%` }} />
+                </div>
+                <div className="metric__goal">
+                    de {formatNumber(goal)} {unit}
+                </div>
             </>
         ) : (
             <div className="metric__goal">Sin meta todavía</div>

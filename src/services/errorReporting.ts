@@ -11,7 +11,9 @@ export const scrub = <T>(value: T): T => {
     if (Array.isArray(value)) return value.map(scrub) as T;
     if (value === null || typeof value !== 'object') return value;
     return Object.fromEntries(
-        Object.entries(value).filter(([key]) => !/query|fragment/i.test(key)).map(([key, item]) => [key, scrub(item)])
+        Object.entries(value)
+            .filter(([key]) => !/query|fragment/i.test(key))
+            .map(([key, item]) => [key, scrub(item)])
     ) as T;
 };
 

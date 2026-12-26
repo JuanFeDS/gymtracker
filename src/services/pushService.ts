@@ -7,7 +7,8 @@ const PUBLIC_KEY = 'BH6S5KS9XyFUDmWja7v8Sz7wnmRG4FNWs4VAh1FS920iOgXdVDbQHV4C3HM1
 export type PushState = 'unsupported' | 'needs-install' | 'denied' | 'off' | 'on';
 
 const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+const isInstalled = () =>
+    window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 const isSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 const toKey = (base64Url: string) => {
@@ -45,7 +46,10 @@ export async function enablePush(userId: string): Promise<PushState> {
 
     const { error } = await supabase
         .from('push_subscriptions')
-        .upsert({ endpoint, user_id: userId, p256dh: keys.p256dh, auth: keys.auth, user_agent: navigator.userAgent }, { onConflict: 'endpoint' });
+        .upsert(
+            { endpoint, user_id: userId, p256dh: keys.p256dh, auth: keys.auth, user_agent: navigator.userAgent },
+            { onConflict: 'endpoint' }
+        );
     if (error) throw new Error('No se pudo guardar este dispositivo.');
     return 'on';
 }

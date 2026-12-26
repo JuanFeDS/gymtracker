@@ -36,10 +36,12 @@ afterEach(() => {
 describe('salud', () => {
     const run = (ran: number, failure: number | null, copied = 60) => {
         const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
-        db.answer('job_runs', { data: [
-            { job: 'avisos', ran_at: ago(ran), last_failure_at: failure === null ? null : ago(failure) },
-            { job: 'copia', ran_at: ago(copied), last_failure_at: null },
-        ] });
+        db.answer('job_runs', {
+            data: [
+                { job: 'avisos', ran_at: ago(ran), last_failure_at: failure === null ? null : ago(failure) },
+                { job: 'copia', ran_at: ago(copied), last_failure_at: null }
+            ]
+        });
     };
     const check = async () => (await (await load())(new Request('http://local'))).status;
 

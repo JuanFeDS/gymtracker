@@ -10,8 +10,13 @@ afterEach(cleanup);
 const noop = vi.fn();
 const onboarding = (onRegister = noop) => (
     <OnboardingView
-        onRegister={onRegister} onLogin={noop} onRequestReset={noop} onResendConfirmation={noop}
-        onCancelPending={noop} pendingConfirmation={null} authError={null}
+        onRegister={onRegister}
+        onLogin={noop}
+        onRequestReset={noop}
+        onResendConfirmation={noop}
+        onCancelPending={noop}
+        pendingConfirmation={null}
+        authError={null}
     />
 );
 

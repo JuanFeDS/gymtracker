@@ -1,13 +1,13 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { askGemini } from "../_shared/gemini.ts";
-import { sessionUserId, userClient } from "../_shared/clients.ts";
-import { jsonResponse, preflight } from "../_shared/http.ts";
-import { takeQuota } from "../_shared/quota.ts";
-import { instantAt, safeZone } from "../_shared/time.ts";
-import { errorReporter } from "../_shared/report.ts";
-import { buildPayload, shiftDay, type WorkoutRow } from "./payload.ts";
+import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
+import { askGemini } from '../_shared/gemini.ts';
+import { sessionUserId, userClient } from '../_shared/clients.ts';
+import { jsonResponse, preflight } from '../_shared/http.ts';
+import { takeQuota } from '../_shared/quota.ts';
+import { instantAt, safeZone } from '../_shared/time.ts';
+import { errorReporter } from '../_shared/report.ts';
+import { buildPayload, shiftDay, type WorkoutRow } from './payload.ts';
 
-const logError = errorReporter("daily-report");
+const logError = errorReporter('daily-report');
 
 const MAX_NOTE_LENGTH = 300;
 
@@ -27,137 +27,146 @@ Reglas:
 - Respeta cualquier restricción de la nota de mañana.`;
 
 const RESPONSE_SCHEMA = {
-  type: "OBJECT",
-  properties: {
-    resumen: { type: "STRING" },
-    balance: { type: "STRING" },
-    aciertos: { type: "ARRAY", items: { type: "STRING" } },
-    plan_comida: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: { momento: { type: "STRING" }, sugerencia: { type: "STRING" } },
-        required: ["momento", "sugerencia"],
-      },
+    type: 'OBJECT',
+    properties: {
+        resumen: { type: 'STRING' },
+        balance: { type: 'STRING' },
+        aciertos: { type: 'ARRAY', items: { type: 'STRING' } },
+        plan_comida: {
+            type: 'ARRAY',
+            items: {
+                type: 'OBJECT',
+                properties: { momento: { type: 'STRING' }, sugerencia: { type: 'STRING' } },
+                required: ['momento', 'sugerencia']
+            }
+        },
+        plan_entrenamiento: { type: 'STRING' },
+        plan_descanso: { type: 'STRING' }
     },
-    plan_entrenamiento: { type: "STRING" },
-    plan_descanso: { type: "STRING" },
-  },
-  required: ["resumen", "balance", "aciertos", "plan_comida", "plan_entrenamiento", "plan_descanso"],
+    required: ['resumen', 'balance', 'aciertos', 'plan_comida', 'plan_entrenamiento', 'plan_descanso']
 };
 
 const readReport = (content: Record<string, unknown>) => {
-  if (typeof content.resumen !== "string" || !Array.isArray(content.plan_comida)) throw new Error("Respuesta incompleta");
-  return content;
+    if (typeof content.resumen !== 'string' || !Array.isArray(content.plan_comida)) throw new Error('Respuesta incompleta');
+    return content;
 };
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return preflight();
-  if (req.method !== "POST") return jsonResponse({ error: "Método no permitido" }, 405);
+    if (req.method === 'OPTIONS') return preflight();
+    if (req.method !== 'POST') return jsonResponse({ error: 'Método no permitido' }, 405);
 
-  const supabase = userClient(req);
-  const userId = await sessionUserId(req, supabase);
-  if (!userId) return jsonResponse({ error: "Debes iniciar sesión" }, 401);
+    const supabase = userClient(req);
+    const userId = await sessionUserId(req, supabase);
+    if (!userId) return jsonResponse({ error: 'Debes iniciar sesión' }, 401);
 
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) {
-    logError("GEMINI_API_KEY no está configurada");
-    return jsonResponse({ error: "Servicio no configurado" }, 500);
-  }
+    const apiKey = Deno.env.get('GEMINI_API_KEY');
+    if (!apiKey) {
+        logError('GEMINI_API_KEY no está configurada');
+        return jsonResponse({ error: 'Servicio no configurado' }, 500);
+    }
 
-  let input: Record<string, unknown>;
-  try {
-    input = await req.json();
-  } catch {
-    return jsonResponse({ error: "Cuerpo inválido" }, 400);
-  }
+    let input: Record<string, unknown>;
+    try {
+        input = await req.json();
+    } catch {
+        return jsonResponse({ error: 'Cuerpo inválido' }, 400);
+    }
 
-  const day = typeof input.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.day) ? input.day : null;
-  const gymAvailable = typeof input.gym_available === "boolean" ? input.gym_available : null;
-  const note = typeof input.tomorrow_note === "string" ? input.tomorrow_note.trim().slice(0, MAX_NOTE_LENGTH) : "";
-  const sleepHours = Number.isFinite(Number(input.sleep_hours)) && Number(input.sleep_hours) > 0 ? Number(input.sleep_hours) : null;
-  const goals = {
-    kcal: Number(input.goal_kcal) > 0 ? Number(input.goal_kcal) : null,
-    proteina_g: Number(input.goal_protein_g) > 0 ? Number(input.goal_protein_g) : null,
-  };
-  if (!day || gymAvailable === null) return jsonResponse({ error: "Faltan el día o la disponibilidad para mañana" }, 400);
+    const day = typeof input.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.day) ? input.day : null;
+    const gymAvailable = typeof input.gym_available === 'boolean' ? input.gym_available : null;
+    const note = typeof input.tomorrow_note === 'string' ? input.tomorrow_note.trim().slice(0, MAX_NOTE_LENGTH) : '';
+    const sleepHours = Number.isFinite(Number(input.sleep_hours)) && Number(input.sleep_hours) > 0 ? Number(input.sleep_hours) : null;
+    const goals = {
+        kcal: Number(input.goal_kcal) > 0 ? Number(input.goal_kcal) : null,
+        proteina_g: Number(input.goal_protein_g) > 0 ? Number(input.goal_protein_g) : null
+    };
+    if (!day || gymAvailable === null) return jsonResponse({ error: 'Faltan el día o la disponibilidad para mañana' }, 400);
 
-  const { data: zoneRow } = await supabase.from("profiles").select("timezone").eq("user_id", userId).maybeSingle();
-  const zone = safeZone(zoneRow?.timezone);
-  const startOf = (value: string) => instantAt(value, 0, zone).toISOString();
-  const tomorrow = shiftDay(day, 1);
-  const weekStart = shiftDay(day, -6);
+    const { data: zoneRow } = await supabase.from('profiles').select('timezone').eq('user_id', userId).maybeSingle();
+    const zone = safeZone(zoneRow?.timezone);
+    const startOf = (value: string) => instantAt(value, 0, zone).toISOString();
+    const tomorrow = shiftDay(day, 1);
+    const weekStart = shiftDay(day, -6);
 
-  const [mealsResult, weightsResult, workoutsResult, profileResult, sleepResult] = await Promise.all([
-    supabase
-      .from("meals")
-      .select("day, eaten_at, moment, description, kcal, protein_g")
-      .is("deleted_at", null)
-      .gte("day", weekStart)
-      .lte("day", day)
-      .order("eaten_at"),
-    supabase
-      .from("measurements")
-      .select("value, measured_at")
-      .eq("kind", "weight")
-      .is("deleted_at", null)
-      .order("measured_at", { ascending: false })
-      .limit(10),
-    supabase
-      .from("workouts")
-      .select("started_at, ended_at, notes, workout_sets(reps, weight_kg, exercises(name))")
-      .is("deleted_at", null)
-      .is("workout_sets.deleted_at", null)
-      .gte("started_at", startOf(shiftDay(day, -13)))
-      .lt("started_at", startOf(tomorrow))
-      .order("started_at", { ascending: false }),
-    supabase.from("profiles").select("gym_days_per_week, sleep_goal_hours").eq("user_id", userId).maybeSingle(),
-    supabase
-      .from("sleep_logs")
-      .select("day, hours, quality")
-      .gte("day", weekStart)
-      .lte("day", day)
-      .order("day"),
-  ]);
+    const [mealsResult, weightsResult, workoutsResult, profileResult, sleepResult] = await Promise.all([
+        supabase
+            .from('meals')
+            .select('day, eaten_at, moment, description, kcal, protein_g')
+            .is('deleted_at', null)
+            .gte('day', weekStart)
+            .lte('day', day)
+            .order('eaten_at'),
+        supabase
+            .from('measurements')
+            .select('value, measured_at')
+            .eq('kind', 'weight')
+            .is('deleted_at', null)
+            .order('measured_at', { ascending: false })
+            .limit(10),
+        supabase
+            .from('workouts')
+            .select('started_at, ended_at, notes, workout_sets(reps, weight_kg, exercises(name))')
+            .is('deleted_at', null)
+            .is('workout_sets.deleted_at', null)
+            .gte('started_at', startOf(shiftDay(day, -13)))
+            .lt('started_at', startOf(tomorrow))
+            .order('started_at', { ascending: false }),
+        supabase.from('profiles').select('gym_days_per_week, sleep_goal_hours').eq('user_id', userId).maybeSingle(),
+        supabase.from('sleep_logs').select('day, hours, quality').gte('day', weekStart).lte('day', day).order('day')
+    ]);
 
-  if (mealsResult.error || weightsResult.error || workoutsResult.error) {
-    logError("Error leyendo datos:", mealsResult.error?.message, weightsResult.error?.message, workoutsResult.error?.message);
-    return jsonResponse({ error: "No se pudieron leer tus datos" }, 500);
-  }
+    if (mealsResult.error || weightsResult.error || workoutsResult.error) {
+        logError('Error leyendo datos:', mealsResult.error?.message, weightsResult.error?.message, workoutsResult.error?.message);
+        return jsonResponse({ error: 'No se pudieron leer tus datos' }, 500);
+    }
 
-  // Sin sueño o sin metas el resumen sale igual, pero el fallo queda registrado.
-  if (profileResult.error || sleepResult.error) logError("Resumen incompleto:", profileResult.error?.message, sleepResult.error?.message);
+    // Sin sueño o sin metas el resumen sale igual, pero el fallo queda registrado.
+    if (profileResult.error || sleepResult.error) logError('Resumen incompleto:', profileResult.error?.message, sleepResult.error?.message);
 
-  const payload = buildPayload({
-    day,
-    zone,
-    goals,
-    gymAvailable,
-    note,
-    sleepHours,
-    meals: mealsResult.data ?? [],
-    weights: weightsResult.data ?? [],
-    workouts: (workoutsResult.data ?? []) as unknown as WorkoutRow[],
-    profile: profileResult.data,
-    nights: sleepResult.data ?? [],
-  });
+    const payload = buildPayload({
+        day,
+        zone,
+        goals,
+        gymAvailable,
+        note,
+        sleepHours,
+        meals: mealsResult.data ?? [],
+        weights: weightsResult.data ?? [],
+        workouts: (workoutsResult.data ?? []) as unknown as WorkoutRow[],
+        profile: profileResult.data,
+        nights: sleepResult.data ?? []
+    });
 
-  const denied = await takeQuota(userId, "resumen", logError);
-  if (denied) return denied;
+    const denied = await takeQuota(userId, 'resumen', logError);
+    if (denied) return denied;
 
-  const content = await askGemini({
-    apiKey, system: SYSTEM_PROMPT, user: JSON.stringify(payload), schema: RESPONSE_SCHEMA, temperature: 0.4, maxOutputTokens: 2048, read: readReport, logError,
-  });
-  if (!content) return jsonResponse({ error: "No se pudo generar el resumen" }, 502);
+    const content = await askGemini({
+        apiKey,
+        system: SYSTEM_PROMPT,
+        user: JSON.stringify(payload),
+        schema: RESPONSE_SCHEMA,
+        temperature: 0.4,
+        maxOutputTokens: 2048,
+        read: readReport,
+        logError
+    });
+    if (!content) return jsonResponse({ error: 'No se pudo generar el resumen' }, 502);
 
-  const { error: reportError } = await supabase.from("daily_reports").upsert(
-    { user_id: userId, day, tomorrow_gym_available: gymAvailable, tomorrow_note: note || null, content, updated_at: new Date().toISOString() },
-    { onConflict: "user_id,day" },
-  );
-  if (reportError) {
-    logError("No se guardó el resumen:", reportError.message);
-    return jsonResponse({ error: "No se pudo guardar el resumen" }, 500);
-  }
+    const { error: reportError } = await supabase.from('daily_reports').upsert(
+        {
+            user_id: userId,
+            day,
+            tomorrow_gym_available: gymAvailable,
+            tomorrow_note: note || null,
+            content,
+            updated_at: new Date().toISOString()
+        },
+        { onConflict: 'user_id,day' }
+    );
+    if (reportError) {
+        logError('No se guardó el resumen:', reportError.message);
+        return jsonResponse({ error: 'No se pudo guardar el resumen' }, 500);
+    }
 
-  return jsonResponse({ day, tomorrow_gym_available: gymAvailable, tomorrow_note: note || null, content });
+    return jsonResponse({ day, tomorrow_gym_available: gymAvailable, tomorrow_note: note || null, content });
 });

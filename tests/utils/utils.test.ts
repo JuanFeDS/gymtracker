@@ -7,7 +7,15 @@ import { functionErrorMessage } from '../../src/services/functionError';
 import { isStrongPassword } from '../../src/services/authService';
 
 const meal = (description: string, extra: Partial<Meal> = {}): Meal => ({
-    id: description, date: '2026-12-01', time: '08:00', moment: 'desayuno', description, kcal: 300, proteinG: 20, isEstimated: true, ...extra
+    id: description,
+    date: '2026-12-01',
+    time: '08:00',
+    moment: 'desayuno',
+    description,
+    kcal: 300,
+    proteinG: 20,
+    isEstimated: true,
+    ...extra
 });
 
 describe('fechas', () => {
@@ -51,7 +59,13 @@ describe('comidas habituales', () => {
     });
 
     it('propone solo lo repetido 3 veces y prefiere el valor corregido', () => {
-        const meals = [meal('Arepa'), meal('arepa'), meal('AREPA', { kcal: 250, isEstimated: false, date: '2026-11-01' }), meal('Sopa'), meal('Sopa')];
+        const meals = [
+            meal('Arepa'),
+            meal('arepa'),
+            meal('AREPA', { kcal: 250, isEstimated: false, date: '2026-11-01' }),
+            meal('Sopa'),
+            meal('Sopa')
+        ];
         const patterns = findMealPatterns(meals);
         expect(patterns).toHaveLength(1);
         expect(patterns[0]).toMatchObject({ count: 3, kcal: 250, moment: 'desayuno' });
@@ -73,8 +87,9 @@ describe('servicios puros', () => {
     it('quita parámetros de las URL que se reportan', () => {
         expect(stripQuery('GET https://a.b/c?user_id=eq.123&p=1')).toBe('GET https://a.b/c');
         expect(stripQuery('¿Seguro que deseas salir?')).toBe('¿Seguro que deseas salir?');
-        expect(scrub({ spans: [{ description: 'GET /c?x=1', data: { 'http.query': 'x=1', url: './?pulso=animo' } }] }))
-            .toEqual({ spans: [{ description: 'GET /c', data: { url: './' } }] });
+        expect(scrub({ spans: [{ description: 'GET /c?x=1', data: { 'http.query': 'x=1', url: './?pulso=animo' } }] })).toEqual({
+            spans: [{ description: 'GET /c', data: { url: './' } }]
+        });
     });
 
     it('exige 8 caracteres con letras y números', () => {

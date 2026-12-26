@@ -32,9 +32,14 @@ const MealCard: React.FC<MealCardProps> = ({ meal, onCorrect, onDelete }) => {
     const kcalValue = Number(kcalInput);
     const proteinValue = Number(proteinInput.replace(',', '.'));
     const isValid =
-        kcalInput !== '' && proteinInput !== '' &&
-        Number.isFinite(kcalValue) && kcalValue >= 0 && kcalValue <= 10000 &&
-        Number.isFinite(proteinValue) && proteinValue >= 0 && proteinValue <= 1000;
+        kcalInput !== '' &&
+        proteinInput !== '' &&
+        Number.isFinite(kcalValue) &&
+        kcalValue >= 0 &&
+        kcalValue <= 10000 &&
+        Number.isFinite(proteinValue) &&
+        proteinValue >= 0 &&
+        proteinValue <= 1000;
 
     const submitCorrection = async () => {
         if (!isValid) return;
@@ -60,7 +65,9 @@ const MealCard: React.FC<MealCardProps> = ({ meal, onCorrect, onDelete }) => {
             <div className="row__nums">
                 {hasEstimate ? (
                     <>
-                        <div className="row__kcal">{meal.kcal} <small style={{ fontSize: '0.7rem' }}>kcal</small></div>
+                        <div className="row__kcal">
+                            {meal.kcal} <small style={{ fontSize: '0.7rem' }}>kcal</small>
+                        </div>
                         <div className="row__protein">{meal.proteinG} g prot.</div>
                     </>
                 ) : (
@@ -73,24 +80,43 @@ const MealCard: React.FC<MealCardProps> = ({ meal, onCorrect, onDelete }) => {
                     <div className="pair">
                         <label>
                             kcal
-                            <input className="field" type="number" inputMode="numeric" value={kcalInput} onChange={(e) => setKcalInput(e.target.value)} />
+                            <input
+                                className="field"
+                                type="number"
+                                inputMode="numeric"
+                                value={kcalInput}
+                                onChange={(e) => setKcalInput(e.target.value)}
+                            />
                         </label>
                         <label>
                             Proteína (g)
-                            <input className="field" type="number" inputMode="decimal" step="0.1" value={proteinInput} onChange={(e) => setProteinInput(e.target.value)} />
+                            <input
+                                className="field"
+                                type="number"
+                                inputMode="decimal"
+                                step="0.1"
+                                value={proteinInput}
+                                onChange={(e) => setProteinInput(e.target.value)}
+                            />
                         </label>
                     </div>
                     <div className="row__actions">
                         <button className="btn-text" onClick={submitCorrection} disabled={!isValid || saving}>
                             {saving ? 'Guardando...' : 'Guardar corrección'}
                         </button>
-                        <button className="btn-text btn-text--muted" onClick={() => setEditing(false)}>Cancelar</button>
+                        <button className="btn-text btn-text--muted" onClick={() => setEditing(false)}>
+                            Cancelar
+                        </button>
                     </div>
                 </div>
             ) : (
                 <div className="row__actions">
-                    <button className="btn-text" onClick={startEditing}>Corregir</button>
-                    <button className="btn-text btn-text--muted" onClick={() => onDelete(meal.id)}>Eliminar</button>
+                    <button className="btn-text" onClick={startEditing}>
+                        Corregir
+                    </button>
+                    <button className="btn-text btn-text--muted" onClick={() => onDelete(meal.id)}>
+                        Eliminar
+                    </button>
                 </div>
             )}
         </li>

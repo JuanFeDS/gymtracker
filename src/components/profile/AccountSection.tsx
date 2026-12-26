@@ -33,7 +33,9 @@ const AccountSection: React.FC<AccountProps> = ({ profile, onUpdate, onChangePas
                         <span>Nombre</span>
                         <div className="profile-inline__row">
                             <input className="field" value={alias} maxLength={80} onChange={(e) => setAlias(e.target.value)} />
-                            <button className="btn-main btn-main--soft" disabled={!aliasDirty}>Guardar</button>
+                            <button className="btn-main btn-main--soft" disabled={!aliasDirty}>
+                                Guardar
+                            </button>
                         </div>
                     </label>
                 </form>
@@ -43,8 +45,12 @@ const AccountSection: React.FC<AccountProps> = ({ profile, onUpdate, onChangePas
                 <PushSettings userId={profile.id} />
 
                 <div className="profile-links">
-                    <button type="button" className="btn-text btn-text--danger" onClick={() => setShowLogoutConfirm(true)}>Cerrar sesión</button>
-                    <a className="btn-text" href="https://juanfeds.com/gymtracker/privacidad.html" target="_blank" rel="noreferrer">Política de privacidad</a>
+                    <button type="button" className="btn-text btn-text--danger" onClick={() => setShowLogoutConfirm(true)}>
+                        Cerrar sesión
+                    </button>
+                    <a className="btn-text" href="https://juanfeds.com/gymtracker/privacidad.html" target="_blank" rel="noreferrer">
+                        Política de privacidad
+                    </a>
                 </div>
 
                 <DeleteAccount onDeleteAccount={onDeleteAccount} />

@@ -24,7 +24,11 @@ const DAYS = 7;
 const RECENT_MEALS = 3;
 
 const formatWeight = (value: number) => value.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const WeekChart: React.FC<{ values: Array<{ date: string; value: number }>; goal: number | null; unit: string }> = ({ values, goal, unit }) => {
+const WeekChart: React.FC<{ values: Array<{ date: string; value: number }>; goal: number | null; unit: string }> = ({
+    values,
+    goal,
+    unit
+}) => {
     const width = 320;
     const height = 150;
     const top = 16;
@@ -41,7 +45,9 @@ const WeekChart: React.FC<{ values: Array<{ date: string; value: number }>; goal
             {goal !== null && goal > 0 && (
                 <g>
                     <line x1="0" x2={width} y1={yFor(goal)} y2={yFor(goal)} className="week-chart__goal" />
-                    <text x={width} y={yFor(goal) - 5} textAnchor="end" className="week-chart__goal-label">meta</text>
+                    <text x={width} y={yFor(goal) - 5} textAnchor="end" className="week-chart__goal-label">
+                        meta
+                    </text>
                 </g>
             )}
             {values.map((item, index) => {
@@ -59,11 +65,21 @@ const WeekChart: React.FC<{ values: Array<{ date: string; value: number }>; goal
                             className={isToday ? 'week-chart__bar week-chart__bar--today' : 'week-chart__bar'}
                         />
                         {item.value > 0 && (
-                            <text x={x + barWidth / 2} y={top + plotHeight - barHeight - 5} textAnchor="middle" className="week-chart__value">
+                            <text
+                                x={x + barWidth / 2}
+                                y={top + plotHeight - barHeight - 5}
+                                textAnchor="middle"
+                                className="week-chart__value"
+                            >
                                 {Math.round(item.value)}
                             </text>
                         )}
-                        <text x={x + barWidth / 2} y={height - 6} textAnchor="middle" className={isToday ? 'week-chart__day week-chart__day--today' : 'week-chart__day'}>
+                        <text
+                            x={x + barWidth / 2}
+                            y={height - 6}
+                            textAnchor="middle"
+                            className={isToday ? 'week-chart__day week-chart__day--today' : 'week-chart__day'}
+                        >
                             {dayLetter(item.date)}
                         </text>
                     </g>
@@ -98,21 +114,20 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
     return (
         <div className="bento">
             <div className="bento__col">
-                {(failed.meals || failed.reports) && (
-                    <LoadError message="No se pudieron cargar tus datos de hoy." onRetry={reload} />
-                )}
+                {(failed.meals || failed.reports) && <LoadError message="No se pudieron cargar tus datos de hoy." onRetry={reload} />}
                 <section className="tile tile--ink">
                     <Rings kcal={totals.kcal} kcalGoal={goals.kcal} proteinG={totals.proteinG} proteinGoal={goals.proteinG} />
-                    {isProvisional && (
-                        <p className="tile__hint">Meta provisional. Ajústala en Comida cuando tengas tu línea base.</p>
-                    )}
+                    {isProvisional && <p className="tile__hint">Meta provisional. Ajústala en Comida cuando tengas tu línea base.</p>}
                 </section>
 
                 <div className="bento__pair">
                     <section className="tile tile--lime">
                         <div className="tile__label">Peso</div>
                         {latestWeight ? (
-                            <div className="tile__big">{formatWeight(latestWeight.weight)}<small>kg</small></div>
+                            <div className="tile__big">
+                                {formatWeight(latestWeight.weight)}
+                                <small>kg</small>
+                            </div>
                         ) : (
                             <div className="tile__hint">Aún sin registro</div>
                         )}
@@ -123,10 +138,20 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
                         )}
                     </section>
                     <div className="tile tile--plain bento__actions">
-                        <button className="btn-main" onClick={() => onNavigate('meals')}>Registrar comida</button>
-                        <button className="btn-main btn-main--soft" onClick={() => onNavigate('weight')}>Registrar peso</button>
-                        <button className="btn-main btn-main--soft" onClick={() => setReportModal('close')}>{todayReport ? 'Ver resumen del día' : 'Cerrar el día'}</button>
-                        {yesterdayReport && <button className="btn-text" onClick={() => setReportModal('plan')}>Ver el plan de hoy</button>}
+                        <button className="btn-main" onClick={() => onNavigate('meals')}>
+                            Registrar comida
+                        </button>
+                        <button className="btn-main btn-main--soft" onClick={() => onNavigate('weight')}>
+                            Registrar peso
+                        </button>
+                        <button className="btn-main btn-main--soft" onClick={() => setReportModal('close')}>
+                            {todayReport ? 'Ver resumen del día' : 'Cerrar el día'}
+                        </button>
+                        {yesterdayReport && (
+                            <button className="btn-text" onClick={() => setReportModal('plan')}>
+                                Ver el plan de hoy
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -136,10 +161,16 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
             <div className="bento__col">
                 <section className="tile tile--surface bento__chart">
                     <div className="chart-head">
-                        <h2 className="rows__title" style={{ marginBottom: 0 }}>Últimos {DAYS} días</h2>
+                        <h2 className="rows__title" style={{ marginBottom: 0 }}>
+                            Últimos {DAYS} días
+                        </h2>
                         <div className="segmented" role="group" aria-label="Métrica del gráfico">
-                            <button type="button" aria-pressed={chartMetric === 'kcal'} onClick={() => setChartMetric('kcal')}>Calorías</button>
-                            <button type="button" aria-pressed={chartMetric === 'proteinG'} onClick={() => setChartMetric('proteinG')}>Proteína</button>
+                            <button type="button" aria-pressed={chartMetric === 'kcal'} onClick={() => setChartMetric('kcal')}>
+                                Calorías
+                            </button>
+                            <button type="button" aria-pressed={chartMetric === 'proteinG'} onClick={() => setChartMetric('proteinG')}>
+                                Proteína
+                            </button>
                         </div>
                     </div>
                     <div className="chart-box">
@@ -156,7 +187,9 @@ const HomeView: React.FC<HomeViewProps> = ({ userId, weightLogs, onNavigate, pul
                             {recent.map((meal) => (
                                 <li key={meal.id} className="row row--compact" style={{ listStyle: 'none' }}>
                                     <span className="row__time">{meal.time}</span>
-                                    <span className="row__text" style={{ margin: 0 }}>{meal.description}</span>
+                                    <span className="row__text" style={{ margin: 0 }}>
+                                        {meal.description}
+                                    </span>
                                     <span className="row__kcal">{meal.kcal ?? '–'}</span>
                                 </li>
                             ))}

@@ -39,16 +39,29 @@ const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClose, mode
                         <div className="report__field">
                             <span>¿Podrás ir al gimnasio mañana?</span>
                             <div className="segmented" role="group" aria-label="Disponibilidad para el gimnasio">
-                                <button type="button" aria-pressed={gymAvailable} onClick={() => setGymAvailable(true)}>Sí</button>
-                                <button type="button" aria-pressed={!gymAvailable} onClick={() => setGymAvailable(false)}>No</button>
+                                <button type="button" aria-pressed={gymAvailable} onClick={() => setGymAvailable(true)}>
+                                    Sí
+                                </button>
+                                <button type="button" aria-pressed={!gymAvailable} onClick={() => setGymAvailable(false)}>
+                                    No
+                                </button>
                             </div>
                         </div>
                         <label className="report__field">
                             <span>¿Algo que deba tener en cuenta? (opcional)</span>
-                            <textarea className="field" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej: voy a la oficina y salgo tarde" />
+                            <textarea
+                                className="field"
+                                rows={2}
+                                maxLength={300}
+                                value={note}
+                                onChange={(e) => setNote(e.target.value)}
+                                placeholder="Ej: voy a la oficina y salgo tarde"
+                            />
                         </label>
                         {error && <p className="notice notice--error">{error}</p>}
-                        <button className="btn-main" disabled={loading} onClick={submit}>{loading ? 'Generando...' : 'Generar resumen'}</button>
+                        <button className="btn-main" disabled={loading} onClick={submit}>
+                            {loading ? 'Generando...' : 'Generar resumen'}
+                        </button>
                     </>
                 ) : report ? (
                     <>
@@ -58,7 +71,9 @@ const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClose, mode
                                 <p className="report__balance">{report.content.balance}</p>
                                 {report.content.aciertos.length > 0 && (
                                     <ul className="report__wins">
-                                        {report.content.aciertos.map((win) => <li key={win}>{win}</li>)}
+                                        {report.content.aciertos.map((win) => (
+                                            <li key={win}>{win}</li>
+                                        ))}
                                     </ul>
                                 )}
                             </>
@@ -71,21 +86,33 @@ const DailyReportModal: React.FC<DailyReportModalProps> = ({ open, onClose, mode
                                     <strong>Comida</strong>
                                     <ul>
                                         {report.content.plan_comida.map((item) => (
-                                            <li key={item.momento + item.sugerencia}><b>{item.momento}:</b> {item.sugerencia}</li>
+                                            <li key={item.momento + item.sugerencia}>
+                                                <b>{item.momento}:</b> {item.sugerencia}
+                                            </li>
                                         ))}
                                     </ul>
                                 </div>
                             </div>
                             <div className="report__block">
                                 <SetIcon name="gym" size={22} />
-                                <div><strong>Entrenamiento</strong><p>{report.content.plan_entrenamiento}</p></div>
+                                <div>
+                                    <strong>Entrenamiento</strong>
+                                    <p>{report.content.plan_entrenamiento}</p>
+                                </div>
                             </div>
                             <div className="report__block">
                                 <SetIcon name="sueno" size={22} />
-                                <div><strong>Descanso</strong><p>{report.content.plan_descanso}</p></div>
+                                <div>
+                                    <strong>Descanso</strong>
+                                    <p>{report.content.plan_descanso}</p>
+                                </div>
                             </div>
                         </section>
-                        {!isPlan && <button className="btn-text" onClick={() => setEditing(true)}>Volver a generar</button>}
+                        {!isPlan && (
+                            <button className="btn-text" onClick={() => setEditing(true)}>
+                                Volver a generar
+                            </button>
+                        )}
                     </>
                 ) : null}
             </div>

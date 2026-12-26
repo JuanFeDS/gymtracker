@@ -9,7 +9,8 @@ interface WorkoutHistoryProps {
     iconOf: (exerciseId: string) => string;
 }
 
-const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+const dayLabel = (iso: string) =>
+    new Date(iso).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
 const minutesOf = (workout: Workout) =>
     workout.endedAt ? Math.max(1, Math.round((new Date(workout.endedAt).getTime() - new Date(workout.startedAt).getTime()) / 60000)) : 0;
 
@@ -20,7 +21,9 @@ const WorkoutHistory: React.FC<WorkoutHistoryProps> = ({ workouts, unit, nameOf,
             <details key={workout.id} className="wk-past">
                 <summary>
                     <span className="wk-past__day">{dayLabel(workout.startedAt)}</span>
-                    <span className="wk-past__meta">{workout.sets.length} series · {formatVolume(volumeOf(workout.sets))} · {minutesOf(workout)} min</span>
+                    <span className="wk-past__meta">
+                        {workout.sets.length} series · {formatVolume(volumeOf(workout.sets))} · {minutesOf(workout)} min
+                    </span>
                 </summary>
                 {exerciseIdsOf(workout.sets).map((id) => (
                     <div key={id} className="wk-past__ex">
@@ -28,7 +31,10 @@ const WorkoutHistory: React.FC<WorkoutHistoryProps> = ({ workouts, unit, nameOf,
                         <div>
                             <strong>{nameOf(id)}</strong>
                             <span>
-                                {workout.sets.filter((set) => set.exerciseId === id).map((set) => `${toDisplay(set.weightKg, unit)}×${set.reps}`).join(' · ')}
+                                {workout.sets
+                                    .filter((set) => set.exerciseId === id)
+                                    .map((set) => `${toDisplay(set.weightKg, unit)}×${set.reps}`)
+                                    .join(' · ')}
                             </span>
                         </div>
                     </div>

@@ -41,7 +41,14 @@ describe('comparar comidas', () => {
 });
 
 describe('resumen del día', () => {
-    const content = { resumen: 'Buen día', balance: 'En meta', aciertos: ['Proteína'], plan_comida: [{ momento: 'cena', sugerencia: 'huevos' }], plan_entrenamiento: 'pierna', plan_descanso: '22:30' };
+    const content = {
+        resumen: 'Buen día',
+        balance: 'En meta',
+        aciertos: ['Proteína'],
+        plan_comida: [{ momento: 'cena', sugerencia: 'huevos' }],
+        plan_entrenamiento: 'pierna',
+        plan_descanso: '22:30'
+    };
     const props = { open: true, onClose: vi.fn(), day: '2026-12-24', goalKcal: 2500, goalProteinG: 120, onGenerated: vi.fn() };
 
     it('pregunta por mañana, muestra el error y entrega el resumen', async () => {
@@ -101,8 +108,21 @@ describe('otros', () => {
     it('permite corregir una comida', async () => {
         const onCorrect = vi.fn().mockResolvedValue(true);
         const onDelete = vi.fn();
-        const meal = { id: 'm', date: 'd', time: '08:00', moment: 'desayuno' as const, description: 'arepa', kcal: null, proteinG: null, isEstimated: true };
-        render(<ul><MealCard meal={meal} onCorrect={onCorrect} onDelete={onDelete} /></ul>);
+        const meal = {
+            id: 'm',
+            date: 'd',
+            time: '08:00',
+            moment: 'desayuno' as const,
+            description: 'arepa',
+            kcal: null,
+            proteinG: null,
+            isEstimated: true
+        };
+        render(
+            <ul>
+                <MealCard meal={meal} onCorrect={onCorrect} onDelete={onDelete} />
+            </ul>
+        );
         await click('Eliminar');
         expect(onDelete).toHaveBeenCalledWith('m');
         await click('Corregir');
@@ -129,7 +149,11 @@ describe('otros', () => {
         const Broken = (): never => {
             throw new Error('x');
         };
-        render(<ErrorBoundary><Broken /></ErrorBoundary>);
+        render(
+            <ErrorBoundary>
+                <Broken />
+            </ErrorBoundary>
+        );
         screen.getByRole('button', { name: 'Recargar' });
     });
 });

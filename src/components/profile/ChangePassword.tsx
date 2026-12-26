@@ -35,14 +35,28 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({ onChangePassword }) => 
             <form className="profile-details__body" onSubmit={submitPassword}>
                 <label className="pfield">
                     <span>Contraseña actual</span>
-                    <input className="field" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" />
+                    <input
+                        className="field"
+                        type="password"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        autoComplete="current-password"
+                    />
                 </label>
                 <label className="pfield">
                     <span>Nueva contraseña (8+ caracteres, letras y números)</span>
-                    <input className="field" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" />
+                    <input
+                        className="field"
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        autoComplete="new-password"
+                    />
                 </label>
                 {passwordMessage && <p className={passwordMessage.isError ? 'notice notice--error' : 'notice'}>{passwordMessage.text}</p>}
-                <button className="btn-main" disabled={!canChangePassword || passwordSaving}>{passwordSaving ? 'Guardando...' : 'Cambiar contraseña'}</button>
+                <button className="btn-main" disabled={!canChangePassword || passwordSaving}>
+                    {passwordSaving ? 'Guardando...' : 'Cambiar contraseña'}
+                </button>
             </form>
         </details>
     );

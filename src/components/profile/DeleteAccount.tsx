@@ -25,7 +25,9 @@ const DeleteAccount: React.FC<{ onDeleteAccount: () => Promise<ServiceResult<nul
                     });
                 }}
             >
-                <p className="notice">Se borran para siempre tu cuenta y todos tus registros: comidas, peso, entrenos, sueño y pulso. No se puede deshacer.</p>
+                <p className="notice">
+                    Se borran para siempre tu cuenta y todos tus registros: comidas, peso, entrenos, sueño y pulso. No se puede deshacer.
+                </p>
                 <label className="pfield">
                     <span>Escribe {DELETE_WORD} para confirmar</span>
                     <input className="field" value={deleteWord} onChange={(e) => setDeleteWord(e.target.value)} autoComplete="off" />

@@ -28,7 +28,10 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
     const [confirmFinish, setConfirmFinish] = useState(false);
 
     const names = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise.name])), [catalog]);
-    const icons = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, muscleIconName(exercise.muscleGroup, sex)])), [catalog, sex]);
+    const icons = useMemo(
+        () => new Map(catalog.map((exercise) => [exercise.id, muscleIconName(exercise.muscleGroup, sex)])),
+        [catalog, sex]
+    );
     const nameOf = (exerciseId: string) => names.get(exerciseId) ?? 'Ejercicio';
     const iconOf = (exerciseId: string) => icons.get(exerciseId) ?? 'mancuerna';
 
@@ -43,21 +46,44 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
             {workout.rejected.length > 0 && (
                 <section className="tile" role="alert">
                     <h2 className="tile__title">Series que no se pudieron guardar</h2>
-                    <p>{workout.rejected.map((set) => `${nameOf(set.exerciseId)}: ${set.reps} × ${toDisplay(set.weightKg, unit)} ${unit}`).join(' · ')}</p>
-                    <button type="button" className="btn-text" onClick={workout.discardRejected}>Descartarlas</button>
+                    <p>
+                        {workout.rejected
+                            .map((set) => `${nameOf(set.exerciseId)}: ${set.reps} × ${toDisplay(set.weightKg, unit)} ${unit}`)
+                            .join(' · ')}
+                    </p>
+                    <button type="button" className="btn-text" onClick={workout.discardRejected}>
+                        Descartarlas
+                    </button>
                 </section>
             )}
             {active ? (
                 <>
                     <section className="tile tile--ink wk-head">
                         <div className="wk-head__stats">
-                            <div><strong>{formatClock(elapsed)}</strong><span>tiempo</span></div>
-                            <div><strong>{active.sets.length}</strong><span>series</span></div>
-                            <div><strong>{formatVolume(volumeOf(active.sets))}</strong><span>volumen</span></div>
+                            <div>
+                                <strong>{formatClock(elapsed)}</strong>
+                                <span>tiempo</span>
+                            </div>
+                            <div>
+                                <strong>{active.sets.length}</strong>
+                                <span>series</span>
+                            </div>
+                            <div>
+                                <strong>{formatVolume(volumeOf(active.sets))}</strong>
+                                <span>volumen</span>
+                            </div>
                         </div>
                         <div className="wk-head__row">
-                            <Segmented className="wk-unit" label="Unidad de peso" options={UNITS} value={unit} onChange={workout.changeUnit} />
-                            <button className="btn-main btn-main--accent" disabled={workout.busy} onClick={() => setConfirmFinish(true)}>Terminar</button>
+                            <Segmented
+                                className="wk-unit"
+                                label="Unidad de peso"
+                                options={UNITS}
+                                value={unit}
+                                onChange={workout.changeUnit}
+                            />
+                            <button className="btn-main btn-main--accent" disabled={workout.busy} onClick={() => setConfirmFinish(true)}>
+                                Terminar
+                            </button>
                         </div>
                     </section>
 
@@ -68,7 +94,9 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                                 <strong>{restLeft > 0 ? formatClock(restLeft) : '¡A la siguiente serie!'}</strong>
                                 <span>{restLeft > 0 ? 'descanso' : 'descanso terminado'}</span>
                             </div>
-                            <button className="btn-text" onClick={timer.stopRest}>{restLeft > 0 ? 'Saltar' : 'Cerrar'}</button>
+                            <button className="btn-text" onClick={timer.stopRest}>
+                                {restLeft > 0 ? 'Saltar' : 'Cerrar'}
+                            </button>
                         </section>
                     )}
 
@@ -87,11 +115,19 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                         />
                     ))}
 
-                    <button className="btn-main btn-main--soft wk-add" onClick={() => setPicking(true)}>+ Añadir ejercicio</button>
+                    <button className="btn-main btn-main--soft wk-add" onClick={() => setPicking(true)}>
+                        + Añadir ejercicio
+                    </button>
 
                     <div className="pfield wk-restpick">
                         <span>Descanso entre series</span>
-                        <Segmented label="Descanso" options={REST_OPTIONS} value={timer.restSeconds} onChange={timer.changeRest} format={formatClock} />
+                        <Segmented
+                            label="Descanso"
+                            options={REST_OPTIONS}
+                            value={timer.restSeconds}
+                            onChange={timer.changeRest}
+                            format={formatClock}
+                        />
                     </div>
                 </>
             ) : (
@@ -99,7 +135,9 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                     <SetIcon name={history.length > 0 ? 'mancuerna' : 'sin-series'} size={72} />
                     <h2 className="tile__title">{history.length > 0 ? '¿Listo para entrenar?' : 'Aún no hay series'}</h2>
                     <p>Empieza el entreno y ve anotando cada serie. El descanso arranca solo.</p>
-                    <button className="btn-main" disabled={workout.busy} onClick={workout.begin}>Empezar entreno</button>
+                    <button className="btn-main" disabled={workout.busy} onClick={workout.begin}>
+                        Empezar entreno
+                    </button>
                 </section>
             )}
 
@@ -128,7 +166,11 @@ const WorkoutView: React.FC<WorkoutViewProps> = ({ userId, onNotify }) => {
                     void workout.finish();
                 }}
                 title="¿Terminar el entreno?"
-                message={active && active.sets.length === 0 ? 'No tiene series, así que se descartará.' : 'Se guarda con la duración y el volumen de hoy.'}
+                message={
+                    active && active.sets.length === 0
+                        ? 'No tiene series, así que se descartará.'
+                        : 'Se guarda con la duración y el volumen de hoy.'
+                }
                 confirmText="Terminar"
                 cancelText="Seguir"
             />

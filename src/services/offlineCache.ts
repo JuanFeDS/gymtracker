@@ -12,7 +12,7 @@ export type CachedWorkout = { userId: string; catalog: ExerciseOption[]; active:
 // Sin red y con el token vencido, Supabase informa «sin sesión» aunque la conserve: esta es la que vale.
 export const storedSessionUserId = () => {
     const key = Object.keys(localStorage).find((item) => SESSION_KEY.test(item));
-    return key ? loadJSON<{ user?: { id?: string } } | null>(key, null)?.user?.id ?? null : null;
+    return key ? (loadJSON<{ user?: { id?: string } } | null>(key, null)?.user?.id ?? null) : null;
 };
 
 export const cachedProfile = () => {

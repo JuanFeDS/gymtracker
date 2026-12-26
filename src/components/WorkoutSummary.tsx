@@ -66,13 +66,20 @@ const WorkoutSummary: React.FC<WorkoutSummaryProps> = ({ workouts, goal, onChang
                 <div>
                     <p className="wk-summary__eyebrow">Esta semana</p>
                     <p className="wk-summary__big">
-                        {current.days}<small> de {target} días</small>
+                        {current.days}
+                        <small> de {target} días</small>
                     </p>
                 </div>
                 <div className="wk-goal" role="group" aria-label="Meta de días por semana">
-                    <button type="button" aria-label="Menos días" disabled={target <= 1} onClick={() => onChangeGoal(target - 1)}>−</button>
-                    <span><strong>{target}</strong> días/sem</span>
-                    <button type="button" aria-label="Más días" disabled={target >= 7} onClick={() => onChangeGoal(target + 1)}>+</button>
+                    <button type="button" aria-label="Menos días" disabled={target <= 1} onClick={() => onChangeGoal(target - 1)}>
+                        −
+                    </button>
+                    <span>
+                        <strong>{target}</strong> días/sem
+                    </span>
+                    <button type="button" aria-label="Más días" disabled={target >= 7} onClick={() => onChangeGoal(target + 1)}>
+                        +
+                    </button>
                 </div>
             </div>
 
@@ -91,7 +98,12 @@ const WorkoutSummary: React.FC<WorkoutSummaryProps> = ({ workouts, goal, onChang
                 })}
             </ul>
 
-            <svg className="wk-bars" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Días de gimnasio por semana, últimas 8 semanas">
+            <svg
+                className="wk-bars"
+                viewBox={`0 0 ${width} ${height}`}
+                role="img"
+                aria-label="Días de gimnasio por semana, últimas 8 semanas"
+            >
                 <line x1="0" x2={width} y1={yFor(target)} y2={yFor(target)} className="wk-bars__goal" />
                 {weeks.map((week, index) => {
                     const x = index * slot + (slot - barWidth) / 2;
@@ -99,18 +111,44 @@ const WorkoutSummary: React.FC<WorkoutSummaryProps> = ({ workouts, goal, onChang
                     const isNow = index === WEEKS - 1;
                     return (
                         <g key={week.monday.toISOString()}>
-                            <rect x={x} y={baseline - barHeight} width={barWidth} height={barHeight} rx={5} className={isNow ? 'wk-bars__bar wk-bars__bar--now' : 'wk-bars__bar'} style={{ animationDelay: `${index * 50}ms` }} />
-                            {week.days > 0 && <text x={x + barWidth / 2} y={baseline - barHeight - 5} textAnchor="middle" className="wk-bars__val">{week.days}</text>}
-                            {index % 2 === 1 && <text x={x + barWidth / 2} y={height - 6} textAnchor="middle" className="wk-bars__label">{weekLabel(week.monday)}</text>}
+                            <rect
+                                x={x}
+                                y={baseline - barHeight}
+                                width={barWidth}
+                                height={barHeight}
+                                rx={5}
+                                className={isNow ? 'wk-bars__bar wk-bars__bar--now' : 'wk-bars__bar'}
+                                style={{ animationDelay: `${index * 50}ms` }}
+                            />
+                            {week.days > 0 && (
+                                <text x={x + barWidth / 2} y={baseline - barHeight - 5} textAnchor="middle" className="wk-bars__val">
+                                    {week.days}
+                                </text>
+                            )}
+                            {index % 2 === 1 && (
+                                <text x={x + barWidth / 2} y={height - 6} textAnchor="middle" className="wk-bars__label">
+                                    {weekLabel(week.monday)}
+                                </text>
+                            )}
                         </g>
                     );
                 })}
             </svg>
 
             <div className="wk-summary__stats">
-                <div><strong>{current.sets}</strong><span>series</span></div>
-                <div><strong>{formatVolume(current.volume)}</strong><span>volumen</span></div>
-                <div className="wk-summary__streak"><SetIcon name="racha" size={30} /><strong>{streak}</strong><span>{streak === 1 ? 'semana' : 'semanas'} cumpliendo</span></div>
+                <div>
+                    <strong>{current.sets}</strong>
+                    <span>series</span>
+                </div>
+                <div>
+                    <strong>{formatVolume(current.volume)}</strong>
+                    <span>volumen</span>
+                </div>
+                <div className="wk-summary__streak">
+                    <SetIcon name="racha" size={30} />
+                    <strong>{streak}</strong>
+                    <span>{streak === 1 ? 'semana' : 'semanas'} cumpliendo</span>
+                </div>
             </div>
         </section>
     );
