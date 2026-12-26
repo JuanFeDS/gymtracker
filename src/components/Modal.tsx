@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ModalProps {
     open: boolean;
@@ -60,7 +61,8 @@ const Modal: React.FC<ModalProps> = ({ open, onClose, children, title, label = '
 
     if (!open) return null;
 
-    return (
+    // Cuelga del body: dentro de una pantalla animada, `position: fixed` se mide contra ella y la ventana queda fuera de la vista.
+    return createPortal(
         <div className="modal" onClick={onClose}>
             <div
                 ref={dialog}
@@ -84,7 +86,8 @@ const Modal: React.FC<ModalProps> = ({ open, onClose, children, title, label = '
                 )}
                 <div className={title ? 'modal__body' : 'modal__body modal__body--plain'}>{children}</div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

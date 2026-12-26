@@ -221,3 +221,28 @@ describe('pantallas', () => {
         await screen.findByText('Lo último de hoy');
     });
 });
+
+describe('ventanas de comida', () => {
+    const row = (id: string) => ({
+        meal_id: id,
+        day: activeDay(new Date(), null),
+        eaten_at: new Date().toISOString(),
+        moment: 'cena',
+        description: 'sándwich de jamón',
+        kcal: 345,
+        protein_g: 20,
+        is_estimated: true
+    });
+
+    it('un atajo pide confirmación antes de guardar', async () => {
+        db.answer('meals', { data: ['a', 'b', 'c'].map(row) });
+        render(<App />);
+        await open('Comida');
+        await click(/sándwich de jamón\s*345 kcal/);
+        expect(db.used('meals', 'insert')).toHaveLength(0);
+        // La ventana cuelga del body para no quedar fuera de la pantalla.
+        expect(screen.getByRole('dialog').parentElement?.parentElement).toBe(document.body);
+        await click('Agregar');
+        await waitFor(() => expect(db.used('meals', 'insert')).toHaveLength(1));
+    });
+});

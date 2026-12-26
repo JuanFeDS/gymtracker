@@ -47,6 +47,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
     const [moment, setMoment] = useState<MealMoment>(() => momentForHour(new Date().getHours()));
     const [time, setTime] = useState(currentTime);
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+    const [patternConfirm, setPatternConfirm] = useState<MealPattern | null>(null);
     const [comparing, setComparing] = useState(false);
     const [editingGoals, setEditingGoals] = useState(false);
     const [kcalGoalInput, setKcalGoalInput] = useState('');
@@ -185,7 +186,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                         <span className="patterns__label">Tus comidas de siempre</span>
                         <div className="patterns__list">
                             {suggestions.map((pattern) => (
-                                <button key={pattern.key} type="button" disabled={saving} onClick={() => addFromPattern(pattern)}>
+                                <button key={pattern.key} type="button" disabled={saving} onClick={() => setPatternConfirm(pattern)}>
                                     <span className="patterns__text">{pattern.description}</span>
                                     <small>
                                         {pattern.kcal} kcal · {Math.round(pattern.proteinG)} g
@@ -255,6 +256,22 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
             )}
 
             <CompareMealsModal open={comparing} onClose={() => setComparing(false)} onRegister={registerCompared} />
+
+            <ConfirmDialog
+                open={patternConfirm !== null}
+                onClose={() => setPatternConfirm(null)}
+                onConfirm={() => {
+                    if (patternConfirm) void addFromPattern(patternConfirm);
+                }}
+                title="¿Agregar esta comida?"
+                message={
+                    patternConfirm
+                        ? `${patternConfirm.description} · ${patternConfirm.kcal} kcal · ${Math.round(patternConfirm.proteinG)} g de proteína. Se guarda como ${MOMENTS.find((option) => option.id === patternConfirm.moment)?.label.toLowerCase()} de ${formatDayLabel(date, today).toLowerCase()}.`
+                        : ''
+                }
+                confirmText="Agregar"
+                cancelText="Cancelar"
+            />
 
             <ConfirmDialog
                 open={deleteConfirm !== null}
