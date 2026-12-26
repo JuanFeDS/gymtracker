@@ -1,5 +1,5 @@
 import SetIcon from './SetIcon';
-import type { Workout } from '../services/workoutService';
+import type { Workout } from '../types';
 
 interface WorkoutSummaryProps {
     workouts: Workout[];

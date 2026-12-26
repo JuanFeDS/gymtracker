@@ -1,5 +1,6 @@
 import { loadJSON, removeKey, saveJSON } from '../utils/storage';
-import { addSet, type NewSet, type WorkoutSet } from './workoutService';
+import { addSet } from './workoutService';
+import type { NewSet, WorkoutSet } from '../types';
 
 // rejected: el servidor la rechazó por sus datos; la persona decide si la descarta.
 export type PendingSet = NewSet & { workoutId: string; rejected?: boolean };

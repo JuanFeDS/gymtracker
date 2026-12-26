@@ -23,7 +23,7 @@ export const useMealGoals = (userId?: string) => {
     useEffect(() => {
         if (!userId) return;
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const result = await fetchDailyGoals(userId);
             if (cancelled || !result.success || !result.data) return;
             setState({ owner: userId, value: result.data });

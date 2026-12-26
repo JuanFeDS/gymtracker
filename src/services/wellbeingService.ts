@@ -1,30 +1,7 @@
+import type { Dimension, WellbeingCheck } from '../types';
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 import { logError } from './errorReporting';
-
-export const DIMENSIONS = [
-    { id: 'animo', label: 'Ánimo', icon: 'animo', question: '¿Cómo está tu ánimo?', low: 'muy bajo', high: 'muy bueno' },
-    { id: 'energia', label: 'Energía', icon: 'energia', question: '¿Cuánta energía tienes?', low: 'nada', high: 'a tope' },
-    { id: 'estres', label: 'Estrés', icon: 'estres', question: '¿Cuánto estrés sientes?', low: 'nada', high: 'muchísimo' },
-    { id: 'apetito', label: 'Apetito', icon: 'apetito', question: '¿Cuánta hambre has tenido?', low: 'nada', high: 'mucha' },
-    {
-        id: 'dolor_muscular',
-        label: 'Dolor',
-        icon: 'dolor-muscular',
-        question: '¿Cuánto te duelen los músculos?',
-        low: 'nada',
-        high: 'mucho'
-    },
-    { id: 'motivacion', label: 'Motivación', icon: 'motivacion', question: '¿Cuánta motivación tienes?', low: 'ninguna', high: 'mucha' }
-] as const;
-
-export type Dimension = (typeof DIMENSIONS)[number]['id'];
-
-export type WellbeingCheck = {
-    dimension: Dimension;
-    value: number;
-    answeredAt: string;
-};
 
 export async function fetchChecks(userId: string, sinceISO: string): Promise<ServiceResult<WellbeingCheck[]>> {
     const { data, error } = await supabase

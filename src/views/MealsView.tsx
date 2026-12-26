@@ -261,7 +261,7 @@ const MealsView: React.FC<MealsViewProps> = ({ userId }) => {
                 onClose={() => setDeleteConfirm(null)}
                 onConfirm={() => {
                     if (deleteConfirm) {
-                        deleteMeal(deleteConfirm);
+                        void deleteMeal(deleteConfirm);
                     }
                 }}
                 title="Eliminar comida"

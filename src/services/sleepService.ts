@@ -1,14 +1,7 @@
+import type { SleepLog } from '../types';
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 import { logError } from './errorReporting';
-
-export type SleepLog = {
-    day: string;
-    bedtime: string | null;
-    wakeTime: string | null;
-    hours: number;
-    quality: number | null;
-};
 
 const clock = (value: unknown) => (typeof value === 'string' ? value.slice(0, 5) : null);
 

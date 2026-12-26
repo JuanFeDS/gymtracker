@@ -1,18 +1,10 @@
+import type { SignUpInput } from '../types';
 import { Capacitor } from '@capacitor/core';
-import type { UserProfile } from '../types';
 import type { ServiceResult } from '../types/service';
-import { TERMS_VERSION } from './consentService';
+import { TERMS_VERSION } from '../constants';
 import { supabase } from './supabaseClient';
 import { logError } from './errorReporting';
 
-export type SignUpInput = {
-    email: string;
-    password: string;
-    alias: string;
-    goal?: UserProfile['goal'];
-};
-
-const MIN_PASSWORD_LENGTH = 8;
 // Las provoca la persona al usar la app: no se reportan como fallos.
 const EXPECTED_CODES = [
     'invalid_credentials',
@@ -26,9 +18,6 @@ const EXPECTED_CODES = [
 const reportAuthError = (message: string, error: { code?: string; message: string }) => {
     if (!EXPECTED_CODES.includes(error.code ?? '')) logError(message, error.message);
 };
-
-export const isStrongPassword = (password: string) =>
-    password.length >= MIN_PASSWORD_LENGTH && /[A-Za-z]/.test(password) && /\d/.test(password);
 
 // Desde la app Android los enlaces del correo deben abrir la web, no el origen interno de la app.
 const redirectUrl = () =>

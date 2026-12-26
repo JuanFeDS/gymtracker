@@ -1,4 +1,4 @@
-import type { WorkoutSet } from '../services/workoutService';
+import type { WorkoutSet } from '../types';
 
 export type Unit = 'kg' | 'lb';
 export type Draft = { weight: string; reps: string; rir: number | null };

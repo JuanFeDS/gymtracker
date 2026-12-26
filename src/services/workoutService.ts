@@ -1,44 +1,9 @@
+import type { ExerciseOption, WorkoutSet, NewSet, Workout } from '../types';
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 import type { Tables } from '../types/database';
 import { logError } from './errorReporting';
 import { fetchAllRows } from './pagination';
-
-export type ExerciseOption = {
-    id: string;
-    name: string;
-    muscleGroup: string | null;
-};
-
-export type WorkoutSet = {
-    id: string;
-    workoutId: string;
-    exerciseId: string;
-    setNumber: number;
-    reps: number;
-    weightKg: number;
-    rir: number | null;
-    loggedAt: string;
-    // Guardada en el teléfono y todavía sin enviar.
-    pending?: boolean;
-};
-
-export type NewSet = {
-    id: string;
-    exerciseId: string;
-    setNumber: number;
-    reps: number;
-    weightKg: number;
-    rir: number | null;
-    loggedAt: string;
-};
-
-export type Workout = {
-    id: string;
-    startedAt: string;
-    endedAt: string | null;
-    sets: WorkoutSet[];
-};
 
 const SET_COLUMNS = 'set_id, workout_id, exercise_id, set_number, reps, weight_kg, rir, logged_at';
 const WORKOUT_COLUMNS = 'workout_id, started_at, ended_at';

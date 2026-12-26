@@ -1,10 +1,9 @@
+import type { PushState } from '../types';
 import { disableNativePush, enableNativePush, getNativePushState, isNativeApp } from './nativePush';
 import { supabase } from './supabaseClient';
 
 // Llave pública VAPID: identifica al remitente de los avisos; la privada vive como secreto de la función.
 const PUBLIC_KEY = 'BH6S5KS9XyFUDmWja7v8Sz7wnmRG4FNWs4VAh1FS920iOgXdVDbQHV4C3HM1oJMyaZbncOYv6ljC2LAO5K27GiI';
-
-export type PushState = 'unsupported' | 'needs-install' | 'denied' | 'off' | 'on';
 
 const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isInstalled = () =>

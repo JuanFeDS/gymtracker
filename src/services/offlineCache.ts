@@ -1,6 +1,6 @@
 import type { UserProfile } from '../types';
 import { loadJSON, removeKey, saveJSON } from '../utils/storage';
-import type { ExerciseOption, Workout } from './workoutService';
+import type { ExerciseOption, Workout } from '../types';
 
 // Copias de lo último que se vio, para abrir la app sin señal. Solo de la cuenta con sesión.
 const PROFILE_KEY = 'offlineProfile';

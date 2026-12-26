@@ -11,7 +11,7 @@ export const useMealPatterns = (userId: string | undefined, version: number) => 
     useEffect(() => {
         if (!userId) return;
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const today = toLocalDateString();
             const result = await fetchMeals(userId, shiftLocalDate(today, -HISTORY_DAYS), today);
             if (!cancelled) setPatterns(findMealPatterns(result.data ?? []));

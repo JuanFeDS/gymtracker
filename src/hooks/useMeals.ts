@@ -25,7 +25,7 @@ export const useMeals = (userId: string | undefined, date: string) => {
         }
         let cancelled = false;
 
-        (async () => {
+        void (async () => {
             setLoading(true);
             const result = await fetchMeals(userId, date, date);
             if (!cancelled) {

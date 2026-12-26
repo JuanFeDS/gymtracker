@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ServiceResult } from '../types/service';
-import { isStrongPassword } from '../services/authService';
+import { isStrongPassword } from '../utils/password';
 
 interface ResetPasswordViewProps {
     onSubmit: (newPassword: string) => Promise<ServiceResult<null>>;

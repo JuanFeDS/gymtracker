@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { fetchSleepGoal, fetchSleepLogs, saveSleepLog, type SleepLog } from '../services/sleepService';
+import { fetchSleepGoal, fetchSleepLogs, saveSleepLog } from '../services/sleepService';
+import type { SleepLog } from '../types';
 import { shiftLocalDate } from '../utils/date';
 
 export function useSleep(userId: string, today: string, nights: number) {
@@ -12,7 +13,7 @@ export function useSleep(userId: string, today: string, nights: number) {
 
     useEffect(() => {
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const [result, goalHours] = await Promise.all([
                 fetchSleepLogs(userId, shiftLocalDate(today, -(nights - 1)), today),
                 fetchSleepGoal(userId)

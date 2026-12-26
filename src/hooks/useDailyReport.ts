@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { generateDailyReport, type DailyReport } from '../services/reportService';
+import { generateDailyReport } from '../services/reportService';
+import type { DailyReport } from '../types';
 
 export function useDailyReport(onGenerated: (report: DailyReport) => void) {
     const [loading, setLoading] = useState(false);

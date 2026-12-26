@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDailyReport } from '../hooks/useDailyReport';
-import type { DailyReport } from '../services/reportService';
+import type { DailyReport } from '../types';
 import Modal from './Modal';
 import SetIcon from './SetIcon';
 

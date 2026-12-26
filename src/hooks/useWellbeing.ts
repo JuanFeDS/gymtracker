@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { fetchChecks, saveCheck, type Dimension, type WellbeingCheck } from '../services/wellbeingService';
+import { fetchChecks, saveCheck } from '../services/wellbeingService';
+import type { Dimension, WellbeingCheck } from '../types';
 import { shiftLocalDate } from '../utils/date';
 
 export function useWellbeing(userId: string, today: string, days: number) {
@@ -10,7 +11,7 @@ export function useWellbeing(userId: string, today: string, days: number) {
 
     useEffect(() => {
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const [year, month, day] = shiftLocalDate(today, -(days - 1))
                 .split('-')
                 .map(Number);

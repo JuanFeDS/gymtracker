@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Layout from './components/Layout';
 import PageHeader from './components/PageHeader';
 import Toast from './components/Toast';
@@ -15,12 +15,13 @@ import { useUserProfile } from './hooks/useUserProfile';
 import { useToast } from './hooks/useToast';
 import WelcomeModal from './components/WelcomeModal';
 import type { PulseRequest } from './components/PulseCard';
-import { OPEN_PUSH_EVENT, refreshNativePush } from './services/nativePush';
+import { useDeviceSync } from './hooks/useDeviceSync';
+import { OPEN_PUSH_EVENT } from './constants';
 import LoadError from './components/LoadError';
 import ConsentGate from './components/ConsentGate';
-import { TERMS_VERSION } from './services/consentService';
-import { saveTimezone } from './services/userService';
-import { DIMENSIONS, type Dimension } from './services/wellbeingService';
+import { TERMS_VERSION } from './constants';
+import { DIMENSIONS } from './constants';
+import type { Dimension } from './types';
 
 const readPulseRequest = (): PulseRequest | null => {
     const params = new URLSearchParams(window.location.search);
@@ -93,13 +94,8 @@ function App() {
         return () => window.removeEventListener(OPEN_PUSH_EVENT, openFromPush);
     }, []);
 
-    useEffect(() => {
-        if (profile?.id) void saveTimezone(profile.id);
-    }, [profile?.id]);
-
-    useEffect(() => {
-        if (profile?.id) refreshNativePush(profile.id).catch(() => showToast('No se pudieron activar los avisos en este celular', 'error'));
-    }, [profile?.id, showToast]);
+    const reportPushError = useCallback(() => showToast('No se pudieron activar los avisos en este celular', 'error'), [showToast]);
+    useDeviceSync(profile?.id, reportPushError);
 
     const headerCopy = useMemo(() => TAB_COPY[activeTab] ?? TAB_COPY.home, [activeTab]);
     const subtitle = profile ? `${headerCopy.subtitle} · ${profile.alias}` : headerCopy.subtitle;

@@ -4,7 +4,7 @@ import { activeDay, formatDayLabel, instantForMeal, shiftLocalDate, toLocalDateS
 import { findMealPatterns, normalizeMealText, rankPatterns } from '../../src/utils/mealPatterns';
 import { scrub, stripQuery } from '../../src/services/errorReporting';
 import { functionErrorMessage } from '../../src/services/functionError';
-import { isStrongPassword } from '../../src/services/authService';
+import { isStrongPassword } from '../../src/utils/password';
 
 const meal = (description: string, extra: Partial<Meal> = {}): Meal => ({
     id: description,

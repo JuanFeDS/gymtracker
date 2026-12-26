@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSleep } from '../hooks/useSleep';
-import type { SleepLog } from '../services/sleepService';
+import type { SleepLog } from '../types';
 import { dayLetter, shiftLocalDate } from '../utils/date';
 import { formatHours, hoursBetween } from '../utils/sleep';
 import LoadError from './LoadError';

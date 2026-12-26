@@ -4,7 +4,8 @@ import Modal from './Modal';
 import SetIcon from './SetIcon';
 import LoadError from './LoadError';
 import { useWellbeing } from '../hooks/useWellbeing';
-import { DIMENSIONS, type Dimension, type WellbeingCheck } from '../services/wellbeingService';
+import { DIMENSIONS } from '../constants';
+import type { Dimension, WellbeingCheck } from '../types';
 import { dayLetter, shiftLocalDate, toLocalDateString } from '../utils/date';
 
 export type PulseRequest = { dimension: Dimension; promptId: string | null };

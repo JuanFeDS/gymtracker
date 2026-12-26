@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ServiceResult } from '../types/service';
-import { isStrongPassword, type SignUpInput } from '../services/authService';
+import { isStrongPassword } from '../utils/password';
+import type { SignUpInput } from '../types';
 import Logo from '../components/Logo';
 
 interface OnboardingViewProps {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import SetIcon from '../SetIcon';
 import { MUSCLE_GROUPS, muscleIconName } from '../muscleIcons';
-import type { ExerciseOption } from '../../services/workoutService';
+import type { ExerciseOption } from '../../types';
 
 interface ExercisePickerProps {
     catalog: ExerciseOption[];

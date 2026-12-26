@@ -1,11 +1,8 @@
+import type { GoalType, Sex, ActivityLevel } from '../types';
 import type { ServiceResult } from '../types/service';
 import { supabase } from './supabaseClient';
 import { functionErrorMessage, statusOf } from './functionError';
 import { logError } from './errorReporting';
-
-export type GoalType = 'subir' | 'mantener' | 'bajar';
-export type Sex = 'hombre' | 'mujer';
-export type ActivityLevel = 'sedentario' | 'ligero' | 'moderado' | 'alto';
 
 export type Objective = {
     goalType: GoalType | null;

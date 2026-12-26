@@ -15,7 +15,7 @@ export const useWeightLogs = (userId?: string) => {
     useEffect(() => {
         if (!userId) return;
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const result = await fetchWeightLogs(userId);
             if (cancelled) return;
             setState(

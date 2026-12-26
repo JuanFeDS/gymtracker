@@ -1,6 +1,6 @@
 import SetIcon from '../SetIcon';
 import Segmented from '../Segmented';
-import type { WorkoutSet } from '../../services/workoutService';
+import type { WorkoutSet } from '../../types';
 import { toDisplay, type Draft, type Unit } from '../../utils/workout';
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4];

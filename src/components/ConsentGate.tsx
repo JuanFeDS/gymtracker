@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { acceptTerms, PRIVACY_URL } from '../services/consentService';
+import { useAcceptTerms } from '../hooks/useAcceptTerms';
+import { PRIVACY_URL } from '../constants';
 
 interface ConsentGateProps {
     onAccepted: () => void;
@@ -8,16 +8,7 @@ interface ConsentGateProps {
 
 // Las cuentas creadas antes de la política la aceptan una vez al entrar.
 const ConsentGate: React.FC<ConsentGateProps> = ({ onAccepted, onLogout }) => {
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
-
-    const accept = async () => {
-        setSaving(true);
-        const result = await acceptTerms();
-        if (result.success) return onAccepted();
-        setSaving(false);
-        setError(result.error ?? '');
-    };
+    const { accept, saving, error } = useAcceptTerms(onAccepted);
 
     return (
         <main className="consent-gate">

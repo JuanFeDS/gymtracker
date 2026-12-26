@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchMeals } from '../services/mealService';
-import { fetchDailyReports, type DailyReport } from '../services/reportService';
+import { fetchDailyReports } from '../services/reportService';
+import type { DailyReport } from '../types';
 import type { Meal } from '../types';
 import { shiftLocalDate } from '../utils/date';
 
@@ -13,7 +14,7 @@ export function useHomeData(userId: string, today: string, days: number) {
 
     useEffect(() => {
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const result = await fetchMeals(userId, shiftLocalDate(today, -(days - 1)), today);
             if (cancelled) return;
             setMeals(result.data ?? []);
@@ -27,7 +28,7 @@ export function useHomeData(userId: string, today: string, days: number) {
 
     useEffect(() => {
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const result = await fetchDailyReports(userId, [shiftLocalDate(today, -1), today]);
             if (cancelled) return;
             setReports(result.data ?? []);

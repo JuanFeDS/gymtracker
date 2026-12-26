@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '../../src/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const invoke = vi.fn();
@@ -6,7 +7,7 @@ vi.mock('../../src/services/supabaseClient', () => ({ supabase: { functions: { i
 
 const { estimateMeal } = await import('../../src/services/mealService');
 const { deleteAccount } = await import('../../src/services/authService');
-const { acceptTerms, TERMS_VERSION } = await import('../../src/services/consentService');
+const { acceptTerms } = await import('../../src/services/consentService');
 
 beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

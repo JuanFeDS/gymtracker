@@ -1,5 +1,5 @@
 import { usePushSettings } from '../hooks/usePushSettings';
-import type { PushState } from '../services/pushService';
+import type { PushState } from '../types';
 
 const HINTS: Record<PushState, string> = {
     on: 'Activos en este dispositivo: 3 preguntas del pulso al día, a horas variables, y un aviso a las 9:30 p. m. si falta registrar.',

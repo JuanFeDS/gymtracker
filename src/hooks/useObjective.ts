@@ -32,7 +32,7 @@ export function useObjective(userId: string) {
 
     useEffect(() => {
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const result = await fetchObjective(userId);
             if (cancelled) return;
             setLoadFailed(!result.success);

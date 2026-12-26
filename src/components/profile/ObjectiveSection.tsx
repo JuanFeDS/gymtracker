@@ -2,7 +2,7 @@ import LoadError from '../LoadError';
 import Segmented from '../Segmented';
 import { useHabitGoals } from '../../hooks/useHabitGoals';
 import type { useObjective } from '../../hooks/useObjective';
-import type { ActivityLevel, GoalType, Sex } from '../../services/goalService';
+import type { ActivityLevel, GoalType, Sex } from '../../types';
 import { toInput } from '../../utils/number';
 
 const GOAL_LABEL: Record<GoalType, string> = { subir: 'Subir', mantener: 'Mantener', bajar: 'Bajar' };

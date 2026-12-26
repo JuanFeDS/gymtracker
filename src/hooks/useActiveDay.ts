@@ -24,7 +24,7 @@ export function useActiveDay(userId: string) {
     useEffect(() => {
         if (!beforeCutoff) return;
         let cancelled = false;
-        (async () => {
+        void (async () => {
             const result = await fetchReportTime(userId, shiftLocalDate(today, -1));
             if (!cancelled) setClosedAt(result);
         })();

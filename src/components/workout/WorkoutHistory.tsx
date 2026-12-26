@@ -1,5 +1,5 @@
 import SetIcon from '../SetIcon';
-import type { Workout } from '../../services/workoutService';
+import type { Workout } from '../../types';
 import { exerciseIdsOf, formatVolume, toDisplay, volumeOf, type Unit } from '../../utils/workout';
 
 interface WorkoutHistoryProps {

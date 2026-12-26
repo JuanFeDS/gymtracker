@@ -11,11 +11,9 @@ import {
     fetchWorkoutsSince,
     finishWorkout,
     saveGymGoal,
-    startWorkout,
-    type ExerciseOption,
-    type Workout,
-    type WorkoutSet
+    startWorkout
 } from '../services/workoutService';
+import type { ExerciseOption, Workout, WorkoutSet } from '../types';
 import { asLocalSet, dropPendingSet, flushPendingSets, pendingSets, queueSet, rejectedSets } from '../services/pendingSets';
 import { cachedWorkout, saveWorkoutCache } from '../services/offlineCache';
 import { exerciseIdsOf, toDisplay, toKg, type Draft, type Unit } from '../utils/workout';

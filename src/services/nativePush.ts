@@ -1,3 +1,4 @@
+import { OPEN_PUSH_EVENT } from '../constants';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { supabase } from './supabaseClient';
@@ -5,7 +6,6 @@ import { supabase } from './supabaseClient';
 const TOKEN_KEY = 'root:push-token';
 const REGISTER_TIMEOUT_MS = 15000;
 
-export const OPEN_PUSH_EVENT = 'root:push-open';
 export const isNativeApp = Capacitor.isNativePlatform();
 
 export function listenNativeTaps() {

@@ -11,10 +11,10 @@ import {
     signOut,
     onAuthChange,
     deleteAccount as deleteRemoteAccount,
-    signUp,
-    type SignUpInput
+    signUp
 } from '../services/authService';
-import { TERMS_VERSION } from '../services/consentService';
+import type { SignUpInput } from '../types';
+import { TERMS_VERSION } from '../constants';
 import { cachedProfile, clearOfflineCache, saveProfileCache, storedSessionUserId } from '../services/offlineCache';
 import { disablePush } from '../services/pushService';
 import { fetchRemoteProfile, updateRemoteProfile } from '../services/userService';
@@ -63,7 +63,7 @@ export const useUserProfile = () => {
         if (!navigator.onLine && saved?.id === userId) return;
         let cancelled = false;
 
-        (async () => {
+        void (async () => {
             setSyncing(true);
             const result = await fetchRemoteProfile(userId);
             if (cancelled) return;

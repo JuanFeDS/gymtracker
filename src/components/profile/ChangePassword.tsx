@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isStrongPassword } from '../../services/authService';
+import { isStrongPassword } from '../../utils/password';
 import type { ServiceResult } from '../../types/service';
 
 interface ChangePasswordProps {
