@@ -314,7 +314,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          day?: string
+          day: string
           deleted_at?: string | null
           description: string
           eaten_at?: string
@@ -923,13 +923,13 @@ export type Database = {
       set_strength: {
         Row: {
           estimated_1rm_kg: number | null
-          exercise_id: string | null
-          logged_at: string | null
-          reps: number | null
-          set_id: string | null
-          user_id: string | null
-          weight_kg: number | null
-          workout_id: string | null
+          exercise_id: string
+          logged_at: string
+          reps: number
+          set_id: string
+          user_id: string
+          weight_kg: number
+          workout_id: string
         }
         ComputedFields: never
         Insert: {
@@ -978,11 +978,11 @@ export type Database = {
       }
       workout_totals: {
         Row: {
-          started_at: string | null
-          user_id: string | null
-          volume_kg: number | null
-          working_sets: number | null
-          workout_id: string | null
+          started_at: string
+          user_id: string
+          volume_kg: number
+          working_sets: number
+          workout_id: string
         }
         ComputedFields: never
         Relationships: []

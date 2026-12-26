@@ -30,9 +30,8 @@ jobs:
       - name: Probar que la copia diaria se puede restaurar
         run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/backup.test.sql
       - name: Los tipos de la app coinciden con la base
-        continue-on-error: true
         run: |
           supabase gen types typescript --db-url postgresql://postgres:postgres@127.0.0.1:54322/postgres --schema public > /tmp/database.ts
           # El generador local no da formato ni incluye la versión de PostgREST: se igualan antes de comparar.
-          ordenar() { sed '/^  __InternalSupabase: {/,/^  }/d; /^ *\/\//d' "$1" | npx --yes prettier@3.10.3 --stdin-filepath tipos.ts; }
+          ordenar() { sed '/^  __InternalSupabase: {/,/^  }/d; /^ *\/\//d' "$1" | npx --yes prettier@3.10.3 --object-wrap collapse --stdin-filepath tipos.ts; }
           diff -u -B <(ordenar src/types/database.ts) <(ordenar /tmp/database.ts)
