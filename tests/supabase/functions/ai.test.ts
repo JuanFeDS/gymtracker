@@ -69,6 +69,15 @@ describe('estimate-meal', () => {
         expect(rpc).toHaveBeenCalledWith('consume_ai_quota_for', { target: 'ana', quota_kind: 'comida' });
     });
 
+    it('reintenta una vez si el modelo está saturado', async () => {
+        network
+            .mockResolvedValueOnce(new Response('saturado', { status: 503 }))
+            .mockResolvedValueOnce(gemini({ items: [{ name: 'arepa', kcal: 200, protein_g: 4 }] }));
+        const response = await (await estimate())(post({ description: 'arepa' }, session()));
+        expect(await response.json()).toMatchObject({ kcal: 200 });
+        expect(network).toHaveBeenCalledTimes(2);
+    });
+
     it('avisa a Sentry cuando el modelo falla', async () => {
         network.mockResolvedValueOnce(new Response('x'.repeat(500), { status: 500 }));
         expect((await (await estimate())(post({ description: 'arepa' }, session()))).status).toBe(502);

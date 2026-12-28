@@ -16,6 +16,8 @@ import { useToast } from './hooks/useToast';
 import WelcomeModal from './components/WelcomeModal';
 import type { PulseRequest } from './components/PulseCard';
 import { useDeviceSync } from './hooks/useDeviceSync';
+import { useAndroidBack } from './hooks/useAndroidBack';
+import { useBackHandler } from './hooks/useBackHandler';
 import { OPEN_PUSH_EVENT } from './constants';
 import LoadError from './components/LoadError';
 import ConsentGate from './components/ConsentGate';
@@ -40,6 +42,8 @@ const TAB_COPY: Record<string, { subtitle: string; title: string }> = {
 function App() {
     const [activeTab, setActiveTab] = useState('home');
     const { toast, showToast, hideToast } = useToast();
+    useAndroidBack();
+    useBackHandler(activeTab !== 'home', () => setActiveTab('home'));
     const {
         profile,
         initializing,

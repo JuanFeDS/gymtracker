@@ -19,8 +19,22 @@ $env:VITE_SUPABASE_ANON_KEY = 'sb_publishable_ccWcMoNb04nQjBwnR5mHZw_3VsIIiFk'
 
 Push-Location $repo
 try {
-    npm run build:app
+    npx tsc -b
+    if ($LASTEXITCODE) { throw 'Falló la comprobación de tipos.' }
+    npx vite build --mode app
     if ($LASTEXITCODE) { throw 'Falló la compilación web.' }
+
+    # Sin mapas, los errores de Android llegan ilegibles a Sentry. Si la subida falla, el paquete sale igual.
+    $sentry = Join-Path $HOME '.local\bin\sentry.exe'
+    if (Test-Path $sentry) {
+        & $sentry sourcemap upload the-scientist/root dist --release $env:VITE_SENTRY_RELEASE
+        if ($LASTEXITCODE) { Write-Warning 'No se subieron los mapas a Sentry.' }
+    }
+    else { Write-Warning 'Sin la herramienta de Sentry: no se subieron los mapas.' }
+    Get-ChildItem dist -Recurse -Filter *.map | Remove-Item
+
+    npx cap sync android
+    if ($LASTEXITCODE) { throw 'Falló la copia a Android.' }
     $hosts = Select-String -Path 'dist\assets\*.js' -Pattern '[a-z]{20}\.supabase\.co' -AllMatches | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique
     if ("$hosts" -ne $supabaseHost) { throw "El paquete apunta a '$hosts' en vez de '$supabaseHost'." }
     Set-Location android

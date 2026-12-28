@@ -76,7 +76,8 @@ export default defineConfig(({ mode }) => ({
     base: mode === 'app' ? '/' : '/gymtracker/',
     // El repositorio es público: publicar los mapas no expone nada y deja legibles los errores en Sentry.
     build: {
-        sourcemap: mode !== 'app',
+        // En la app los mapas se suben a Sentry y se borran antes de empaquetar (release-android.ps1).
+        sourcemap: mode !== 'app' || 'hidden',
         // Las librerías cambian poco: aparte, el navegador las conserva entre versiones de la app.
         rollupOptions: {
             output: {

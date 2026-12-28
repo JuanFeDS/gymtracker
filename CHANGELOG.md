@@ -15,6 +15,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - El día de comidas ya no termina a medianoche: sigue abierto hasta «Cerrar el día» o las 4 a. m.
 - «Ver todas»: elegir varias comidas ya registradas y agregarlas juntas
 - Los atajos de comidas piden confirmación
+- En Android, el botón atrás cierra la ventana o vuelve a «Hoy»
+- Las estimaciones reintentan si la inteligencia artificial está saturada
 
 ### Fixed
 - Contraste de textos pequeños

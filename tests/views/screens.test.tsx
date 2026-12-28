@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeDatabase } from '../helpers/database';
@@ -27,6 +27,7 @@ const rpc = vi.fn();
 vi.mock('../../src/services/supabaseClient', () => ({ supabase: { from: db.from, auth, functions: { invoke }, rpc } }));
 
 const { default: App } = await import('../../src/App');
+const { goBack } = await import('../../src/utils/backStack');
 
 const profile = {
     user_id: 'ana',
@@ -291,5 +292,18 @@ describe('comparar opciones', () => {
         await user().click((await screen.findAllByRole('button', { name: 'Registrar esta' }))[0]);
         expect(await screen.findAllByText(/No se pudo guardar la comida/)).not.toHaveLength(0);
         expect(screen.getByRole('dialog').textContent).toContain('arroz con pollo');
+    });
+});
+
+describe('botón atrás', () => {
+    it('cierra la ventana, vuelve a Hoy y después ya no queda nada', async () => {
+        render(<App />);
+        await open('Comida');
+        await click(/comparar/i);
+        act(() => void goBack());
+        expect(screen.queryByRole('dialog')).toBeNull();
+        act(() => void goBack());
+        expect(await screen.findByRole('heading', { name: 'Hoy' })).toBeTruthy();
+        expect(goBack()).toBe(false);
     });
 });

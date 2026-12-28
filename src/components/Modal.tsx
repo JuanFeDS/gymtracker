@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackHandler } from '../hooks/useBackHandler';
 
 interface ModalProps {
     open: boolean;
@@ -42,6 +43,8 @@ const Modal: React.FC<ModalProps> = ({ open, onClose, children, title, label = '
     useEffect(() => {
         close.current = onClose;
     });
+
+    useBackHandler(open, onClose);
 
     // Depende solo de `open`: con onClose en las dependencias se robaría el foco en cada tecla.
     useEffect(() => {
